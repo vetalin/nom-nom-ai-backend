@@ -5,7 +5,7 @@ services:
     build: .
     container_name: nom-nom-ai-backend
     networks:
-      - nginx-proxy-manager_default
+      - nginxproxymanager_default
     ports:
       - "3000:3000"
     environment:
@@ -13,5 +13,5 @@ services:
     restart: unless-stopped
 
 networks:
-  nginx-proxy-manager_default:
+  nginxproxymanager_default:
     external: true
