@@ -1,0 +1,32 @@
+name: Deploy
+
+on:
+  push:
+    branches: [ 'main' ]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      REMOTE_PATH: ${{ secrets.REMOTE_PATH }}
+    steps:
+      - uses: actions/checkout@v3
+      - name: Copy files via SCP
+        uses: appleboy/scp-action@v0.1.1
+        with:
+          host: ${{ secrets.HOST }}
+          username: ${{ secrets.USERNAME }}
+          key: ${{ secrets.DEPLOY_KEY }}
+          source: "./"
+          target: ${{ secrets.REMOTE_PATH }}
+      - uses: appleboy/ssh-action@v1.1.0
+        with:
+          host: ${{ secrets.HOST }}
+          username: ${{ secrets.USERNAME }}
+          key: ${{ secrets.DEPLOY_KEY }}
+          envs: REMOTE_PATH
+          script: |
+            cd $REMOTE_PATH
+            docker compose up -d --build
+
+

@@ -1,0 +1,17 @@
+version: '3.8'
+
+services:
+  nom-nom-ai-backend:
+    build: .
+    container_name: nom-nom-ai-backend
+    networks:
+      - nginx-proxy-manager_default
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+    restart: unless-stopped
+
+networks:
+  nginx-proxy-manager_default:
+    external: true
