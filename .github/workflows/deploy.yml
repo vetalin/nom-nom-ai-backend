@@ -12,10 +12,8 @@ jobs:
         uses: SpicyPizza/create-envfile@v2.0
         with:
           envkey_OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          envkey_SECRET_KEY: ${{ secrets.DEPLOY_KEY }}
           directory: ${{ secrets.REMOTE_PATH }}
-          file_name: .env
-          fail_on_empty: false
-          sort_keys: false
   deploy:
     runs-on: ubuntu-latest
     env:
