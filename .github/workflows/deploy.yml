@@ -32,7 +32,7 @@ jobs:
             printf "
             OPENAI_API_KEY=${{secrets.OPENAI_API_KEY}}\n
             SOME_LEY=\n
-            " >> .env
+            " > .env
       - uses: appleboy/ssh-action@v1.1.0
         with:
           host: ${{ secrets.HOST }}
