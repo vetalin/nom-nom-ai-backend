@@ -13,7 +13,7 @@ jobs:
         with:
           envkey_OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           envkey_SECRET_KEY: ${{ secrets.DEPLOY_KEY }}
-          directory: ${{ secrets.REMOTE_PATH }}
+          directory: "../var/www/nom-nom-ai-backend"
   deploy:
     runs-on: ubuntu-latest
     env:
