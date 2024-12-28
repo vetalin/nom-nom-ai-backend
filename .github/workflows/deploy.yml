@@ -5,15 +5,6 @@ on:
     branches: [ 'main' ]
 
 jobs:
-  create-envfile:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Make envfile
-        uses: SpicyPizza/create-envfile@v2.0
-        with:
-          envkey_OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          envkey_SECRET_KEY: ${{ secrets.DEPLOY_KEY }}
-          directory: "../var/www/nom-nom-ai-backend"
   deploy:
     runs-on: ubuntu-latest
     env:
@@ -28,6 +19,17 @@ jobs:
           key: ${{ secrets.DEPLOY_KEY }}
           source: "./"
           target: ${{ secrets.REMOTE_PATH }}
+      - name: Make envfile
+        uses: appleboy/ssh-action@v1.1.0
+        with:
+          host: ${{ secrets.HOST }}
+          username: ${{ secrets.USERNAME }}
+          key: ${{ secrets.DEPLOY_KEY }}
+          envs: REMOTE_PATH
+          script: |
+            cd $REMOTE_PATH
+            touch .env
+            printf "OPENAI_API_KEY=${{secrets.OPENAI_API_KEY}}/n" >> .env
       - uses: appleboy/ssh-action@v1.1.0
         with:
           host: ${{ secrets.HOST }}
