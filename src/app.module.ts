@@ -3,14 +3,13 @@ import { ConfigModule } from '@nestjs/config';
 import { FeedbackModule } from './api/feedback/feedback.module';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
-import { PuzzleModule } from './api/puzzle/puzzle.module';
+import { MainSearchModule } from './api/mainSearch/mainSearch.module';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import * as process from 'node:process';
-import { PuzzleEntity } from './api/puzzle/puzzle.entity';
 
 @Module({
   imports: [
-    PuzzleModule,
+    MainSearchModule,
     FeedbackModule,
     ConfigModule.forRoot(),
     ThrottlerModule.forRoot([
@@ -30,16 +29,16 @@ import { PuzzleEntity } from './api/puzzle/puzzle.entity';
         limit: 24,
       },
     ]),
-    TypeOrmModule.forRoot({
-      type: 'postgres',
-      host: 'localhost',
-      port: 5432,
-      username: process.env.DB_USER,
-      password: process.env.DB_PASSWORD,
-      database: process.env.DB_DATABASE,
-      entities: [PuzzleEntity],
-      synchronize: process.env.NODE_ENV === 'development',
-    }),
+    // TypeOrmModule.forRoot({
+    //   type: 'postgres',
+    //   host: 'localhost',
+    //   port: 5432,
+    //   username: process.env.DB_USER,
+    //   password: process.env.DB_PASSWORD,
+    //   database: process.env.DB_DATABASE,
+    //   entities: [],
+    //   synchronize: process.env.NODE_ENV === 'development',
+    // }),
   ],
   providers: [
     {
