@@ -1,16 +1,19 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { FeedbackModule } from './api/feedback/feedback.module';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
 import { MainSearchModule } from './api/mainSearch/mainSearch.module';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import * as process from 'node:process';
+import { DishEntity } from './api/dish/dish.entity';
+import { DishModule } from './api/dish/dish.module';
 
 @Module({
   imports: [
     MainSearchModule,
     FeedbackModule,
+    DishModule,
     ConfigModule.forRoot(),
     ThrottlerModule.forRoot([
       {
@@ -29,16 +32,28 @@ import * as process from 'node:process';
         limit: 24,
       },
     ]),
-    // TypeOrmModule.forRoot({
-    //   type: 'postgres',
-    //   host: 'localhost',
-    //   port: 5432,
-    //   username: process.env.DB_USER,
-    //   password: process.env.DB_PASSWORD,
-    //   database: process.env.DB_DATABASE,
-    //   entities: [],
-    //   synchronize: process.env.NODE_ENV === 'development',
-    // }),
+    TypeOrmModule.forRootAsync({
+      name: 'default',
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService) => ({
+        type: 'postgres',
+        host: configService.get('DATABASE_HOST'),
+        port: configService.get('DATABASE_PORT'),
+        username: configService.get('DATABASE_USER'),
+        password: configService.get('DATABASE_PASSWORD'),
+        database: configService.get('DATABASE_DB'),
+        entities: ['dist/**/*.entity{.ts,.js}'],
+        synchronize: configService.get('NODE_ENV') === 'development',
+        autoLoadEntities: true,
+        migrations: [__dirname + '/migrations/**/*{.ts,.js}'],
+        seeds: [__dirname + '/seeds/**/*{.ts,.js}'],
+        factories: [__dirname + '/factories/**/*{.ts,.js}'],
+        cli: {
+          migrationsDir: __dirname + '/migrations/',
+        },
+      }),
+    }),
   ],
   providers: [
     {

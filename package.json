@@ -1,5 +1,5 @@
 {
-  "name": "danetki-backend",
+  "name": "nom-nom-ai",
   "version": "0.0.1",
   "description": "",
   "author": "",
@@ -7,7 +7,6 @@
   "license": "UNLICENSED",
   "scripts": {
     "build": "nest build",
-    "typeorm": "typeorm-ts-node-commonjs",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",
     "start:dev": "nest start --watch",
@@ -18,7 +17,16 @@
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
-    "test:e2e": "jest --config ./test/jest-e2e.json"
+    "test:e2e": "jest --config ./test/jest-e2e.json",
+    "typeorm": "typeorm-ts-node-commonjs",
+    "schema:sync": "npx typeorm-ts-node-commonjs schema:sync -d ./database/data-source.ts",
+    "typeorm:cache": "npx typeorm-ts-node-commonjs cache:clear",
+    "schema:drop": "npx typeorm-ts-node-commonjs -d ./database/data-source.ts",
+    "migration:create": "typeorm migration:create ./migrations/schema-update",
+    "migration:generate": "npx typeorm-ts-node-commonjs migration:generate ./migrations/schema-update -d ./database/data-source.ts",
+    "migration:show": "npx typeorm-ts-node-commonjs migration:show -d ./database/data-source.ts",
+    "migration:run": "npx typeorm-ts-node-commonjs migration:run -d ./database/data-source.ts",
+    "migration:revert": "npx typeorm-ts-node-commonjs migration:revert -d ./database/data-source.ts"
   },
   "dependencies": {
     "@nestjs/common": "^10.0.0",
@@ -29,6 +37,7 @@
     "@nestjs/typeorm": "^10.0.2",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.1",
+    "dotenv": "^16.4.7",
     "openai": "^4.58.1",
     "pg": "^8.13.0",
     "reflect-metadata": "^0.1.13",

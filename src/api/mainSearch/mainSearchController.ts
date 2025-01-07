@@ -1,7 +1,7 @@
 import { Body, Controller, Post } from '@nestjs/common';
 import { MainSearchService } from './mainSearch.service';
 import { ValidationPipe } from '../../pipes/validation.pipe';
-import { CreateMainSearchDto } from './createMainSearch.dto';
+import { CreateMainSearchDto } from './types/createMainSearch.dto';
 import { ResponseMainSearchDto } from './responseMainSearch.dto';
 
 @Controller('main-search')
