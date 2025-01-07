@@ -11,6 +11,68 @@ services:
     environment:
       NODE_ENV: production
     restart: unless-stopped
+  postgres:
+    image: postgres:latest
+    container_name: postgres_container
+    environment:
+      POSTGRES_USER: /run/secrets/database_user
+      POSTGRES_PASSWORD: /run/secrets/database_password
+      POSTGRES_DB: /run/secrets/database_db
+      PGDATA: /var/lib/postgresql/data/pgdata
+    ports:
+      - "5430:5432"
+    volumes:
+      - ./pgdata:/var/lib/postgresql/data/pgdata
+    deploy:
+      resources:
+        limits:
+          cpus: '0.50'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+    command: >
+      postgres -c max_connections=1000
+               -c shared_buffers=256MB
+               -c effective_cache_size=768MB
+               -c maintenance_work_mem=64MB
+               -c checkpoint_completion_target=0.7
+               -c wal_buffers=16MB
+               -c default_statistics_target=100
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres_user -d postgres_db" ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    restart: unless-stopped
+    tty: true
+    stdin_open: true
+    secrets:
+      - database_host
+      - database_port
+      - database_name
+      - database_user
+      - database_password
+      - database_db
+
+secrets:
+  database_host:
+    environment: "DATABASE_HOST"
+  database_port:
+    environment: "DATABASE_PORT"
+  database_name:
+    environment: "DATABASE_NAME"
+  database_user:
+    environment: "DATABASE_USER"
+  database_password:
+    environment: "DATABASE_PASSWORD"
+  database_db:
+    environment: "DATABASE_DB"
+
+
+volumes:
+  pgdata:
+    driver: local
 
 networks:
   nginxproxymanager_default:
