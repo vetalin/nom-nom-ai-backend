@@ -5,10 +5,20 @@ import { ChatCompletion } from 'openai/src/resources/chat/completions';
 @Injectable()
 export class ChatGptService {
   private openAi: OpenAI;
-  private model = 'gpt-4o-mini';
+  private model = 'gpt-4o';
 
   constructor() {
     this.openAi = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+  }
+
+  promptCsv(example?: string): string {
+    return `Выводи результат в формате CSV.${
+      example ? ` Пример: ${example}` : ''
+    }`;
+  }
+
+  promptColumns(...columns: string[]): string {
+    return `Выводи результат в формате CSV. Колонки: ${columns.join(', ')}`;
   }
 
   async createCompletion(prompt: string): Promise<string> {
