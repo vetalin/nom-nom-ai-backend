@@ -15,12 +15,12 @@ services:
     image: postgres:latest
     container_name: postgres_container
     environment:
-      POSTGRES_USER: /run/secrets/database_user
-      POSTGRES_PASSWORD: /run/secrets/database_password
-      POSTGRES_DB: /run/secrets/database_db
+      POSTGRES_USER: ${DATABASE_USER}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD}
+      POSTGRES_DB: ${DATABASE_DB}
       PGDATA: /var/lib/postgresql/data/pgdata
     ports:
-      - "5430:5432"
+      - "${DATABASE_PORT}:5432"
     volumes:
       - ./pgdata:/var/lib/postgresql/data/pgdata
     deploy:
