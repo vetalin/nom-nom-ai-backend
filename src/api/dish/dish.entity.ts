@@ -7,4 +7,7 @@ export class DishEntity {
 
   @Column()
   title: string;
+
+  @Column()
+  query: string;
 }
