@@ -10,4 +10,7 @@ export class DishEntity {
 
   @Column()
   query: string;
+
+  @Column()
+  ingredients: string;
 }
