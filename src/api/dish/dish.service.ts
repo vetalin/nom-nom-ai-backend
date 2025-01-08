@@ -23,23 +23,31 @@ export class DishService {
     return this.chatGptService.createCompletion(this.getPrompt(query));
   }
 
-  async ensureDishTales(searchText: string) {
+  async ensureDishTales(query: string, rewrite?: boolean) {
+    if (rewrite) {
+      this.logger.log('Rewrite flag is set, creating dish tales');
+    }
     const createdDishTales = await this.dishRepository.findBy({
-      query: searchText,
+      query,
     });
 
-    if (createdDishTales.length > 0) {
+    if (createdDishTales.length > 0 && !rewrite) {
       this.logger.log('Found existing dish tales in the database');
       return createdDishTales;
     }
 
-    const dishTales = await this.requestDishTales(searchText);
-    this.logger.log('Saving dish tales to the database', dishTales);
+    const dishTales = await this.requestDishTales(query);
+    this.logger.log('Saving dish tales to the database');
+    this.logger.log({ dishTales });
     dishTales.forEach((dishTale) => {
-      dishTale.query = searchText;
+      dishTale.query = query;
       this.dishRepository.save(dishTale);
     });
     return dishTales;
+  }
+
+  private trimQuotes(str: string): string {
+    return str.replace(/^"|"$/g, '');
   }
 
   private parseCsv(completions: string): DishEntity[] {
@@ -49,7 +57,7 @@ export class DishService {
       const [title, ingredients] = row.split(',');
       const dishTale = new DishEntity();
       dishTale.title = title;
-      dishTale.ingredients = ingredients;
+      dishTale.ingredients = this.trimQuotes(ingredients);
       dishTales.push(dishTale);
     }
     return dishTales;

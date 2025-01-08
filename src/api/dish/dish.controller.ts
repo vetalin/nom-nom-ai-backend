@@ -14,6 +14,7 @@ export class DishController {
   ) {
     const dishTiles = await this.dishService.ensureDishTales(
       requestDishTalesDto.searchText,
+      requestDishTalesDto.rewriteResults,
     );
     return dishTiles.map(
       (dishTile) =>
