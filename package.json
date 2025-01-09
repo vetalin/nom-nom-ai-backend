@@ -29,6 +29,7 @@
     "migration:revert": "npx typeorm-ts-node-commonjs migration:revert -d ./database/data-source.ts"
   },
   "dependencies": {
+    "@fast-csv/parse": "^5.0.2",
     "@nestjs/common": "^10.0.0",
     "@nestjs/config": "^3.2.3",
     "@nestjs/core": "^10.0.0",

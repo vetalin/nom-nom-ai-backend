@@ -3,6 +3,8 @@ import { ChatGptService } from '../../services/chatgpt.service';
 import { Repository } from 'typeorm';
 import { DishEntity } from './dish.entity';
 import { DishRepositoryProvider } from '../../constants/repositoriesProviders';
+import { dishSystemPrompt } from './contants/dishSystemPrompt';
+import { parseString, parseString as csvParse } from '@fast-csv/parse';
 
 @Injectable()
 export class DishService {
@@ -12,11 +14,13 @@ export class DishService {
     @Inject(DishRepositoryProvider)
     private dishRepository: Repository<DishEntity>,
     private chatGptService: ChatGptService,
-  ) {}
+  ) {
+    this.chatGptService.setSystemPrompt(dishSystemPrompt);
+  }
 
   async requestDishTales(query: string): Promise<DishEntity[]> {
     const CSVDishTales = await this.requestDishesFromGpt(query);
-    return this.parseCsv(CSVDishTales);
+    return this.convertCompletionsToDish(CSVDishTales);
   }
 
   requestDishesFromGpt(query: string) {
@@ -50,17 +54,53 @@ export class DishService {
     return str.replace(/^"|"$/g, '');
   }
 
-  private parseCsv(completions: string): DishEntity[] {
-    const dishTales: DishEntity[] = [];
-    const rows = completions.split('\n').filter((row) => row.trim() !== '');
-    for (const row of rows) {
-      const [title, ingredients] = row.split(',');
-      const dishTale = new DishEntity();
-      dishTale.title = title;
-      dishTale.ingredients = this.trimQuotes(ingredients);
-      dishTales.push(dishTale);
+  private isHasBlockquote(row: string): boolean {
+    return row.includes('`');
+  }
+
+  private isValidRow(row: string[]): boolean {
+    return !row.some(this.isHasBlockquote);
+  }
+
+  private parseCsv(completions: string): Promise<string[][]> {
+    return new Promise((resolve, reject) => {
+      const rows = [];
+      csvParse(completions, {
+        headers: false,
+        ignoreEmpty: true,
+        trim: true,
+      })
+        .on('data', (row: string[]) => {
+          if (this.isValidRow(row)) {
+            rows.push(row);
+          }
+        })
+        .on('end', () => {
+          resolve(rows);
+        })
+        .on('error', reject);
+    });
+  }
+
+  private async convertCompletionsToDish(
+    completions: string,
+  ): Promise<DishEntity[]> {
+    try {
+      const dishTales: DishEntity[] = [];
+      const rows = await this.parseCsv(completions);
+      for (const [title, ingredients] of rows) {
+        const dishTale = new DishEntity();
+        dishTale.title = title;
+        dishTale.ingredients = this.trimQuotes(ingredients);
+        dishTales.push(dishTale);
+      }
+      return dishTales;
+    } catch (error) {
+      this.logger.error(error);
+      this.logger.warn('Failed to parse CSV completions');
+      this.logger.warn({ completions });
+      return [];
     }
-    return dishTales;
   }
 
   private getPrompt(query: string): string {
@@ -69,12 +109,12 @@ export class DishService {
     );
     const columns = this.chatGptService.promptColumns(
       'Название блюда',
-      'Ингридиенты',
+      'Ингридиенты, из которых состоит блюдо',
     );
 
     return `
     Я хочу приготовить еду, но не могу определиться с выбором. 
-    Помоги мне, дай рецепты блюд на основе следующих требований:
+    Напиши мне варианты блюд, которые я могу приготовить, основываясь на следующих требованиях:
     ${query}
     
     ${csvFormat}

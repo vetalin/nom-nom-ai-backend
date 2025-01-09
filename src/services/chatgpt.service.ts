@@ -6,9 +6,14 @@ import { ChatCompletion } from 'openai/src/resources/chat/completions';
 export class ChatGptService {
   private openAi: OpenAI;
   private model = 'gpt-4o';
+  private systemMessageCompletion?: { role: string; content: string };
 
   constructor() {
     this.openAi = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+  }
+
+  setSystemPrompt(systemPrompt: string) {
+    this.systemMessageCompletion = this.setSystemMessage(systemPrompt);
   }
 
   promptCsv(example?: string): string {
@@ -29,15 +34,27 @@ export class ChatGptService {
     return this.extractionCompletionResponse(completion);
   }
 
+  private setSystemMessage(systemPrompt: string) {
+    return {
+      role: 'system' as const,
+      content: systemPrompt,
+    };
+  }
+
   private makeCompletionConfig(prompt: string) {
+    const messages = [];
+    if (this.systemMessageCompletion) {
+      messages.push(this.systemMessageCompletion);
+    }
+
+    messages.push({
+      role: 'user' as const,
+      content: prompt,
+    });
+
     return {
       model: this.model,
-      messages: [
-        {
-          role: 'system' as const,
-          content: prompt,
-        },
-      ],
+      messages,
     };
   }
 
