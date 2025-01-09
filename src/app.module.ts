@@ -5,15 +5,15 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
 import { MainSearchModule } from './api/mainSearch/mainSearch.module';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import * as process from 'node:process';
-import { DishEntity } from './api/dish/dish.entity';
 import { DishModule } from './api/dish/dish.module';
+import { RecipeModule } from './api/recipe/recipe.module';
 
 @Module({
   imports: [
     MainSearchModule,
     FeedbackModule,
     DishModule,
+    RecipeModule,
     ConfigModule.forRoot(),
     ThrottlerModule.forRoot([
       {

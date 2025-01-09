@@ -4,7 +4,7 @@ import { Repository } from 'typeorm';
 import { DishEntity } from './dish.entity';
 import { DishRepositoryProvider } from '../../constants/repositoriesProviders';
 import { dishSystemPrompt } from './contants/dishSystemPrompt';
-import { parseString, parseString as csvParse } from '@fast-csv/parse';
+import { parseString as csvParse } from '@fast-csv/parse';
 
 @Injectable()
 export class DishService {

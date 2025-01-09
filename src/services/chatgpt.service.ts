@@ -26,6 +26,10 @@ export class ChatGptService {
     return `Выводи результат в формате CSV. Колонки: ${columns.join(', ')}`;
   }
 
+  promptMarkdown(): string {
+    return 'Выводи результат в формате Markdown';
+  }
+
   async createCompletion(prompt: string): Promise<string> {
     const completionConfig = this.makeCompletionConfig(prompt);
     const completion = await this.openAi.chat.completions.create(

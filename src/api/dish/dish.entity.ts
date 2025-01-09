@@ -1,4 +1,5 @@
-import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
+import { Column, Entity, OneToOne, PrimaryGeneratedColumn } from 'typeorm';
+import { RecipeEntity } from '../recipe/recipe.entity';
 
 @Entity()
 export class DishEntity {
@@ -13,4 +14,7 @@ export class DishEntity {
 
   @Column()
   ingredients: string;
+
+  @OneToOne(() => RecipeEntity, (recipe) => recipe.id)
+  recipe: RecipeEntity;
 }
