@@ -17,15 +17,19 @@ export class RecipeController {
     const recipe = await this.recipeService.ensureRecipeForDish(
       requestRecipeForDishDto.dishId,
     );
-    return this.convertRecipeEntityToDto(recipe);
+    return this.convertRecipeEntityToDto(
+      recipe,
+      requestRecipeForDishDto.dishId,
+    );
   }
 
   private convertRecipeEntityToDto(
     recipe: RecipeEntity,
+    dishId: string,
   ): ResponseRecipeForDishDto {
     const dto = new ResponseRecipeForDishDto();
     dto.id = recipe.id;
-    dto.dishId = recipe.dish.id;
+    dto.dishId = dishId;
     dto.recipe = recipe.recipe;
     return dto;
   }
