@@ -28,7 +28,7 @@ export class ChatGptService {
   }
 
   promptMarkdown(): string {
-    return 'Выводи результат в формате Markdown';
+    return 'Выводи результат в формате Markdown. Не пиши ```markdown';
   }
 
   async createCompletion(
