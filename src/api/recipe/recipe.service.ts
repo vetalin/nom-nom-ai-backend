@@ -13,6 +13,7 @@ import {
 import { RecipeEntity } from './recipe.entity';
 import { recipeSystemPrompt } from './constants/recipeSystemPrompt';
 import { DishEntity } from '../dish/dish.entity';
+import { RequestChatResponseDto } from './types/requestChatResponse.dto';
 
 @Injectable()
 export class RecipeService {
@@ -24,9 +25,7 @@ export class RecipeService {
     @Inject(DishRepositoryProvider)
     private dishRepository: Repository<DishEntity>,
     private chatGptService: ChatGptService,
-  ) {
-    this.chatGptService.setSystemPrompt(recipeSystemPrompt);
-  }
+  ) {}
 
   async ensureRecipeForDish(dishId: string): Promise<RecipeEntity> {
     const dish = await this.dishRepository.findOneBy({ id: dishId });
@@ -49,7 +48,29 @@ export class RecipeService {
     return this.createRecipeForDish(dish);
   }
 
+  async sendChatMessage({
+    recipeId,
+    messages,
+    message,
+  }: RequestChatResponseDto) {
+    const recipe = await this.recipeRepository.findOneBy({
+      id: recipeId,
+    });
+
+    if (!recipe) {
+      this.logger.error(`Recipe with id ${recipeId} not found`);
+      throw new BadRequestException('Recipe not found');
+    }
+
+    this.chatGptService.setSystemPrompt(
+      this.getSystemPromptForChatting(recipe.recipe),
+    );
+
+    return this.chatGptService.createCompletion(message, messages);
+  }
+
   private async createRecipeForDish(dish: DishEntity): Promise<RecipeEntity> {
+    this.chatGptService.setSystemPrompt(recipeSystemPrompt);
     this.logger.log(`Creating recipe for dish ${dish.title}`);
     const prompt = this.getPrompt(dish.title, dish.ingredients);
     const recipe = await this.chatGptService.createCompletion(prompt);
@@ -59,6 +80,15 @@ export class RecipeService {
       dish,
       recipe,
     });
+  }
+
+  private getSystemPromptForChatting(recipe: string): string {
+    return `
+    Ты - шеф-повар и кулинарный эксперт. Для пользователя ты написал следующий рецепт:
+    ${recipe}
+    
+    У пользователя возникли вопросы или пожелания, ответь на них
+    `;
   }
 
   private getPrompt(dishName: string, dishIngredients: string): string {

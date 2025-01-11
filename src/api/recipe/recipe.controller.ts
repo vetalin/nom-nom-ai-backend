@@ -4,6 +4,7 @@ import { RequestRecipeForDishDto } from './types/requestRecipeForDish.dto';
 import { RecipeService } from './recipe.service';
 import { RecipeEntity } from './recipe.entity';
 import { ResponseRecipeForDishDto } from './types/responseRecipeForDish.dto';
+import { RequestChatResponseDto } from './types/requestChatResponse.dto';
 
 @Controller('recipe')
 export class RecipeController {
@@ -21,6 +22,13 @@ export class RecipeController {
       recipe,
       requestRecipeForDishDto.dishId,
     );
+  }
+
+  @Post('send-chat-message')
+  async sendChatMessage(
+    @Body(new ValidationPipe()) requestChatResponseDto: RequestChatResponseDto,
+  ) {
+    return this.recipeService.sendChatMessage(requestChatResponseDto);
   }
 
   private convertRecipeEntityToDto(

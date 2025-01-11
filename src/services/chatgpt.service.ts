@@ -1,12 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import OpenAI from 'openai';
 import { ChatCompletion } from 'openai/src/resources/chat/completions';
+import { OpenAiMessage } from '../common/openAi.type';
 
 @Injectable()
 export class ChatGptService {
   private openAi: OpenAI;
   private model = 'gpt-4o';
-  private systemMessageCompletion?: { role: string; content: string };
+  private systemMessageCompletion?: OpenAiMessage;
 
   constructor() {
     this.openAi = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
@@ -30,8 +31,11 @@ export class ChatGptService {
     return 'Выводи результат в формате Markdown';
   }
 
-  async createCompletion(prompt: string): Promise<string> {
-    const completionConfig = this.makeCompletionConfig(prompt);
+  async createCompletion(
+    prompt: string,
+    messages?: OpenAiMessage[],
+  ): Promise<string> {
+    const completionConfig = this.makeCompletionConfig(prompt, messages);
     const completion = await this.openAi.chat.completions.create(
       completionConfig,
     );
@@ -45,8 +49,11 @@ export class ChatGptService {
     };
   }
 
-  private makeCompletionConfig(prompt: string) {
-    const messages = [];
+  private makeCompletionConfig(
+    prompt: string,
+    preBuildedMessages: OpenAiMessage[] = [],
+  ) {
+    const messages = [...preBuildedMessages];
     if (this.systemMessageCompletion) {
       messages.push(this.systemMessageCompletion);
     }
