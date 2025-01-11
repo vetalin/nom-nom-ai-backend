@@ -53,6 +53,8 @@ export class RecipeService {
     this.logger.log(`Creating recipe for dish ${dish.title}`);
     const prompt = this.getPrompt(dish.title, dish.ingredients);
     const recipe = await this.chatGptService.createCompletion(prompt);
+    this.logger.log(`Recipe for dish ${dish.title} created`);
+    this.logger.debug(recipe);
     return this.recipeRepository.save({
       dish,
       recipe,
