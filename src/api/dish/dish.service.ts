@@ -43,10 +43,10 @@ export class DishService {
     const dishTales = await this.requestDishTales(query);
     this.logger.log('Saving dish tales to the database');
     this.logger.log({ dishTales });
-    dishTales.forEach((dishTale) => {
+    for await (const dishTale of dishTales) {
       dishTale.query = query;
-      this.dishRepository.save(dishTale);
-    });
+      await this.dishRepository.save(dishTale);
+    }
     return dishTales;
   }
 
