@@ -28,6 +28,4 @@ COPY --from=build /app/migrations ./migrations
 COPY --from=build /app/database ./database
 
 
-CMD [ "npm", "run", "schema:sync" ]
-# In your package.json file, the start script should like this: "start": "node -r ts-node/register yourAppEntryPoint.ts"
-CMD [ "npm", "run", "start:prod" ]
+CMD npm run schema:sync && npm run start:prod
