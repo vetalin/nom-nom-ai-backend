@@ -15,7 +15,7 @@ jobs:
       DATABASE_NAME: ${{ secrets.DATABASE_NAME }}
       DATABASE_USER: ${{ secrets.DATABASE_USER }}
       DATABASE_PASSWORD: ${{ secrets.DATABASE_PASSWORD }}
-      DATABASE_DB: ${{ secrets.DATABASE_DB }}
+      DATABASE_DB: ${{ secrets.DATABASE_NAME }}
     steps:
       - uses: actions/checkout@v3
       - name: Copy files via SCP
@@ -43,7 +43,7 @@ jobs:
             DATABASE_NAME=${{secrets.DATABASE_NAME}}\n
             DATABASE_USER=${{secrets.DATABASE_USER}}\n
             DATABASE_PASSWORD=${{secrets.DATABASE_PASSWORD}}\n
-            DATABASE_DB=${{secrets.DATABASE_DB}}\n
+            DATABASE_DB=${{secrets.DATABASE_NAME}}\n
             " > .env
       - uses: appleboy/ssh-action@v1.1.0
         with:
