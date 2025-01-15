@@ -7,6 +7,8 @@ import { MainSearchModule } from './api/mainSearch/mainSearch.module';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { DishModule } from './api/dish/dish.module';
 import { RecipeModule } from './api/recipe/recipe.module';
+import { AuthModule } from './api/auth/auth.module';
+import { UserModule } from './api/user/user.module';
 
 @Module({
   imports: [
@@ -14,7 +16,11 @@ import { RecipeModule } from './api/recipe/recipe.module';
     FeedbackModule,
     DishModule,
     RecipeModule,
-    ConfigModule.forRoot(),
+    UserModule,
+    AuthModule,
+    ConfigModule.forRoot({
+      isGlobal: true,
+    }),
     ThrottlerModule.forRoot([
       {
         name: 'short',

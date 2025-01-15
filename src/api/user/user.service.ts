@@ -1,0 +1,41 @@
+import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import { UserRepositoryProvider } from '../../constants/repositoriesProviders';
+import { Repository } from 'typeorm';
+import { UserEntity } from './user.entity';
+import { RegisterRequestDto } from './types/RegisterRequest.dto';
+import { hashPassword } from '../../utils/passwords';
+
+@Injectable()
+export class UserService {
+  constructor(
+    @Inject(UserRepositoryProvider)
+    private userRepository: Repository<UserEntity>,
+  ) {}
+
+  async findUser(email: string) {
+    return this.userRepository.findOneBy({ email });
+  }
+
+  async register(registerRequestDto: RegisterRequestDto) {
+    const existingUser = await this.findUser(registerRequestDto.email);
+    if (existingUser) {
+      throw new BadRequestException({
+        message: 'User with this email already exists',
+        key: 'email.exist',
+      });
+    }
+
+    const user = await this.createUser(
+      registerRequestDto.email,
+      registerRequestDto.password,
+    );
+    return this.userRepository.save(user);
+  }
+
+  private async createUser(email: string, password: string) {
+    const user = new UserEntity();
+    user.email = email;
+    user.password = await hashPassword(password);
+    return user;
+  }
+}
