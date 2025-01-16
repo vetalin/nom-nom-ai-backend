@@ -1,4 +1,4 @@
-import { Controller, Post, Body } from '@nestjs/common';
+import { Controller, Post, Body, Get } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { ValidationPipe } from '../../pipes/validation.pipe';
 import { LoginRequestDto } from './types/LoginRequest.dto';
@@ -22,5 +22,12 @@ export class AuthController {
   @Post('telegram')
   async telegram(@Body() telegramAuthRequestDto: TelegramAuthRequestDto) {
     return this.authService.signTelegramJwt(telegramAuthRequestDto);
+  }
+
+  @Get('telegram-url')
+  async telegramUrl() {
+    return {
+      url: this.authService.getTelegramAuthUrl(),
+    };
   }
 }
