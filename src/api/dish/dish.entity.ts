@@ -1,7 +1,7 @@
 import { Column, Entity, OneToOne, PrimaryGeneratedColumn } from 'typeorm';
 import { RecipeEntity } from '../recipe/recipe.entity';
 
-@Entity()
+@Entity('dish')
 export class DishEntity {
   @PrimaryGeneratedColumn('uuid')
   id: string;

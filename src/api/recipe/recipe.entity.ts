@@ -2,12 +2,14 @@ import {
   Column,
   Entity,
   JoinColumn,
+  OneToMany,
   OneToOne,
   PrimaryGeneratedColumn,
 } from 'typeorm';
 import { DishEntity } from '../dish/dish.entity';
+import { FavoritesEntity } from '../favorites/favorites.entity';
 
-@Entity()
+@Entity('recipe')
 export class RecipeEntity {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -18,4 +20,7 @@ export class RecipeEntity {
 
   @Column()
   recipe: string;
+
+  @OneToMany(() => FavoritesEntity, (favorites) => favorites.recipe)
+  favorites: FavoritesEntity[];
 }

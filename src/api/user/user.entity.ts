@@ -1,6 +1,13 @@
-import { Entity, PrimaryGeneratedColumn, Column, Unique } from 'typeorm';
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  Unique,
+  OneToMany,
+} from 'typeorm';
+import { FavoritesEntity } from '../favorites/favorites.entity';
 
-@Entity()
+@Entity('user')
 export class UserEntity {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -11,4 +18,7 @@ export class UserEntity {
 
   @Column()
   password: string;
+
+  @OneToMany(() => FavoritesEntity, (favorites) => favorites.user)
+  favorites: FavoritesEntity[];
 }
