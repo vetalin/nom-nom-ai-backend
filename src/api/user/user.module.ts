@@ -4,6 +4,7 @@ import { createRepositoryProvider } from '../../utils/createRepositoryProvider';
 import { UserEntity } from './user.entity';
 import { UserRepositoryProvider } from '../../constants/repositoriesProviders';
 import { UserController } from './user.controller';
+import { FavoritesModule } from '../favorites/favorites.module';
 
 @Module({
   controllers: [UserController],
@@ -12,5 +13,6 @@ import { UserController } from './user.controller';
     UserService,
   ],
   exports: [UserService],
+  imports: [FavoritesModule],
 })
 export class UserModule {}

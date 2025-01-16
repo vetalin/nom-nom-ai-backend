@@ -9,6 +9,7 @@ import { DishModule } from './api/dish/dish.module';
 import { RecipeModule } from './api/recipe/recipe.module';
 import { AuthModule } from './api/auth/auth.module';
 import { UserModule } from './api/user/user.module';
+import { FavoritesModule } from './api/favorites/favorites.module';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { UserModule } from './api/user/user.module';
     DishModule,
     RecipeModule,
     UserModule,
+    FavoritesModule,
     AuthModule,
     ConfigModule.forRoot({
       isGlobal: true,
