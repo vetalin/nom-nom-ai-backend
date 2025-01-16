@@ -5,6 +5,7 @@ import {
   Put,
   UseGuards,
   Request,
+  Delete,
 } from '@nestjs/common';
 import { ValidationPipe } from '../../pipes/validation.pipe';
 import { RequestRecipeForDishDto } from './types/requestRecipeForDish.dto';
@@ -67,5 +68,14 @@ export class RecipeController {
     dto.dishId = dishId;
     dto.recipe = recipe.recipe;
     return dto;
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Delete('remove-from-favorites')
+  async removeFromFavorites(
+    @Request() req,
+    @Body(new ValidationPipe()) { recipeId }: AddToFavoritesRequestDto,
+  ) {
+    return this.favoritesService.removeFavorite(req.user.userId, recipeId);
   }
 }
