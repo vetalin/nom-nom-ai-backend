@@ -19,7 +19,7 @@ import { LocalStrategy } from './local.strategy';
       useFactory: (configService: ConfigService) => ({
         secret: configService.get<string>('JWT_SECRET'),
         signOptions: {
-          expiresIn: '60s',
+          expiresIn: '15m',
         },
       }),
     }),

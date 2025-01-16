@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { UserService } from '../user/user.service';
 import { comparePassword } from '../../utils/passwords';
@@ -37,9 +41,28 @@ export class AuthService {
       });
     }
 
-    const payload = { username: user.email, sub: user.id };
+    const payload = { email: user.email, sub: user.id };
     return {
       access_token: this.jwtService.sign(payload),
+      refresh_token: this.jwtService.sign(payload, { expiresIn: '30d' }),
+    };
+  }
+
+  refresh(refreshToken: string) {
+    const isValid = this.jwtService.verify(refreshToken);
+
+    if (!isValid) {
+      throw new UnauthorizedException('Invalid refresh token');
+    }
+
+    const payload = this.jwtService.decode(refreshToken);
+    const newAccessToken = this.jwtService.sign(
+      { email: payload.email, sub: payload.sub },
+      { expiresIn: '15m' },
+    );
+
+    return {
+      access_token: newAccessToken,
     };
   }
 }
