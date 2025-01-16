@@ -12,12 +12,27 @@ export class UserEntity {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column()
+  @Column({ nullable: true })
   @Unique(['email'])
-  email: string;
+  email?: string;
 
-  @Column()
-  password: string;
+  @Column({ nullable: true })
+  password?: string;
+
+  @Column({ nullable: true })
+  username?: string;
+
+  @Column({ nullable: true })
+  firstName?: string;
+
+  @Column({ nullable: true })
+  lastName?: string;
+
+  @Column({ nullable: true })
+  photoUrl?: string;
+
+  @Column({ nullable: true })
+  telegramId?: string;
 
   @OneToMany(() => FavoritesEntity, (favorites) => favorites.user)
   favorites: FavoritesEntity[];

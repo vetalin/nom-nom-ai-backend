@@ -7,12 +7,16 @@ import { JwtService } from '@nestjs/jwt';
 import { UserService } from '../user/user.service';
 import { comparePassword } from '../../utils/passwords';
 import { LoginRequestDto } from './types/LoginRequest.dto';
+import { TelegramAuthRequestDto } from './types/TelegramAuthRequest.dto';
+import { ConfigService } from '@nestjs/config';
+import * as crypto from 'crypto';
 
 @Injectable()
 export class AuthService {
   constructor(
     private jwtService: JwtService,
     private userService: UserService,
+    private configService: ConfigService,
   ) {}
 
   async validateUser(email: string, pass: string): Promise<any> {
@@ -57,12 +61,56 @@ export class AuthService {
 
     const payload = this.jwtService.decode(refreshToken);
     const newAccessToken = this.jwtService.sign(
-      { email: payload.email, sub: payload.sub },
+      { email: payload.email, sub: payload.sub, username: payload.username },
       { expiresIn: '15m' },
     );
 
     return {
       access_token: newAccessToken,
     };
+  }
+
+  async signTelegramJwt(telegramAuthRequestDto: TelegramAuthRequestDto) {
+    const isVerified = this.telegramValidateUser(telegramAuthRequestDto);
+    if (!isVerified) {
+      throw new UnauthorizedException('Invalid telegram data');
+    }
+
+    const user = await this.userService.ensureTelegramUser(
+      telegramAuthRequestDto,
+    );
+
+    const payload = {
+      username: telegramAuthRequestDto.username,
+      sub: user.id,
+    };
+    return {
+      access_token: this.jwtService.sign(payload),
+      refresh_token: this.jwtService.sign(payload, { expiresIn: '30d' }),
+    };
+  }
+
+  private telegramValidateUser(telegramAuthRequestDto: TelegramAuthRequestDto) {
+    const { hash, ...rest } = telegramAuthRequestDto;
+
+    // Сортируем данные по ключам и создаём строку
+    const checkString = Object.keys(rest)
+      .sort()
+      .map((key) => `${key}=${rest[key]}`)
+      .join('\n');
+
+    // Генерируем секретный ключ
+    const secretKey = crypto
+      .createHash('sha256')
+      .update(this.configService.get('TELEGRAM_BOT_TOKEN'))
+      .digest();
+
+    // Считаем хэш
+    const calculatedHash = crypto
+      .createHmac('sha256', secretKey)
+      .update(checkString)
+      .digest('hex');
+
+    return calculatedHash === hash;
   }
 }

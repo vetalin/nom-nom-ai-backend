@@ -45,6 +45,7 @@ jobs:
             DATABASE_PASSWORD=${{secrets.DATABASE_PASSWORD}}\n
             DATABASE_DB=${{secrets.DATABASE_NAME}}\n
             JWT_SECRET=${{secrets.JWT_SECRET}}\n
+            TELEGRAM_BOT_TOKEN=${{secrets.TELEGRAM_BOT_TOKEN}}\n
             " > .env
       - uses: appleboy/ssh-action@v1.1.0
         with:

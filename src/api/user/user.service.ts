@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { UserEntity } from './user.entity';
 import { RegisterRequestDto } from './types/RegisterRequest.dto';
 import { hashPassword } from '../../utils/passwords';
+import { TelegramAuthRequestDto } from '../auth/types/TelegramAuthRequest.dto';
 
 @Injectable()
 export class UserService {
@@ -30,6 +31,28 @@ export class UserService {
       registerRequestDto.password,
     );
     return this.userRepository.save(user);
+  }
+
+  createTelegramUser(telegramAuthRequestDto: TelegramAuthRequestDto) {
+    const user = new UserEntity();
+    user.telegramId = telegramAuthRequestDto.id;
+    user.username = telegramAuthRequestDto.username;
+    user.firstName = telegramAuthRequestDto.firstName;
+    user.lastName = telegramAuthRequestDto.lastName;
+    user.photoUrl = telegramAuthRequestDto.photoUrl;
+    return this.userRepository.save(user);
+  }
+
+  async ensureTelegramUser(telegramAuthRequestDto: TelegramAuthRequestDto) {
+    const user = await this.userRepository.findOne({
+      where: { telegramId: telegramAuthRequestDto.id },
+    });
+
+    if (user) {
+      return user;
+    }
+
+    return this.createTelegramUser(telegramAuthRequestDto);
   }
 
   private async createUser(email: string, password: string) {

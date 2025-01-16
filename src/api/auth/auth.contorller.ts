@@ -3,6 +3,7 @@ import { AuthService } from './auth.service';
 import { ValidationPipe } from '../../pipes/validation.pipe';
 import { LoginRequestDto } from './types/LoginRequest.dto';
 import { RefreshTokenRequestDto } from './types/RefreshTokenRequest.dto';
+import { TelegramAuthRequestDto } from './types/TelegramAuthRequest.dto';
 
 @Controller('auth')
 export class AuthController {
@@ -16,5 +17,10 @@ export class AuthController {
   @Post('refresh')
   async refresh(@Body(new ValidationPipe()) body: RefreshTokenRequestDto) {
     return this.authService.refresh(body.refreshToken);
+  }
+
+  @Post('telegram')
+  async telegram(@Body() telegramAuthRequestDto: TelegramAuthRequestDto) {
+    return this.authService.signTelegramJwt(telegramAuthRequestDto);
   }
 }
