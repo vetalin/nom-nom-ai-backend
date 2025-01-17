@@ -117,6 +117,7 @@ export class AuthService {
   getTelegramAuthUrl() {
     const telegramBotToken = this.configService.get('TELEGRAM_BOT_TOKEN');
     const [telegramBotId] = telegramBotToken.split(':');
-    return `https://oauth.telegram.org/auth?bot_id=${telegramBotId}&origin=https://nom-nom-ai.ru`;
+    const redirectUrl = `https://api.nom-nom-ai.ru/auth/telegram`;
+    return `https://oauth.telegram.org/auth?bot_id=${telegramBotId}&origin=${redirectUrl}&embed=1`;
   }
 }
