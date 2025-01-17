@@ -22,7 +22,7 @@ export class AuthController {
   @Get('telegram')
   async telegram(@Request() req) {
     const telegramAuthRequestDto = req.query;
-    console.log({ telegramAuthRequestDto });
+    console.log({ req });
     return this.authService.signTelegramJwt(telegramAuthRequestDto);
   }
 
