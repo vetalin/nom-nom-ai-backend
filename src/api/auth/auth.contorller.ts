@@ -3,8 +3,10 @@ import { AuthService } from './auth.service';
 import { ValidationPipe } from '../../pipes/validation.pipe';
 import { LoginRequestDto } from './types/LoginRequest.dto';
 import { RefreshTokenRequestDto } from './types/RefreshTokenRequest.dto';
-import { TelegramAuthRequestDto } from './types/TelegramAuthRequest.dto';
 import { RegisterRequestDto } from '../user/types/RegisterRequest.dto';
+import { RegisterResponseDto } from '../user/types/RegisterResponse.dto';
+import { UserEntity } from '../user/user.entity';
+import { TokensResponse } from './types/TokensResponse';
 
 @Controller('auth')
 export class AuthController {
@@ -12,12 +14,14 @@ export class AuthController {
 
   @Post('login')
   async login(@Body(new ValidationPipe()) body: LoginRequestDto) {
-    return this.authService.login(body);
+    const { user, tokens } = await this.authService.login(body);
+    return this.getRegisterResponseDto(user, tokens);
   }
 
   @Post('register')
   async register(@Body(new ValidationPipe()) body: RegisterRequestDto) {
-    return this.authService.register(body);
+    const { user, tokens } = await this.authService.register(body);
+    return this.getRegisterResponseDto(user, tokens);
   }
 
   @Post('refresh')
@@ -28,14 +32,20 @@ export class AuthController {
   @Get('telegram')
   async telegram(@Request() req) {
     const telegramAuthRequestDto = req.query;
-    console.log({ req });
-    return this.authService.signTelegramJwt(telegramAuthRequestDto);
+    const { user, tokens } = await this.authService.signTelegramJwt(
+      telegramAuthRequestDto,
+    );
+    return this.getRegisterResponseDto(user, tokens);
   }
 
-  @Get('telegram-url')
-  async telegramUrl() {
-    return {
-      url: this.authService.getTelegramAuthUrl(),
-    };
+  private getRegisterResponseDto(user: UserEntity, tokens: TokensResponse) {
+    const registerResponseDto = new RegisterResponseDto();
+    registerResponseDto.userId = user.id;
+    registerResponseDto.email = user.email;
+    registerResponseDto.username = user.username;
+    registerResponseDto.avatarUrl = user.photoUrl;
+    registerResponseDto.access_token = tokens.access_token;
+    registerResponseDto.refresh_token = tokens.refresh_token;
+    return registerResponseDto;
   }
 }

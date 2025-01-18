@@ -47,15 +47,19 @@ export class AuthService {
     }
 
     const payload = { email: user.email, sub: user.id };
-    return {
+    const tokens = {
       access_token: this.jwtService.sign(payload),
       refresh_token: this.jwtService.sign(payload, { expiresIn: '30d' }),
+    };
+    return {
+      tokens,
+      user,
     };
   }
 
   async register(registerRequestDto: RegisterRequestDto) {
     const createdUser = await this.userService.createUser(registerRequestDto);
-    const tokens = await this.login({
+    const { tokens } = await this.login({
       email: registerRequestDto.email,
       password: registerRequestDto.password,
     });
@@ -94,10 +98,12 @@ export class AuthService {
       username: telegramAuthRequestDto.username,
       sub: user.id,
     };
-    return {
+    const tokens = {
       access_token: this.jwtService.sign(payload),
       refresh_token: this.jwtService.sign(payload, { expiresIn: '30d' }),
     };
+
+    return { user, tokens };
   }
 
   private telegramValidateUser(telegramAuthRequestDto: TelegramAuthRequestDto) {
@@ -122,12 +128,5 @@ export class AuthService {
       .digest('hex');
 
     return calculatedHash === hash;
-  }
-
-  getTelegramAuthUrl() {
-    const telegramBotToken = this.configService.get('TELEGRAM_BOT_TOKEN');
-    const [telegramBotId] = telegramBotToken.split(':');
-    const redirectUrl = `https://api.nom-nom-ai.ru/auth/telegram`;
-    return `https://oauth.telegram.org/auth?bot_id=${telegramBotId}&origin=${redirectUrl}`;
   }
 }
