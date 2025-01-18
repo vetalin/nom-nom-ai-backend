@@ -1,8 +1,9 @@
 export class TelegramAuthRequestDto {
-  id: string;
+  id: number;
   username: string;
-  firstName: string;
-  lastName: string;
-  photoUrl: string;
+  first_name: string;
+  last_name: string;
+  photo_url: string;
+  auth_date: number;
   hash: string;
 }

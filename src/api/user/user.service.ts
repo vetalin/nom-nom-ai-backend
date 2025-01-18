@@ -37,9 +37,9 @@ export class UserService {
     const user = new UserEntity();
     user.telegramId = telegramAuthRequestDto.id;
     user.username = telegramAuthRequestDto.username;
-    user.firstName = telegramAuthRequestDto.firstName;
-    user.lastName = telegramAuthRequestDto.lastName;
-    user.photoUrl = telegramAuthRequestDto.photoUrl;
+    user.firstName = telegramAuthRequestDto.first_name;
+    user.lastName = telegramAuthRequestDto.last_name;
+    user.photoUrl = telegramAuthRequestDto.photo_url;
     return this.userRepository.save(user);
   }
 

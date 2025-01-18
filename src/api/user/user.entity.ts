@@ -32,7 +32,7 @@ export class UserEntity {
   photoUrl?: string;
 
   @Column({ nullable: true })
-  telegramId?: string;
+  telegramId?: number;
 
   @OneToMany(() => FavoritesEntity, (favorites) => favorites.user)
   favorites: FavoritesEntity[];
