@@ -10,6 +10,7 @@ import { LoginRequestDto } from './types/LoginRequest.dto';
 import { TelegramAuthRequestDto } from './types/TelegramAuthRequest.dto';
 import { ConfigService } from '@nestjs/config';
 import * as crypto from 'crypto';
+import { RegisterRequestDto } from '../user/types/RegisterRequest.dto';
 
 @Injectable()
 export class AuthService {
@@ -50,6 +51,15 @@ export class AuthService {
       access_token: this.jwtService.sign(payload),
       refresh_token: this.jwtService.sign(payload, { expiresIn: '30d' }),
     };
+  }
+
+  async register(registerRequestDto: RegisterRequestDto) {
+    const createdUser = await this.userService.createUser(registerRequestDto);
+    const tokens = await this.login({
+      email: registerRequestDto.email,
+      password: registerRequestDto.password,
+    });
+    return { user: createdUser, tokens };
   }
 
   refresh(refreshToken: string) {

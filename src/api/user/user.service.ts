@@ -17,7 +17,9 @@ export class UserService {
     return this.userRepository.findOneBy({ email });
   }
 
-  async register(registerRequestDto: RegisterRequestDto) {
+  async createUser(
+    registerRequestDto: RegisterRequestDto,
+  ): Promise<UserEntity> {
     const existingUser = await this.findUser(registerRequestDto.email);
     if (existingUser) {
       throw new BadRequestException({
@@ -26,7 +28,7 @@ export class UserService {
       });
     }
 
-    const user = await this.createUser(
+    const user = await this.createUserEntity(
       registerRequestDto.email,
       registerRequestDto.password,
     );
@@ -55,7 +57,7 @@ export class UserService {
     return this.createTelegramUser(telegramAuthRequestDto);
   }
 
-  private async createUser(email: string, password: string) {
+  private async createUserEntity(email: string, password: string) {
     const user = new UserEntity();
     user.email = email;
     user.password = await hashPassword(password);

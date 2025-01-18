@@ -1,15 +1,5 @@
-import {
-  Request,
-  Body,
-  Controller,
-  Get,
-  Post,
-  UseGuards,
-  ValidationPipe,
-} from '@nestjs/common';
+import { Request, Controller, Get, UseGuards } from '@nestjs/common';
 import { UserService } from './user.service';
-import { RegisterRequestDto } from './types/RegisterRequest.dto';
-import { RegisterResponseDto } from './types/RegisterResponse.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { FavoritesService } from '../favorites/favorites.service';
 
@@ -19,14 +9,6 @@ export class UserController {
     private userService: UserService,
     private favoritesService: FavoritesService,
   ) {}
-
-  @Post('register')
-  async register(@Body(new ValidationPipe()) body: RegisterRequestDto) {
-    const user = await this.userService.register(body);
-    const registerResponseDto = new RegisterResponseDto();
-    registerResponseDto.userId = user.id;
-    return registerResponseDto;
-  }
 
   @UseGuards(JwtAuthGuard)
   @Get('profile')
