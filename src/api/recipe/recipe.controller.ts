@@ -18,6 +18,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { AddToFavoritesRequestDto } from './types/addToFavoritesRequest.dto';
 import { FavoritesService } from '../favorites/favorites.service';
 import { AuthService } from '../auth/auth.service';
+import { returnResult } from '../../utils/returnResult';
 
 @Controller('recipe')
 export class RecipeController {
@@ -70,7 +71,8 @@ export class RecipeController {
     @Request() req,
     @Body(new ValidationPipe()) { recipeId }: AddToFavoritesRequestDto,
   ) {
-    return this.favoritesService.addFavorite(req.user.userId, recipeId);
+    await this.favoritesService.addFavorite(req.user.userId, recipeId);
+    return returnResult();
   }
 
   @UseGuards(JwtAuthGuard)
@@ -79,7 +81,8 @@ export class RecipeController {
     @Request() req,
     @Body(new ValidationPipe()) { recipeId }: AddToFavoritesRequestDto,
   ) {
-    return this.favoritesService.removeFavorite(req.user.userId, recipeId);
+    await this.favoritesService.removeFavorite(req.user.userId, recipeId);
+    return returnResult();
   }
 
   private convertRecipeEntityToDto(
