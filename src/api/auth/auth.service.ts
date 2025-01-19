@@ -106,6 +106,22 @@ export class AuthService {
     return { user, tokens };
   }
 
+  getUserIdFromHeader(headers: string[]): string | null {
+    const foundBearerHeader = headers.find((header) =>
+      header.includes('Bearer'),
+    );
+    if (!foundBearerHeader) {
+      return null;
+    }
+    const [_, token] = foundBearerHeader.split(' ');
+    const isValid = this.jwtService.verify(token);
+    if (!isValid) {
+      return null;
+    }
+    const payload = this.jwtService.decode(token);
+    return payload.sub;
+  }
+
   private telegramValidateUser(telegramAuthRequestDto: TelegramAuthRequestDto) {
     const { hash, ...rest } = telegramAuthRequestDto;
 

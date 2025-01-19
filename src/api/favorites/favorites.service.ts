@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { HttpException, Inject, Injectable } from '@nestjs/common';
 import { Repository } from 'typeorm';
 import { FavoritesEntity } from './favorites.entity';
 import { UserEntity } from '../user/user.entity';
@@ -20,17 +20,20 @@ export class FavoritesService {
     private readonly recipeRepository: Repository<RecipeEntity>,
   ) {}
 
-  async addFavorite(
-    userId: string,
-    recipeId: string,
-  ): Promise<FavoritesEntity> {
+  async addFavorite(userId: string, recipeId: string): Promise<void> {
     const user = await this.userRepository.findOne({ where: { id: userId } });
     const recipe = await this.recipeRepository.findOne({
       where: { id: recipeId },
     });
 
+    const isFavoriteExists = await this.isFavoriteExists(userId, recipeId);
+
+    if (isFavoriteExists) {
+      throw new HttpException('Favorite already exists', 400);
+    }
+
     const favorite = this.favoritesRepository.create({ user, recipe });
-    return this.favoritesRepository.save(favorite);
+    await this.favoritesRepository.save(favorite);
   }
 
   async removeFavorite(userId: string, recipeId: string): Promise<void> {
@@ -44,6 +47,15 @@ export class FavoritesService {
     return this.favoritesRepository.find({
       where: { user: { id: userId } },
       relations: ['recipe'],
+    });
+  }
+
+  isFavoriteExists(userId: string, recipeId: string): Promise<boolean> {
+    return this.favoritesRepository.exists({
+      where: {
+        user: { id: userId },
+        recipe: { id: recipeId },
+      },
     });
   }
 }

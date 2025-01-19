@@ -17,26 +17,40 @@ import { ResponseChatMessageDto } from './types/responseChatMessage.dto';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { AddToFavoritesRequestDto } from './types/addToFavoritesRequest.dto';
 import { FavoritesService } from '../favorites/favorites.service';
+import { AuthService } from '../auth/auth.service';
 
 @Controller('recipe')
 export class RecipeController {
   constructor(
     private recipeService: RecipeService,
     private favoritesService: FavoritesService,
+    private authService: AuthService,
   ) {}
 
   @Post('get-recipe-for-dish')
   async getRecipeForDish(
+    @Request() request,
     @Body(new ValidationPipe())
     requestRecipeForDishDto: RequestRecipeForDishDto,
   ) {
     const recipe = await this.recipeService.ensureRecipeForDish(
       requestRecipeForDishDto.dishId,
     );
-    return this.convertRecipeEntityToDto(
+    const recipeResponse = this.convertRecipeEntityToDto(
       recipe,
       requestRecipeForDishDto.dishId,
     );
+
+    const userId = this.authService.getUserIdFromHeader(request.rawHeaders);
+    if (!userId) {
+      return recipeResponse;
+    }
+
+    recipeResponse.isFavorite = await this.favoritesService.isFavoriteExists(
+      userId,
+      recipe.id,
+    );
+    return recipeResponse;
   }
 
   @Post('send-chat-message')
@@ -59,6 +73,15 @@ export class RecipeController {
     return this.favoritesService.addFavorite(req.user.userId, recipeId);
   }
 
+  @UseGuards(JwtAuthGuard)
+  @Delete('remove-from-favorites')
+  async removeFromFavorites(
+    @Request() req,
+    @Body(new ValidationPipe()) { recipeId }: AddToFavoritesRequestDto,
+  ) {
+    return this.favoritesService.removeFavorite(req.user.userId, recipeId);
+  }
+
   private convertRecipeEntityToDto(
     recipe: RecipeEntity,
     dishId: string,
@@ -68,14 +91,5 @@ export class RecipeController {
     dto.dishId = dishId;
     dto.recipe = recipe.recipe;
     return dto;
-  }
-
-  @UseGuards(JwtAuthGuard)
-  @Delete('remove-from-favorites')
-  async removeFromFavorites(
-    @Request() req,
-    @Body(new ValidationPipe()) { recipeId }: AddToFavoritesRequestDto,
-  ) {
-    return this.favoritesService.removeFavorite(req.user.userId, recipeId);
   }
 }

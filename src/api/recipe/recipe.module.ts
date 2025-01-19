@@ -9,8 +9,8 @@ import {
   RecipeRepositoryProvider,
 } from '../../constants/repositoriesProviders';
 import { DishEntity } from '../dish/dish.entity';
-import { FavoritesService } from '../favorites/favorites.service';
 import { FavoritesModule } from '../favorites/favorites.module';
+import { AuthModule } from '../auth/auth.module';
 
 @Module({
   controllers: [RecipeController],
@@ -20,6 +20,6 @@ import { FavoritesModule } from '../favorites/favorites.module';
     RecipeService,
     ChatGptService,
   ],
-  imports: [FavoritesModule],
+  imports: [FavoritesModule, AuthModule],
 })
 export class RecipeModule {}
