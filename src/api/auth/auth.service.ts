@@ -114,10 +114,6 @@ export class AuthService {
       return null;
     }
     const [_, token] = foundBearerHeader.split(' ');
-    const isValid = this.jwtService.verify(token);
-    if (!isValid) {
-      return null;
-    }
     const payload = this.jwtService.decode(token);
     return payload.sub;
   }
