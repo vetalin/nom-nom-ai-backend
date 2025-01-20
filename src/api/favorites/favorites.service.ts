@@ -4,10 +4,12 @@ import { FavoritesEntity } from './favorites.entity';
 import { UserEntity } from '../user/user.entity';
 import { RecipeEntity } from '../recipe/recipe.entity';
 import {
+  DishRepositoryProvider,
   FavoritesRepositoryProvider,
   RecipeRepositoryProvider,
   UserRepositoryProvider,
 } from '../../constants/repositoriesProviders';
+import { DishEntity } from '../dish/dish.entity';
 
 @Injectable()
 export class FavoritesService {
@@ -18,6 +20,8 @@ export class FavoritesService {
     private readonly userRepository: Repository<UserEntity>,
     @Inject(RecipeRepositoryProvider)
     private readonly recipeRepository: Repository<RecipeEntity>,
+    @Inject(DishRepositoryProvider)
+    private readonly dishRepository: Repository<DishEntity>,
   ) {}
 
   async addFavorite(userId: string, recipeId: string): Promise<void> {
@@ -57,5 +61,14 @@ export class FavoritesService {
         recipe: { id: recipeId },
       },
     });
+  }
+
+  async getAllFavoriteDishes(userId: string): Promise<DishEntity[]> {
+    const favorites = await this.favoritesRepository.find({
+      where: { user: { id: userId } },
+      relations: ['recipe', 'recipe.dish'],
+    });
+
+    return favorites.map((favorite) => favorite.recipe.dish);
   }
 }
