@@ -1,26 +1,18 @@
 import { Injectable } from '@nestjs/common';
 import { Telegraf } from 'telegraf';
-
-const FEEDBACK_BOT_API = '6617466500:AAH_12ZPU9D3yXgvpXUlgRZp0xSyzF-4KEA';
-const FEEDBACK_CHAT_ID = '-1001725414987';
-const GENERATION_CHAT_ID = '-1002403887756';
+import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class TelegramService {
   bot: Telegraf = null;
 
-  constructor() {
-    this.bot = new Telegraf(FEEDBACK_BOT_API);
+  constructor(private configService: ConfigService) {
+    this.bot = new Telegraf(this.configService.get('TELEGRAM_BOT_TOKEN'));
   }
 
   async createMessage(text: string): Promise<void> {
-    await this.bot.telegram.sendMessage(FEEDBACK_CHAT_ID, text, {
-      parse_mode: 'Markdown',
-    });
-  }
-
-  async createGenerationMessage(text: string): Promise<void> {
-    await this.bot.telegram.sendMessage(GENERATION_CHAT_ID, text, {
+    const feedbackChatId = this.configService.get('FEEDBACK_CHAT_ID');
+    await this.bot.telegram.sendMessage(feedbackChatId, text, {
       parse_mode: 'Markdown',
     });
   }
