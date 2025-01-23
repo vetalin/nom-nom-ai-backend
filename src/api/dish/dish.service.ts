@@ -18,16 +18,16 @@ export class DishService {
     this.chatGptService.setSystemPrompt(dishSystemPrompt);
   }
 
-  async requestDishTales(query: string): Promise<DishEntity[]> {
-    const CSVDishTales = await this.requestDishesFromGpt(query);
+  async requestDishTales(query: string, existingTitles: string[] = []): Promise<DishEntity[]> {
+    const CSVDishTales = await this.requestDishesFromGpt(query, existingTitles);
     return this.convertCompletionsToDish(CSVDishTales);
   }
 
-  requestDishesFromGpt(query: string) {
-    return this.chatGptService.createCompletion(this.getPrompt(query));
+  requestDishesFromGpt(query: string, existingTitles: string[] = []) {
+    return this.chatGptService.createCompletion(this.getPrompt(query, existingTitles));
   }
 
-  async ensureDishTales(query: string, rewrite?: boolean) {
+  async ensureDishTales(query: string, rewrite?: boolean, offset: number = 0) {
     if (rewrite) {
       this.logger.log('Rewrite flag is set, creating dish tales');
     }
@@ -35,19 +35,22 @@ export class DishService {
       query,
     });
 
-    if (createdDishTales.length > 0 && !rewrite) {
+    if (createdDishTales.length > offset && !rewrite) {
       this.logger.log('Found existing dish tales in the database');
-      return createdDishTales;
+      return createdDishTales.slice(offset, offset + 5);
     }
 
-    const dishTales = await this.requestDishTales(query);
+    const existingTitles = createdDishTales.map(dish => dish.title);
+    const dishTales = await this.requestDishTales(query, existingTitles);
     this.logger.log('Saving dish tales to the database');
     this.logger.log({ dishTales });
     for await (const dishTale of dishTales) {
       dishTale.query = query;
       await this.dishRepository.save(dishTale);
     }
-    return dishTales;
+    
+    const allDishTales = [...createdDishTales, ...dishTales];
+    return allDishTales.slice(offset, offset + 5);
   }
 
   private trimQuotes(str: string): string {
@@ -103,7 +106,7 @@ export class DishService {
     }
   }
 
-  private getPrompt(query: string): string {
+  private getPrompt(query: string, existingTitles: string[] = []): string {
     const csvFormat = this.chatGptService.promptCsv(
       'Яичница,"помидоры, сыр, яйца"',
     );
@@ -112,10 +115,14 @@ export class DishService {
       'Ингридиенты, из которых состоит блюдо',
     );
 
+    const excludePrompt = existingTitles.length > 0 
+      ? `\nНе предлагай следующие блюда, так как они уже были предложены ранее:\n${existingTitles.join(', ')}`
+      : '';
+
     return `
     Я хочу приготовить еду, но не могу определиться с выбором. 
     Напиши мне варианты блюд, которые я могу приготовить, основываясь на следующих требованиях:
-    ${query}
+    ${query}${excludePrompt}
     
     ${csvFormat}
     ${columns}
