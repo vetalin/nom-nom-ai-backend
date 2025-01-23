@@ -35,7 +35,7 @@ export class DishService {
       query,
     });
 
-    if (createdDishTales.length > offset && !rewrite) {
+    if (createdDishTales.length > offset + 5 && !rewrite) {
       this.logger.log('Found existing dish tales in the database');
       return createdDishTales.slice(offset, offset + 5);
     }
