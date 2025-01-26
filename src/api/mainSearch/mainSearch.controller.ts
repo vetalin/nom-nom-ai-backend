@@ -12,9 +12,9 @@ export class MainSearchController {
   async mainSearch(
     @Body(new ValidationPipe()) createMainSearchDto: CreateMainSearchDto,
   ): Promise<ResponseMainSearchDto> {
-    const { result, view } = await this.mainSearchService.mainSearch(
+    const { result, reason } = await this.mainSearchService.mainSearch(
       createMainSearchDto.searchText,
     );
-    return new ResponseMainSearchDto(result, view);
+    return new ResponseMainSearchDto(result, reason);
   }
 }

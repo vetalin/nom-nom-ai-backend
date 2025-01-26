@@ -33,6 +33,10 @@ export class ChatGptService {
     return 'Выводи результат в формате Markdown. Не пиши ```markdown';
   }
 
+  promptBoolean(): string {
+    return 'Выводи результат в формате boolean. Ответ только true или false.';
+  }
+
   async createCompletionStructure<T>(
     prompt: string,
     schema: z.ZodType<T>,

@@ -1,11 +1,9 @@
-export type ViewType = 'dish';
-
 export class ResponseMainSearchDto {
   result: boolean;
-  view: ViewType;
+  reason?: string;
 
-  constructor(result: boolean, view: ViewType) {
+  constructor(result: boolean, reason?: string) {
     this.result = result;
-    this.view = view;
+    this.reason = reason;
   }
 }
