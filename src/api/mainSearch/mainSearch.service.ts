@@ -1,20 +1,27 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { ChatGptService } from '../../services/chatgpt.service';
+import { Repository } from 'typeorm';
+import { Search } from './entities/search.entity';
+import { SearchRepositoryProvider } from 'src/constants/repositoriesProviders';
+import { MainSearchResult } from './types/mainSearch.type';
 
 @Injectable()
 export class MainSearchService {
-  constructor(private chatGptService: ChatGptService) {}
+  constructor(
+    private chatGptService: ChatGptService,
+    @Inject(SearchRepositoryProvider)
+    private searchRepository: Repository<Search>,
+  ) {}
 
-  async mainSearch(
-    searchText: string,
-  ): Promise<{ result: boolean; reason?: string }> {
-    // TODO: Здесь должен быть поиск в БД
-    const existingSearch = null; // Заглушка для демонстрации
+  async mainSearch(searchText: string): Promise<MainSearchResult> {
+    const existingSearch = await this.searchRepository.findOne({
+      where: { text: searchText },
+    });
 
     if (existingSearch) {
-      // TODO: Проверка валидности и режима из БД
       return {
-        result: true,
+        result: existingSearch.valid,
+        reason: existingSearch.reason,
       };
     }
 
@@ -25,17 +32,23 @@ export class MainSearchService {
     const isValid = JSON.parse(validationResult);
 
     if (isValid) {
-      return {
-        result: true,
-      };
+      const search = new Search(searchText, true, 'dishes');
+      await this.searchRepository.save(search);
+      return { result: true, view: 'dishes' };
     }
 
-    const reason = await this.chatGptService.createCompletion(
-      this.getReasonPrompt(searchText),
-    );
+    // const reason = await this.chatGptService.createCompletion(
+    //   this.getReasonPrompt(searchText),
+    // );
+
+    const reason =
+      'Попробуйте сформулировать запрос, указав конкретные ингредиенты или тип кухни, которые вас интересуют, чтобы помочь найти подходящие блюда.';
+
+    const search = new Search(searchText, false, 'dishes', reason);
+    await this.searchRepository.save(search);
 
     return {
-      result: isValid,
+      result: false,
       reason,
     };
   }
@@ -47,7 +60,8 @@ export class MainSearchService {
     Пользователь отправил следующий запрос: "${searchText}"
     
     Этот запрос не связан с поиском блюд или рецептов.
-    Предложи пользователю, как лучше сформулировать запрос, чтобы найти интересующие его блюда или рецепты.
+    Предложи пользователю, как лучше сформулировать запрос, чтобы найти интересующие его блюда.
+    Суть предложения должна быть в том, чтобы пользователь указал свои предпочтения, чтобы можно было найти подходящие блюда
     Ответ должен быть кратким, в одно предложение.
     `;
   }

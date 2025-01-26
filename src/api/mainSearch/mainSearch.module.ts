@@ -1,11 +1,18 @@
 import { Module } from '@nestjs/common';
 import { MainSearchController } from './mainSearch.controller';
 import { MainSearchService } from './mainSearch.service';
-import { ChatGptService } from '../../services/chatgpt.service';
+import { Search } from './entities/search.entity';
+import { createRepositoryProvider } from 'src/utils/createRepositoryProvider';
+import { SearchRepositoryProvider } from 'src/constants/repositoriesProviders';
+import { ChatGptService } from 'src/services/chatgpt.service';
 
 @Module({
   imports: [],
-  providers: [MainSearchService, ChatGptService],
+  providers: [
+    createRepositoryProvider(Search, SearchRepositoryProvider),
+    MainSearchService,
+    ChatGptService,
+  ],
   controllers: [MainSearchController],
 })
 export class MainSearchModule {}
