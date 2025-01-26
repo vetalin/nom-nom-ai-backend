@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import OpenAI from 'openai';
 import { ChatCompletion } from 'openai/src/resources/chat/completions';
 import { OpenAiMessage } from '../common/openAi.type';
+import { zodResponseFormat } from 'openai/helpers/zod';
+import { z } from 'zod';
 
 @Injectable()
 export class ChatGptService {
@@ -31,6 +33,27 @@ export class ChatGptService {
     return 'Выводи результат в формате Markdown. Не пиши ```markdown';
   }
 
+  async createCompletionStructure<T>(
+    prompt: string,
+    schema: z.ZodType<T>,
+    messages?: OpenAiMessage[],
+    name?: string,
+  ): Promise<T> {
+    const completionConfig = this.makeCompletionConfig(prompt, messages, {
+      response_format: zodResponseFormat(schema, name),
+    });
+    const completion = await this.openAi.chat.completions.create(
+      completionConfig,
+    );
+    const response = this.extractionCompletionResponse(completion);
+    try {
+      return JSON.parse(response) as T;
+    } catch (error) {
+      console.error('Error parsing JSON:', error);
+      throw new Error('Failed to parse JSON response');
+    }
+  }
+
   async createCompletion(
     prompt: string,
     messages?: OpenAiMessage[],
@@ -52,6 +75,7 @@ export class ChatGptService {
   private makeCompletionConfig(
     prompt: string,
     preBuildedMessages: OpenAiMessage[] = [],
+    otherOptions = {},
   ) {
     const messages = [...preBuildedMessages];
     if (this.systemMessageCompletion) {
@@ -66,6 +90,7 @@ export class ChatGptService {
     return {
       model: this.model,
       messages,
+      ...otherOptions,
     };
   }
 

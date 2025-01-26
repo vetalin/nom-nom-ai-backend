@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { MainSearchController } from './mainSearchController';
+import { MainSearchController } from './mainSearch.controller';
 import { MainSearchService } from './mainSearch.service';
 import { ChatGptService } from '../../services/chatgpt.service';
 
