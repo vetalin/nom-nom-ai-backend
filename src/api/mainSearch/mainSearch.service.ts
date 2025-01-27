@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { Search } from './entities/search.entity';
 import { SearchRepositoryProvider } from 'src/constants/repositoriesProviders';
 import { MainSearchResult } from './types/mainSearch.type';
+import { transliterateText } from '../../utils/transliterate';
 
 @Injectable()
 export class MainSearchService {
@@ -12,64 +13,6 @@ export class MainSearchService {
     @Inject(SearchRepositoryProvider)
     private searchRepository: Repository<Search>,
   ) {}
-
-  private transliterate(text: string): string {
-    const ru = {
-      а: 'a',
-      б: 'b',
-      в: 'v',
-      г: 'g',
-      д: 'd',
-      е: 'e',
-      ё: 'e',
-      ж: 'zh',
-      з: 'z',
-      и: 'i',
-      й: 'y',
-      к: 'k',
-      л: 'l',
-      м: 'm',
-      н: 'n',
-      о: 'o',
-      п: 'p',
-      р: 'r',
-      с: 's',
-      т: 't',
-      у: 'u',
-      ф: 'f',
-      х: 'h',
-      ц: 'c',
-      ч: 'ch',
-      ш: 'sh',
-      щ: 'sch',
-      ь: '',
-      ы: 'y',
-      ъ: '',
-      э: 'e',
-      ю: 'yu',
-      я: 'ya',
-      ' ': '-',
-      ',': '',
-      '.': '',
-      '!': '',
-      '?': '',
-      '"': '',
-      "'": '',
-      ':': '',
-      ';': '',
-      '(': '',
-      ')': '',
-      '[': '',
-      ']': '',
-      '{': '',
-      '}': '',
-    };
-    return text
-      .toLowerCase()
-      .split('')
-      .map((char) => ru[char] || char)
-      .join('');
-  }
 
   async getSearchByLatinText(latinText: string): Promise<Search> {
     const search = await this.searchRepository.findOne({
@@ -101,17 +44,13 @@ export class MainSearchService {
     );
 
     const isValid = JSON.parse(validationResult);
-    const latinText = this.transliterate(searchText);
+    const latinText = transliterateText(searchText);
 
     if (isValid) {
       const search = new Search(searchText, latinText, true, 'dishes');
       await this.searchRepository.save(search);
       return { result: true, view: 'dishes', latinText };
     }
-
-    // const reason = await this.chatGptService.createCompletion(
-    //   this.getReasonPrompt(searchText),
-    // );
 
     const reason =
       'Попробуйте сформулировать запрос, указав конкретные ингредиенты или тип кухни, которые вас интересуют, чтобы помочь найти подходящие блюда.';
@@ -124,19 +63,6 @@ export class MainSearchService {
       reason,
       latinText,
     };
-  }
-
-  private getReasonPrompt(searchText: string): string {
-    const markdownPrompt = this.chatGptService.promptMarkdown();
-    return `
-    ${markdownPrompt}
-    Пользователь отправил следующий запрос: "${searchText}"
-    
-    Этот запрос не связан с поиском блюд или рецептов.
-    Предложи пользователю, как лучше сформулировать запрос, чтобы найти интересующие его блюда.
-    Суть предложения должна быть в том, чтобы пользователь указал свои предпочтения, чтобы можно было найти подходящие блюда
-    Ответ должен быть кратким, в одно предложение.
-    `;
   }
 
   private getPrompt(searchText: string): string {
