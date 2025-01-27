@@ -23,7 +23,27 @@ export class DishService {
     this.chatGptService.setSystemPrompt(dishSystemPrompt);
   }
 
-  async requestDishTales(
+  async ensureDishTales(query: string, rewrite?: boolean, offset: number = 0) {
+    if (rewrite) {
+      this.logger.log('Rewrite flag is set, creating dish tales');
+      return this.createAndSaveDishTales(query);
+    }
+    const createdDishTales = await this.dishRepository.findBy({
+      query,
+    });
+
+    if (createdDishTales.length > offset + 4) {
+      this.logger.log('Found existing dish tales in the database');
+      return createdDishTales.slice(offset, offset + 4);
+    }
+
+    const existingTitles = this.getExistingTitles(createdDishTales);
+    const dishTales = await this.createAndSaveDishTales(query, existingTitles);
+    const allDishTales = [...createdDishTales, ...dishTales];
+    return allDishTales.slice(offset, offset + 4);
+  }
+
+  private async requestDishTales(
     query: string,
     existingTitles: string[] = [],
   ): Promise<DishEntity[]> {
@@ -31,18 +51,29 @@ export class DishService {
     return this.convertObjectCompletionToDish(CSVDishTales.dishes);
   }
 
-  convertObjectCompletionToDish(
+  private convertObjectCompletionToDish(
     dishTales: DishCompletionResponse[],
   ): DishEntity[] | PromiseLike<DishEntity[]> {
-    return dishTales.map(({ title, ingredients }) => {
-      const dishTale = new DishEntity();
-      dishTale.title = title;
-      dishTale.ingredients = ingredients;
-      return dishTale;
-    });
+    return dishTales.map(
+      ({
+        title,
+        ingredients,
+        calories,
+        cookingTimeSeconds,
+        difficultyLevel,
+      }) => {
+        const dishTale = new DishEntity();
+        dishTale.title = title;
+        dishTale.ingredients = ingredients;
+        dishTale.calories = calories;
+        dishTale.cookingTimeSeconds = cookingTimeSeconds;
+        dishTale.difficultyLevel = difficultyLevel;
+        return dishTale;
+      },
+    );
   }
 
-  requestDishesFromGpt(query: string, existingTitles: string[] = []) {
+  private requestDishesFromGpt(query: string, existingTitles: string[] = []) {
     return this.chatGptService.createCompletionStructure<DishesResponse>(
       this.getPrompt(query, existingTitles),
       dishesResponseSchema,
@@ -50,32 +81,21 @@ export class DishService {
     );
   }
 
-  async ensureDishTales(query: string, rewrite?: boolean, offset: number = 0) {
-    if (rewrite) {
-      this.logger.log('Rewrite flag is set, creating dish tales');
-    }
-    const createdDishTales = await this.dishRepository.findBy({
-      query,
-    });
+  private getExistingTitles(createdDishTales: DishEntity[]): string[] {
+    return createdDishTales.map((dish) => dish.title);
+  }
 
-    if (createdDishTales.length > offset + 5 && !rewrite) {
-      this.logger.log('Found existing dish tales in the database');
-      return createdDishTales.slice(offset, offset + 5);
-    }
-
-    const existingTitles = rewrite
-      ? undefined
-      : createdDishTales.map((dish) => dish.title);
+  private async createAndSaveDishTales(
+    query: string,
+    existingTitles?: string[],
+  ): Promise<DishEntity[]> {
     const dishTales = await this.requestDishTales(query, existingTitles);
     this.logger.log('Saving dish tales to the database');
-    this.logger.log({ dishTales });
     for await (const dishTale of dishTales) {
       dishTale.query = query;
       await this.dishRepository.save(dishTale);
     }
-
-    const allDishTales = [...createdDishTales, ...dishTales];
-    return allDishTales.slice(offset, offset + 5);
+    return dishTales;
   }
 
   private trimQuotes(str: string): string {
@@ -145,6 +165,7 @@ export class DishService {
     ${query}${excludePrompt}
     ${this.chatGptService.promptMaxCount(4)}
     ${this.chatGptService.promptLanguage('русский')}
+    в поле ingredients не должно быть граммовок, только ингредиенты
     difficultyLevel - уровень сложности приготовления блюда от 1 до 5, где 1 - это очень легко, а 5 - это невероятно сложно.
     `;
   }
