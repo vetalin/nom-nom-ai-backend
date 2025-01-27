@@ -1,16 +1,21 @@
-import { IsBoolean, IsString, Length, IsOptional, IsNumber, Min } from 'class-validator';
+import {
+  IsBoolean,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Length,
+} from 'class-validator';
 
 export class RequestDishTalesDto {
   @IsString()
   @Length(3, 256)
-  searchText: string;
+  latinText: string;
 
-  @IsBoolean()
   @IsOptional()
+  @IsBoolean()
   rewriteResults?: boolean;
 
-  @IsNumber()
   @IsOptional()
-  @Min(0)
-  offset?: number = 0;
+  @IsNumber()
+  offset?: number;
 }

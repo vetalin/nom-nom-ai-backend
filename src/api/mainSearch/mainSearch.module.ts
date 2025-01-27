@@ -13,6 +13,7 @@ import { ChatGptService } from 'src/services/chatgpt.service';
     MainSearchService,
     ChatGptService,
   ],
+  exports: [MainSearchService],
   controllers: [MainSearchController],
 })
 export class MainSearchModule {}

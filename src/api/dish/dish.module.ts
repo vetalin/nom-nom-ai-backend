@@ -5,9 +5,10 @@ import { DishController } from './dish.controller';
 import { createRepositoryProvider } from '../../utils/createRepositoryProvider';
 import { DishEntity } from './dish.entity';
 import { DishRepositoryProvider } from '../../constants/repositoriesProviders';
+import { MainSearchModule } from '../mainSearch/mainSearch.module';
 
 @Module({
-  imports: [],
+  imports: [MainSearchModule],
   providers: [
     createRepositoryProvider(DishEntity, DishRepositoryProvider),
     DishService,

@@ -9,6 +9,9 @@ export class Search extends BaseEntity {
   text: string;
 
   @Column()
+  latinText: string;
+
+  @Column()
   valid: boolean;
 
   @Column()
@@ -17,9 +20,16 @@ export class Search extends BaseEntity {
   @Column({ nullable: true })
   reason?: string;
 
-  constructor(text: string, valid: boolean, view: SearchView, reason?: string) {
+  constructor(
+    text: string,
+    latinText: string,
+    valid: boolean,
+    view: SearchView,
+    reason?: string,
+  ) {
     super();
     this.text = text;
+    this.latinText = latinText;
     this.valid = valid;
     this.view = view;
     this.reason = reason;
