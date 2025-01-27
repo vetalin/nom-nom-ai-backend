@@ -1,4 +1,4 @@
-import { Body, Controller, Post } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Post } from '@nestjs/common';
 import { DishService } from './dish.service';
 import { ValidationPipe } from '../../pipes/validation.pipe';
 import { RequestDishTalesDto } from './types/requestDishTales.dto';
@@ -19,6 +19,10 @@ export class DishController {
     const search = await this.mainSearchService.getSearchByLatinText(
       requestDishTalesDto.latinText,
     );
+
+    if (!search.valid) {
+      throw new BadRequestException(search.reason);
+    }
 
     const dishTiles = await this.dishService.ensureDishTales(
       search.text,
