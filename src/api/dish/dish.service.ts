@@ -5,6 +5,11 @@ import { DishEntity } from './dish.entity';
 import { DishRepositoryProvider } from '../../constants/repositoriesProviders';
 import { dishSystemPrompt } from './contants/dishSystemPrompt';
 import { parseString as csvParse } from '@fast-csv/parse';
+import {
+  DishCompletionResponse,
+  DishesResponse,
+  dishesResponseSchema,
+} from './types/dishCompletionResponse.type';
 
 @Injectable()
 export class DishService {
@@ -18,13 +23,31 @@ export class DishService {
     this.chatGptService.setSystemPrompt(dishSystemPrompt);
   }
 
-  async requestDishTales(query: string, existingTitles: string[] = []): Promise<DishEntity[]> {
+  async requestDishTales(
+    query: string,
+    existingTitles: string[] = [],
+  ): Promise<DishEntity[]> {
     const CSVDishTales = await this.requestDishesFromGpt(query, existingTitles);
-    return this.convertCompletionsToDish(CSVDishTales);
+    return this.convertObjectCompletionToDish(CSVDishTales.dishes);
+  }
+
+  convertObjectCompletionToDish(
+    dishTales: DishCompletionResponse[],
+  ): DishEntity[] | PromiseLike<DishEntity[]> {
+    return dishTales.map(({ title, ingredients }) => {
+      const dishTale = new DishEntity();
+      dishTale.title = title;
+      dishTale.ingredients = ingredients;
+      return dishTale;
+    });
   }
 
   requestDishesFromGpt(query: string, existingTitles: string[] = []) {
-    return this.chatGptService.createCompletion(this.getPrompt(query, existingTitles));
+    return this.chatGptService.createCompletionStructure<DishesResponse>(
+      this.getPrompt(query, existingTitles),
+      dishesResponseSchema,
+      'dishes',
+    );
   }
 
   async ensureDishTales(query: string, rewrite?: boolean, offset: number = 0) {
@@ -40,7 +63,9 @@ export class DishService {
       return createdDishTales.slice(offset, offset + 5);
     }
 
-    const existingTitles = createdDishTales.map(dish => dish.title);
+    const existingTitles = rewrite
+      ? undefined
+      : createdDishTales.map((dish) => dish.title);
     const dishTales = await this.requestDishTales(query, existingTitles);
     this.logger.log('Saving dish tales to the database');
     this.logger.log({ dishTales });
@@ -48,7 +73,7 @@ export class DishService {
       dishTale.query = query;
       await this.dishRepository.save(dishTale);
     }
-    
+
     const allDishTales = [...createdDishTales, ...dishTales];
     return allDishTales.slice(offset, offset + 5);
   }
@@ -107,25 +132,20 @@ export class DishService {
   }
 
   private getPrompt(query: string, existingTitles: string[] = []): string {
-    const csvFormat = this.chatGptService.promptCsv(
-      'Яичница,"помидоры, сыр, яйца"',
-    );
-    const columns = this.chatGptService.promptColumns(
-      'Название блюда',
-      'Ингридиенты, из которых состоит блюдо',
-    );
-
-    const excludePrompt = existingTitles.length > 0 
-      ? `\nНе предлагай следующие блюда, так как они уже были предложены ранее:\n${existingTitles.join(', ')}`
-      : '';
+    const excludePrompt =
+      existingTitles.length > 0
+        ? `\nНе предлагай следующие блюда, так как они уже были предложены ранее:\n${existingTitles.join(
+            ', ',
+          )}`
+        : '';
 
     return `
     Я хочу приготовить еду, но не могу определиться с выбором. 
     Напиши мне варианты блюд, которые я могу приготовить, основываясь на следующих требованиях:
     ${query}${excludePrompt}
-    
-    ${csvFormat}
-    ${columns}
+    ${this.chatGptService.promptMaxCount(4)}
+    ${this.chatGptService.promptLanguage('русский')}
+    difficultyLevel - уровень сложности приготовления блюда от 1 до 5, где 1 - это очень легко, а 5 - это невероятно сложно.
     `;
   }
 }

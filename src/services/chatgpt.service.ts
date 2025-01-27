@@ -4,6 +4,7 @@ import { ChatCompletion } from 'openai/src/resources/chat/completions';
 import { OpenAiMessage } from '../common/openAi.type';
 import { zodResponseFormat } from 'openai/helpers/zod';
 import { z } from 'zod';
+import { ParsedChatCompletion } from 'openai/resources/beta/chat/completions';
 
 @Injectable()
 export class ChatGptService {
@@ -25,6 +26,14 @@ export class ChatGptService {
     }`;
   }
 
+  promptLanguage(language: string): string {
+    return `Выводи результат на языке ${language}`;
+  }
+
+  promptMaxCount(count: number): string {
+    return `Максимальное количество ответов: ${count}`;
+  }
+
   promptColumns(...columns: string[]): string {
     return `Выводи результат в формате CSV. Колонки: ${columns.join(', ')}`;
   }
@@ -40,22 +49,16 @@ export class ChatGptService {
   async createCompletionStructure<T>(
     prompt: string,
     schema: z.ZodType<T>,
+    name: string,
     messages?: OpenAiMessage[],
-    name?: string,
   ): Promise<T> {
     const completionConfig = this.makeCompletionConfig(prompt, messages, {
       response_format: zodResponseFormat(schema, name),
     });
-    const completion = await this.openAi.chat.completions.create(
+    const completion = await this.openAi.beta.chat.completions.parse(
       completionConfig,
     );
-    const response = this.extractionCompletionResponse(completion);
-    try {
-      return JSON.parse(response) as T;
-    } catch (error) {
-      console.error('Error parsing JSON:', error);
-      throw new Error('Failed to parse JSON response');
-    }
+    return this.extractionStructuredCompletionResponse<T>(completion);
   }
 
   async createCompletion(
@@ -100,5 +103,14 @@ export class ChatGptService {
 
   private extractionCompletionResponse(completion: ChatCompletion): string {
     return completion.choices[0].message.content;
+  }
+
+  private extractionStructuredCompletionResponse<T>(
+    completion: ParsedChatCompletion<T>,
+  ): T {
+    const message = completion.choices[0].message;
+    if (message.parsed) {
+      return message.parsed;
+    }
   }
 }
