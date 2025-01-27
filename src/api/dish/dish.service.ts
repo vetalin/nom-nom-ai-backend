@@ -43,6 +43,91 @@ export class DishService {
     return allDishTales.slice(offset, offset + 4);
   }
 
+  async *streamDishTales(query: string, rewrite?: boolean) {
+    this.logger.log(
+      `Starting streamDishTales with query: ${query}, rewrite: ${rewrite}`,
+    );
+
+    if (!rewrite) {
+      const existingDishes = await this.dishRepository.findBy({ query });
+      this.logger.log(`Found ${existingDishes.length} existing dishes`);
+
+      // Отдаем существующие блюда первыми
+      for (const dish of existingDishes.slice(0, 4)) {
+        this.logger.log(`Yielding existing dish: ${dish.title}`);
+        yield dish;
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+
+      if (existingDishes.length >= 4) {
+        this.logger.log('Have enough existing dishes, finishing');
+        return;
+      }
+    }
+
+    this.logger.log('Requesting new dishes from AI');
+    // Запрашиваем новые блюда из AI
+    const prompt = this.getPrompt(query, []);
+    this.logger.log(`Sending prompt to AI: ${prompt}`);
+
+    const stream =
+      this.chatGptService.createCompletionStructureStream<DishesResponse>(
+        prompt,
+        dishesResponseSchema,
+        'dishes',
+      );
+
+    let count = 0;
+    const neededCount = rewrite
+      ? 4
+      : 4 - (await this.dishRepository.count({ where: { query } }));
+
+    this.logger.log(`Need ${neededCount} new dishes from AI`);
+
+    try {
+      for await (const response of stream) {
+        this.logger.log('Received response from AI:', response);
+        if (count >= neededCount) {
+          this.logger.log('Reached needed count of dishes');
+          break;
+        }
+
+        if (!response.dishes || response.dishes.length === 0) {
+          this.logger.warn('Received empty dishes array from AI');
+          continue;
+        }
+
+        for (const dishData of response.dishes) {
+          if (count >= neededCount) break;
+
+          try {
+            const dishTale = new DishEntity();
+            dishTale.title = dishData.title;
+            dishTale.ingredients = dishData.ingredients;
+            dishTale.calories = dishData.calories;
+            dishTale.cookingTimeSeconds = dishData.cookingTimeSeconds;
+            dishTale.difficultyLevel = dishData.difficultyLevel;
+            dishTale.query = query;
+
+            await this.dishRepository.save(dishTale);
+            this.logger.log(`Yielding new dish from AI: ${dishTale.title}`);
+            yield dishTale;
+            count++;
+            await new Promise((resolve) => setTimeout(resolve, 100));
+          } catch (error) {
+            this.logger.error('Error processing dish data:', error);
+            this.logger.error('Problematic dish data:', dishData);
+          }
+        }
+      }
+    } catch (error) {
+      this.logger.error('Error in stream processing:', error);
+      throw error;
+    }
+
+    this.logger.log(`Finished streaming dishes, generated ${count} dishes`);
+  }
+
   private async requestDishTales(
     query: string,
     existingTitles: string[] = [],

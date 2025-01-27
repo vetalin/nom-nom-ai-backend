@@ -72,6 +72,50 @@ export class ChatGptService {
     return this.extractionCompletionResponse(completion);
   }
 
+  async *createCompletionStructureStream<T>(
+    prompt: string,
+    schema: z.ZodType<T>,
+    name: string,
+    messages?: OpenAiMessage[],
+  ): AsyncGenerator<T> {
+    const completionConfig = this.makeCompletionConfig(prompt, messages, {
+      response_format: zodResponseFormat(schema, name),
+      stream: true,
+    });
+
+    const stream = await this.openAi.beta.chat.completions.stream(
+      completionConfig,
+    );
+
+    let buffer = '';
+    for await (const chunk of stream) {
+      const completion = chunk.choices[0]?.delta?.content;
+      if (completion) {
+        buffer += completion;
+        try {
+          const parsed = JSON.parse(buffer);
+          const validated = schema.parse(parsed);
+          buffer = ''; // Очищаем буфер после успешного парсинга
+          yield validated;
+        } catch (e) {
+          // Продолжаем накапливать буфер, пока не получим валидный JSON
+          continue;
+        }
+      }
+    }
+
+    // Проверяем, остались ли данные в буфере
+    if (buffer.trim()) {
+      try {
+        const parsed = JSON.parse(buffer);
+        const validated = schema.parse(parsed);
+        yield validated;
+      } catch (e) {
+        console.error('Failed to parse remaining buffer:', buffer);
+      }
+    }
+  }
+
   private setSystemMessage(systemPrompt: string) {
     return {
       role: 'system' as const,

@@ -1,4 +1,11 @@
-import { BadRequestException, Body, Controller, Post } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Post,
+  Query,
+  Sse,
+} from '@nestjs/common';
 import { DishService } from './dish.service';
 import { ValidationPipe } from '../../pipes/validation.pipe';
 import { RequestDishTalesDto } from './types/requestDishTales.dto';
@@ -7,6 +14,8 @@ import {
   ResponseSearchDishTalesDto,
 } from './types/responseDishTales.dto';
 import { MainSearchService } from '../mainSearch/mainSearch.service';
+import { Observable, from } from 'rxjs';
+import { map } from 'rxjs/operators';
 
 @Controller('dish')
 export class DishController {
@@ -14,6 +23,40 @@ export class DishController {
     private dishService: DishService,
     private mainSearchService: MainSearchService,
   ) {}
+
+  @Sse('stream-dish-tales')
+  async streamDishTales(
+    @Query() requestDishTalesDto: RequestDishTalesDto,
+  ): Promise<Observable<MessageEvent>> {
+    const search = await this.mainSearchService.getSearchByLatinText(
+      requestDishTalesDto.latinText,
+    );
+
+    if (!search.valid) {
+      throw new BadRequestException(search.reason);
+    }
+
+    const stream = this.dishService.streamDishTales(
+      search.text,
+      requestDishTalesDto.rewriteResults,
+    );
+
+    return from(stream).pipe(
+      map(
+        (dish) =>
+          ({
+            data: new ResponseDishTalesDto(
+              dish.id,
+              dish.title,
+              dish.ingredients,
+              dish.calories,
+              dish.cookingTimeSeconds,
+              dish.difficultyLevel,
+            ),
+          } as MessageEvent),
+      ),
+    );
+  }
 
   @Post('search-dish-tales')
   async getSearchDishTales(
