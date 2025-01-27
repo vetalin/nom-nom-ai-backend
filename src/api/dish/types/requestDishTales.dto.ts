@@ -1,14 +1,7 @@
-import {
-  IsBoolean,
-  IsNumber,
-  IsOptional,
-  IsString,
-  Length,
-} from 'class-validator';
+import { IsBoolean, IsNumber, IsOptional, IsString } from 'class-validator';
 
 export class RequestDishTalesDto {
   @IsString()
-  @Length(3, 256)
   latinText: string;
 
   @IsOptional()
