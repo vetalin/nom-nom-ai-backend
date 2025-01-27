@@ -15,6 +15,15 @@ export class DishEntity {
   @Column()
   ingredients: string;
 
+  @Column({ nullable: true })
+  calories: number;
+
+  @Column({ nullable: true })
+  cookingTimeSeconds: number;
+
+  @Column({ nullable: true })
+  difficultyLevel: number;
+
   @OneToOne(() => RecipeEntity, (recipe) => recipe.id)
   recipe: RecipeEntity;
 }
