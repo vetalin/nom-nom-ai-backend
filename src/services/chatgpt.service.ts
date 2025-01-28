@@ -5,6 +5,7 @@ import { OpenAiMessage } from '../common/openAi.type';
 import { zodResponseFormat } from 'openai/helpers/zod';
 import { z } from 'zod';
 import { ParsedChatCompletion } from 'openai/resources/beta/chat/completions';
+import { ChatCompletionStream } from 'openai/lib/ChatCompletionStream';
 
 @Injectable()
 export class ChatGptService {
@@ -72,48 +73,26 @@ export class ChatGptService {
     return this.extractionCompletionResponse(completion);
   }
 
-  async *createCompletionStructureStream<T>(
+  createCompletionStructureStream<T>(
     prompt: string,
     schema: z.ZodType<T>,
     name: string,
     messages?: OpenAiMessage[],
-  ): AsyncGenerator<T> {
+  ): {
+    stream: ChatCompletionStream<T>;
+    finalCompletion: Promise<ParsedChatCompletion<T>>;
+  } {
     const completionConfig = this.makeCompletionConfig(prompt, messages, {
       response_format: zodResponseFormat(schema, name),
       stream: true,
     });
 
-    const stream = await this.openAi.beta.chat.completions.stream(
-      completionConfig,
-    );
+    const stream = this.openAi.beta.chat.completions.stream(completionConfig);
 
-    let buffer = '';
-    for await (const chunk of stream) {
-      const completion = chunk.choices[0]?.delta?.content;
-      if (completion) {
-        buffer += completion;
-        try {
-          const parsed = JSON.parse(buffer);
-          const validated = schema.parse(parsed);
-          buffer = ''; // Очищаем буфер после успешного парсинга
-          yield validated;
-        } catch (e) {
-          // Продолжаем накапливать буфер, пока не получим валидный JSON
-          continue;
-        }
-      }
-    }
-
-    // Проверяем, остались ли данные в буфере
-    if (buffer.trim()) {
-      try {
-        const parsed = JSON.parse(buffer);
-        const validated = schema.parse(parsed);
-        yield validated;
-      } catch (e) {
-        console.error('Failed to parse remaining buffer:', buffer);
-      }
-    }
+    return {
+      stream,
+      finalCompletion: stream.finalChatCompletion(),
+    };
   }
 
   private setSystemMessage(systemPrompt: string) {

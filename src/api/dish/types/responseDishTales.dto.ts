@@ -9,6 +9,7 @@ export class ResponseSearchDishTalesDto {
 }
 
 export class ResponseDishTalesDto {
+  index?: number;
   id: string;
   title: string;
   ingredients: string;
@@ -23,6 +24,7 @@ export class ResponseDishTalesDto {
     calories: number,
     cookingTimeSeconds: number,
     difficultyLevel: number,
+    index?: number,
   ) {
     this.id = id;
     this.title = title;
@@ -30,5 +32,6 @@ export class ResponseDishTalesDto {
     this.calories = calories;
     this.cookingTimeSeconds = cookingTimeSeconds;
     this.difficultyLevel = difficultyLevel;
+    this.index = index;
   }
 }

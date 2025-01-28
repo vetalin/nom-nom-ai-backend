@@ -36,14 +36,14 @@ export class DishController {
       throw new BadRequestException(search.reason);
     }
 
-    const stream = this.dishService.streamDishTales(
+    const observableDishes = await this.dishService.streamDishTales(
       search.text,
       requestDishTalesDto.rewriteResults,
     );
 
-    return from(stream).pipe(
+    return from(observableDishes).pipe(
       map(
-        (dish) =>
+        ({ index, dish }) =>
           ({
             data: new ResponseDishTalesDto(
               dish.id,
@@ -52,6 +52,7 @@ export class DishController {
               dish.calories,
               dish.cookingTimeSeconds,
               dish.difficultyLevel,
+              index,
             ),
           } as MessageEvent),
       ),
