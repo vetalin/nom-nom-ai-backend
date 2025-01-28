@@ -28,4 +28,4 @@ COPY --from=build /app/migrations ./migrations
 COPY --from=build /app/database ./database
 
 
-CMD npm run typeorm migration:run -- -d ./database/data-source.ts && npm run start:prod
+CMD npm run schema:sync && npm run start:prod
