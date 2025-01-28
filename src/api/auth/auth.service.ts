@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { UserService } from '../user/user.service';
-import { comparePassword } from '../../utils/passwords';
+import { comparePassword } from '@utils/passwords';
 import { LoginRequestDto } from './types/LoginRequest.dto';
 import { TelegramAuthRequestDto } from './types/TelegramAuthRequest.dto';
 import { ConfigService } from '@nestjs/config';

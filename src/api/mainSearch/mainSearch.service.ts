@@ -1,10 +1,10 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
-import { ChatGptService } from '../../services/chatgpt.service';
+import { ChatGptService } from '@services/chatgpt.service';
 import { Repository } from 'typeorm';
 import { Search } from './entities/search.entity';
-import { SearchRepositoryProvider } from '../../constants/repositoriesProviders';
+import { SearchRepositoryProvider } from '@constants/repositoriesProviders';
 import { MainSearchResult } from './types/mainSearch.type';
-import { transliterateText } from '../../utils/transliterate';
+import { transliterateText } from '@utils/transliterate';
 
 @Injectable()
 export class MainSearchService {

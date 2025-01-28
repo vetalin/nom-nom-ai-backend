@@ -1,8 +1,8 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { ChatGptService } from '../../services/chatgpt.service';
+import { ChatGptService } from '@services/chatgpt.service';
 import { Repository } from 'typeorm';
 import { DishEntity } from './dish.entity';
-import { DishRepositoryProvider } from '../../constants/repositoriesProviders';
+import { DishRepositoryProvider } from '@constants/repositoriesProviders';
 import { dishSystemPrompt } from './contants/dishSystemPrompt';
 import { parseString as csvParse } from '@fast-csv/parse';
 import {

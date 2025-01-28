@@ -1,6 +1,6 @@
 import { Controller, Post, Body, Get, Request } from '@nestjs/common';
 import { AuthService } from './auth.service';
-import { ValidationPipe } from '../../pipes/validation.pipe';
+import { ValidationPipe } from '@pipes/validation.pipe';
 import { LoginRequestDto } from './types/LoginRequest.dto';
 import { RefreshTokenRequestDto } from './types/RefreshTokenRequest.dto';
 import { RegisterRequestDto } from '../user/types/RegisterRequest.dto';

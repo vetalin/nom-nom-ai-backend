@@ -1,9 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { MainSearchService } from './mainSearch.service';
-import { ChatGptService } from '../../services/chatgpt.service';
+import { ChatGptService } from '@services/chatgpt.service';
 import { Repository } from 'typeorm';
 import { Search } from './entities/search.entity';
-import { SearchRepositoryProvider } from '../../constants/repositoriesProviders';
+import { SearchRepositoryProvider } from '@constants/repositoriesProviders';
 import { BadRequestException } from '@nestjs/common';
 
 describe('MainSearchService', () => {

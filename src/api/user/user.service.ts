@@ -1,9 +1,9 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
-import { UserRepositoryProvider } from '../../constants/repositoriesProviders';
+import { UserRepositoryProvider } from '@constants/repositoriesProviders';
 import { Repository } from 'typeorm';
 import { UserEntity } from './user.entity';
 import { RegisterRequestDto } from './types/RegisterRequest.dto';
-import { hashPassword } from '../../utils/passwords';
+import { hashPassword } from '@utils/passwords';
 import { TelegramAuthRequestDto } from '../auth/types/TelegramAuthRequest.dto';
 
 @Injectable()
