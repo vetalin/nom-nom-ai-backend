@@ -250,8 +250,6 @@ export class DishService {
     ${query}${excludePrompt}
     ${this.chatGptService.promptMaxCount(4)}
     ${this.chatGptService.promptLanguage('русский')}
-    в поле ingredients не должно быть граммовок, только ингредиенты
-    difficultyLevel - уровень сложности приготовления блюда от 1 до 5, где 1 - это очень легко, а 5 - это невероятно сложно.
     `;
   }
 }
