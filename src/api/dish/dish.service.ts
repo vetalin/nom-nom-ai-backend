@@ -10,7 +10,7 @@ import {
   DishesResponse,
   dishesResponseSchema,
 } from './types/dishCompletionResponse.type';
-import { Observable } from 'rxjs';
+import { Observable, Observer } from 'rxjs';
 import { DishStream } from './types/dishStream.type';
 
 @Injectable()
@@ -54,109 +54,114 @@ export class DishService {
     );
 
     return new Observable<DishStream>((observer) => {
-      const processDishes = async () => {
-        if (!rewrite) {
-          const existingDishes = await this.dishRepository.findBy({ query });
-          this.logger.log(`Found ${existingDishes.length} existing dishes`);
-
-          for (const [index, dish] of existingDishes.slice(0, 4).entries()) {
-            this.logger.log(`Yielding existing dish: ${dish.title}`);
-            observer.next({
-              index: index,
-              dish,
-            });
-          }
-
-          if (existingDishes.length >= 4) {
-            this.logger.log('Have enough existing dishes, finishing');
-            observer.complete();
-            return;
-          }
-        }
-
-        this.logger.log('Requesting new dishes from AI');
-        const prompt = this.getPrompt(query, []);
-        this.logger.log(`Sending prompt to AI: ${prompt}`);
-
-        const { stream } =
-          this.chatGptService.createCompletionStructureStream<DishesResponse>(
-            prompt,
-            dishesResponseSchema,
-            'dishes',
-          );
-
-        let count = 0;
-        const neededCount = rewrite
-          ? 4
-          : 4 - (await this.dishRepository.count({ where: { query } }));
-
-        this.logger.log(`Need ${neededCount} new dishes from AI`);
-
-        stream.on('content.delta', async ({ snapshot, parsed }) => {
-          const dishes = (parsed as any).dishes as DishCompletionResponse[];
-          this.logger.log('Received response from AI:', { snapshot, parsed });
-          if (count >= neededCount) {
-            this.logger.log('Reached needed count of dishes');
-            observer.complete();
-            return;
-          }
-
-          if (!dishes || dishes.length === 0) {
-            this.logger.warn('Received empty dishes array from AI');
-            return;
-          }
-
-          dishes.map((dishData, index) => {
-            // if (count >= neededCount) break;
-
-            try {
-              const dishTale = new DishEntity();
-              dishTale.title = dishData.title;
-              dishTale.ingredients = dishData.ingredients;
-              dishTale.calories = dishData.calories;
-              dishTale.cookingTimeSeconds = dishData.cookingTimeSeconds;
-              dishTale.difficultyLevel = dishData.difficultyLevel;
-              dishTale.query = query;
-
-              // await this.dishRepository.save(dishTale);
-              this.logger.log(`Yielding new dish from AI: ${dishTale.title}`);
-              observer.next({
-                index,
-                dish: dishTale,
-              });
-              // count++;
-              // await new Promise((resolve) => setTimeout(resolve, 100));
-            } catch (error) {
-              this.logger.error('Error processing dish data:', error);
-              this.logger.error('Problematic dish data:', dishData);
-            }
-          });
-
-          for (const dishData of dishes) {
-          }
-        });
-
-        stream.on('content.done', () => {
-          this.logger.log(
-            `Finished streaming dishes, generated ${count} dishes`,
-          );
-          observer.complete();
-        });
-
-        stream.on('refusal.done', (error) => {
-          this.logger.error('Error in stream processing:', error);
-          observer.error(error);
-        });
-      };
-
-      processDishes().catch((error) => {
-        this.logger.error('Error in processing dishes:', error);
-        observer.error(error);
-      });
+      this.processDishTales(observer, query, rewrite);
     });
   }
 
-  private async requestDishTales(
+  async processDishTales(
+    observer: Observer<DishStream>,
+    query: string,
+    rewrite?: boolean,
+  ) {
+    const existingDishes = await this.dishRepository.findBy({ query });
+    if (!rewrite) {
+      this.logger.log(`Found ${existingDishes.length} existing dishes`);
+
+      for (const [index, dish] of existingDishes.slice(0, 4).entries()) {
+        this.logger.log(`Yielding existing dish: ${dish.title}`);
+        observer.next({
+          index: index,
+          dish,
+        });
+      }
+
+      if (existingDishes.length >= 4) {
+        this.logger.log('Have enough existing dishes, finishing');
+        observer.complete();
+        return;
+      }
+    }
+
+    this.logger.log('Requesting new dishes from AI');
+    const prompt = this.getPrompt(
+      query,
+      this.getExistingTitles(existingDishes),
+    );
+    this.logger.log(`Sending prompt to AI: ${prompt}`);
+
+    const { stream, finalCompletion } =
+      this.chatGptService.createCompletionStructureStream<DishesResponse>(
+        prompt,
+        dishesResponseSchema,
+        'dishes',
+      );
+
+    let count = 0;
+    const neededCount = rewrite ? 4 : 4 - existingDishes.length;
+
+    this.logger.log(`Need ${neededCount} new dishes from AI`);
+
+    stream.on('content.delta', async ({ snapshot, parsed }) => {
+      const dishesResponse = parsed as DishesResponse;
+      const dishes = dishesResponse.dishes;
+      if (count >= neededCount) {
+        this.logger.log('Reached needed count of dishes');
+        observer.complete();
+        return;
+      }
+
+      if (!dishes || dishes.length === 0) {
+        this.logger.warn('Received empty dishes array from AI');
+        return;
+      }
+
+      dishes.map((dishData, index) => {
+        if (count >= neededCount) return;
+
+        try {
+          const dishTale = new DishEntity();
+          dishTale.title = dishData.title;
+          dishTale.ingredients = dishData.ingredients;
+          dishTale.calories = dishData.calories;
+          dishTale.cookingTimeSeconds = dishData.cookingTimeSeconds;
+          dishTale.difficultyLevel = dishData.difficultyLevel;
+          dishTale.query = query;
+          observer.next({
+            index,
+            dish: dishTale,
+          });
+        } catch (error) {
+          this.logger.error('Error processing dish data:', error);
+          this.logger.error('Problematic dish data:', dishData);
+        }
+      });
+    });
+
+    stream.on('content.done', () => {
+      this.logger.log(`Finished streaming dishes, generated ${count} dishes`);
+      observer.complete();
+    });
+
+    stream.on('refusal.done', (error) => {
+      this.logger.error('Error in stream processing:', error);
+      observer.error(error);
+    });
+
+    const { dishes } = await finalCompletion();
+    for await (const [index, dishData] of dishes.entries()) {
+      const dishTale = new DishEntity();
+      dishTale.title = dishData.title;
+      dishTale.ingredients = dishData.ingredients;
+      dishTale.calories = dishData.calories;
+      dishTale.cookingTimeSeconds = dishData.cookingTimeSeconds;
+      dishTale.difficultyLevel = dishData.difficultyLevel;
+      dishTale.query = query;
+      const savedDish = await this.dishRepository.save(dishTale);
+      observer.next({ index, dish: savedDish });
+    }
+  }
+
+  async requestDishTales(
     query: string,
     existingTitles: string[] = [],
   ): Promise<DishEntity[]> {
@@ -186,7 +191,7 @@ export class DishService {
     );
   }
 
-  private requestDishesFromGpt(query: string, existingTitles: string[] = []) {
+  requestDishesFromGpt(query: string, existingTitles: string[] = []) {
     return this.chatGptService.createCompletionStructure<DishesResponse>(
       this.getPrompt(query, existingTitles),
       dishesResponseSchema,
@@ -194,11 +199,11 @@ export class DishService {
     );
   }
 
-  private getExistingTitles(createdDishTales: DishEntity[]): string[] {
+  getExistingTitles(createdDishTales: DishEntity[]): string[] {
     return createdDishTales.map((dish) => dish.title);
   }
 
-  private async createAndSaveDishTales(
+  async createAndSaveDishTales(
     query: string,
     existingTitles?: string[],
   ): Promise<DishEntity[]> {
@@ -211,60 +216,7 @@ export class DishService {
     return dishTales;
   }
 
-  private trimQuotes(str: string): string {
-    return str.replace(/^"|"$/g, '');
-  }
-
-  private isHasBlockquote(row: string): boolean {
-    return row.includes('`');
-  }
-
-  private isValidRow(row: string[]): boolean {
-    return !row.some(this.isHasBlockquote);
-  }
-
-  private parseCsv(completions: string): Promise<string[][]> {
-    return new Promise((resolve, reject) => {
-      const rows = [];
-      csvParse(completions, {
-        headers: false,
-        ignoreEmpty: true,
-        trim: true,
-      })
-        .on('data', (row: string[]) => {
-          if (this.isValidRow(row)) {
-            rows.push(row);
-          }
-        })
-        .on('end', () => {
-          resolve(rows);
-        })
-        .on('error', reject);
-    });
-  }
-
-  private async convertCompletionsToDish(
-    completions: string,
-  ): Promise<DishEntity[]> {
-    try {
-      const dishTales: DishEntity[] = [];
-      const rows = await this.parseCsv(completions);
-      for (const [title, ingredients] of rows) {
-        const dishTale = new DishEntity();
-        dishTale.title = title;
-        dishTale.ingredients = this.trimQuotes(ingredients);
-        dishTales.push(dishTale);
-      }
-      return dishTales;
-    } catch (error) {
-      this.logger.error(error);
-      this.logger.warn('Failed to parse CSV completions');
-      this.logger.warn({ completions });
-      return [];
-    }
-  }
-
-  private getPrompt(query: string, existingTitles: string[] = []): string {
+  getPrompt(query: string, existingTitles: string[] = []): string {
     const excludePrompt =
       existingTitles.length > 0
         ? `\nНе предлагай следующие блюда, так как они уже были предложены ранее:\n${existingTitles.join(
@@ -273,11 +225,11 @@ export class DishService {
         : '';
 
     return `
-    Я хочу приготовить еду, но не могу определиться с выбором. 
-    Напиши мне варианты блюд, которые я могу приготовить, основываясь на следующих требованиях:
-    ${query}${excludePrompt}
+    Я хочу приготовить еду, но не могу определиться с выбором.
     ${this.chatGptService.promptMaxCount(4)}
     ${this.chatGptService.promptLanguage('русский')}
+    Напиши мне варианты блюд, которые я могу приготовить, основываясь на следующих требованиях:
+    ${query}${excludePrompt}
     `;
   }
 }

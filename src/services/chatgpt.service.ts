@@ -80,7 +80,7 @@ export class ChatGptService {
     messages?: OpenAiMessage[],
   ): {
     stream: ChatCompletionStream<T>;
-    finalCompletion: Promise<ParsedChatCompletion<T>>;
+    finalCompletion: () => Promise<T>;
   } {
     const completionConfig = this.makeCompletionConfig(prompt, messages, {
       response_format: zodResponseFormat(schema, name),
@@ -91,7 +91,10 @@ export class ChatGptService {
 
     return {
       stream,
-      finalCompletion: stream.finalChatCompletion(),
+      finalCompletion: () =>
+        stream
+          .finalChatCompletion()
+          .then(this.extractionStructuredCompletionResponse<T>),
     };
   }
 
