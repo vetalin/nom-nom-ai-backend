@@ -1,7 +1,7 @@
-import { IsString, Length } from 'class-validator';
+import { IsString, Length, MinLength } from 'class-validator';
 
 export class CreateMainSearchDto {
   @IsString()
-  @Length(3, 256)
+  @MinLength(3)
   searchText: string;
 }
