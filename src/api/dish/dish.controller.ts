@@ -28,8 +28,8 @@ export class DishController {
   async streamDishTales(
     @Query() requestDishTalesDto: RequestDishTalesDto,
   ): Promise<Observable<MessageEvent>> {
-    const search = await this.mainSearchService.getSearchByLatinText(
-      requestDishTalesDto.latinText,
+    const search = await this.mainSearchService.getSearchByUriText(
+      encodeURIComponent(requestDishTalesDto.uriText),
     );
 
     if (!search.valid) {
@@ -63,8 +63,8 @@ export class DishController {
   async getSearchDishTales(
     @Body(new ValidationPipe()) requestDishTalesDto: RequestDishTalesDto,
   ) {
-    const search = await this.mainSearchService.getSearchByLatinText(
-      requestDishTalesDto.latinText,
+    const search = await this.mainSearchService.getSearchByUriText(
+      requestDishTalesDto.uriText,
     );
 
     if (!search.valid) {
@@ -74,7 +74,6 @@ export class DishController {
     const dishTiles = await this.dishService.ensureDishTales(
       search.text,
       requestDishTalesDto.rewriteResults,
-      requestDishTalesDto.offset,
     );
 
     return new ResponseSearchDishTalesDto(

@@ -4,5 +4,5 @@ export interface MainSearchResult {
   result: boolean;
   reason?: string;
   view?: SearchView;
-  latinText?: string;
+  uriText?: string;
 }

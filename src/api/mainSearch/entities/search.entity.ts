@@ -9,7 +9,7 @@ export class Search extends BaseEntity {
   text: string;
 
   @Column()
-  latinText: string;
+  uriText: string;
 
   @Column()
   valid: boolean;
@@ -22,14 +22,14 @@ export class Search extends BaseEntity {
 
   constructor(
     text: string,
-    latinText: string,
+    uriText: string,
     valid: boolean,
     view: SearchView,
     reason?: string,
   ) {
     super();
     this.text = text;
-    this.latinText = latinText;
+    this.uriText = uriText;
     this.valid = valid;
     this.view = view;
     this.reason = reason;

@@ -4,7 +4,7 @@ import { Repository } from 'typeorm';
 import { Search } from './entities/search.entity';
 import { SearchRepositoryProvider } from '@constants/repositoriesProviders';
 import { MainSearchResult } from './types/mainSearch.type';
-import { transliterateText } from '@utils/transliterate';
+import { filterString } from '@app/utils/stringFilter';
 
 @Injectable()
 export class MainSearchService {
@@ -14,10 +14,8 @@ export class MainSearchService {
     private searchRepository: Repository<Search>,
   ) {}
 
-  async getSearchByLatinText(latinText: string): Promise<Search> {
-    const search = await this.searchRepository.findOne({
-      where: { latinText },
-    });
+  async getSearchByUriText(uriText: string): Promise<Search> {
+    const search = await this.searchRepository.findOneBy({ uriText });
 
     if (!search) {
       throw new BadRequestException('Search query not found or not validated');
@@ -27,41 +25,39 @@ export class MainSearchService {
   }
 
   async mainSearch(searchText: string): Promise<MainSearchResult> {
-    const existingSearch = await this.searchRepository.findOne({
-      where: { text: searchText },
+    const existingSearch = await this.searchRepository.findOneBy({
+      text: searchText,
     });
 
     if (existingSearch) {
       return {
         result: existingSearch.valid,
         reason: existingSearch.reason,
-        latinText: existingSearch.latinText,
+        uriText: existingSearch.uriText,
       };
     }
 
     const validationResult = await this.chatGptService.createCompletion(
       this.getPrompt(searchText),
     );
-
     const isValid = JSON.parse(validationResult);
-    const latinText = transliterateText(searchText);
 
     if (isValid) {
-      const search = new Search(searchText, latinText, true, 'dishes');
+      const uriText = encodeURIComponent(filterString(searchText));
+      const search = new Search(searchText, uriText, true, 'dishes');
       await this.searchRepository.save(search);
-      return { result: true, view: 'dishes', latinText };
+      return { result: true, view: 'dishes', uriText };
     }
 
     const reason =
       'Попробуйте сформулировать запрос, указав конкретные ингредиенты или тип кухни, которые вас интересуют, чтобы помочь найти подходящие блюда.';
 
-    const search = new Search(searchText, latinText, false, 'dishes', reason);
+    const search = new Search(searchText, null, false, 'dishes', reason);
     await this.searchRepository.save(search);
 
     return {
       result: false,
       reason,
-      latinText,
     };
   }
 
