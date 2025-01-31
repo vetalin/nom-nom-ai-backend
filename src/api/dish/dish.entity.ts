@@ -24,6 +24,12 @@ export class DishEntity {
   @Column({ nullable: true })
   difficultyLevel: number;
 
+  @Column({ nullable: true })
+  imgUrl: string;
+
+  @Column({ default: false })
+  isImageGenerated: boolean;
+
   @OneToOne(() => RecipeEntity, (recipe) => recipe.id)
   recipe: RecipeEntity;
 }

@@ -10,18 +10,31 @@ import { RecipeModule } from './api/recipe/recipe.module';
 import { AuthModule } from './api/auth/auth.module';
 import { UserModule } from './api/user/user.module';
 import { FavoritesModule } from './api/favorites/favorites.module';
+import { BullModule } from '@nestjs/bull';
+import { DishImageModule } from './api/dish/dish-image.module';
 
 @Module({
   imports: [
     MainSearchModule,
     FeedbackModule,
     DishModule,
+    DishImageModule,
     RecipeModule,
     UserModule,
     FavoritesModule,
     AuthModule,
     ConfigModule.forRoot({
       isGlobal: true,
+    }),
+    BullModule.forRootAsync({
+      imports: [ConfigModule],
+      useFactory: async (configService: ConfigService) => ({
+        redis: {
+          host: configService.get('REDIS_HOST'),
+          port: configService.get('REDIS_PORT'),
+        },
+      }),
+      inject: [ConfigService],
     }),
     ThrottlerModule.forRoot([
       {

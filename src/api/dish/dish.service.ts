@@ -12,6 +12,9 @@ import {
 } from './types/dishCompletionResponse.type';
 import { Observable, Observer } from 'rxjs';
 import { DishStream } from './types/dishStream.type';
+import { InjectQueue } from '@nestjs/bull';
+import { Queue } from 'bull';
+import { GenerateDishImageJob } from './dish-image.processor';
 
 @Injectable()
 export class DishService {
@@ -21,6 +24,8 @@ export class DishService {
     @Inject(DishRepositoryProvider)
     private dishRepository: Repository<DishEntity>,
     private chatGptService: ChatGptService,
+    @InjectQueue('dish-image-generation')
+    private readonly imageGenerationQueue: Queue<GenerateDishImageJob>,
   ) {
     this.chatGptService.setSystemPrompt(dishSystemPrompt);
   }
@@ -157,6 +162,13 @@ export class DishService {
       dishTale.difficultyLevel = dishData.difficultyLevel;
       dishTale.query = query;
       const savedDish = await this.dishRepository.save(dishTale);
+
+      // Добавляем задачу в очередь для генерации изображения
+      this.imageGenerationQueue.add('generate', {
+        dishId: savedDish.id,
+        dishTitle: savedDish.title,
+      });
+
       observer.next({ index, dish: savedDish });
     }
   }
