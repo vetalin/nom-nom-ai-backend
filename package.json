@@ -30,6 +30,7 @@
     "migration:revert": "npx typeorm-ts-node-commonjs migration:revert -d ./database/data-source.ts"
   },
   "dependencies": {
+    "@clerk/backend": "^1.23.11",
     "@fast-csv/parse": "^5.0.2",
     "@nestjs/bull": "^10.0.1",
     "@nestjs/common": "^10.0.0",

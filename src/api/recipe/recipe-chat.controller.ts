@@ -1,13 +1,13 @@
 import { Controller, Get, Query, Request, UseGuards } from '@nestjs/common';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { ClerkAuthGuard } from '../../guards/clerk-auth.guard';
 import { RecipeChatService } from './recipe-chat.service';
 import { ResponseChatMessagesDto } from './types/responseChatMessages.dto';
 
 @Controller('recipe-chat')
+@UseGuards(ClerkAuthGuard)
 export class RecipeChatController {
   constructor(private recipeChatService: RecipeChatService) {}
 
-  @UseGuards(JwtAuthGuard)
   @Get()
   async getChat(
     @Request() req,

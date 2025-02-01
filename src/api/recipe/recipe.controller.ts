@@ -8,6 +8,7 @@ import {
   Delete,
   Sse,
   Param,
+  Get,
 } from '@nestjs/common';
 import { ValidationPipe } from '../../pipes/validation.pipe';
 import { RequestRecipeForDishDto } from './types/requestRecipeForDish.dto';
@@ -16,7 +17,7 @@ import { RecipeEntity } from './recipe.entity';
 import { ResponseRecipeForDishDto } from './types/responseRecipeForDish.dto';
 import { RequestChatResponseDto } from './types/requestChatResponse.dto';
 import { ResponseChatMessageDto } from './types/responseChatMessage.dto';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { ClerkAuthGuard } from '../../guards/clerk-auth.guard';
 import { AddToFavoritesRequestDto } from './types/addToFavoritesRequest.dto';
 import { FavoritesService } from '../favorites/favorites.service';
 import { AuthService } from '../auth/auth.service';
@@ -46,7 +47,9 @@ export class RecipeController {
       requestRecipeForDishDto.dishId,
     );
 
-    const userId = this.authService.getUserIdFromHeader(request.rawHeaders);
+    const userId = await this.authService.getUserIdFromHeader(
+      request.rawHeaders,
+    );
     if (!userId) {
       return recipeResponse;
     }
@@ -74,11 +77,13 @@ export class RecipeController {
     @Request() request,
     @Body(new ValidationPipe()) requestChatResponseDto: RequestChatResponseDto,
   ): Promise<Observable<MessageEvent>> {
-    const userId = this.authService.getUserIdFromHeader(request.rawHeaders);
+    const userId = await this.authService.getUserIdFromHeader(
+      request.rawHeaders,
+    );
     return this.recipeService.streamChatMessage(requestChatResponseDto, userId);
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(ClerkAuthGuard)
   @Put('add-to-favorites')
   async addToFavorites(
     @Request() req,
@@ -88,7 +93,7 @@ export class RecipeController {
     return returnResult();
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(ClerkAuthGuard)
   @Delete('remove-from-favorites')
   async removeFromFavorites(
     @Request() req,
