@@ -8,6 +8,7 @@ import { lastValueFrom } from 'rxjs';
 import { EventEmitter } from 'events';
 import { tap } from 'rxjs/operators';
 import { ChatCompletionStream } from 'openai/lib/ChatCompletionStream';
+import { getQueueToken } from '@nestjs/bull';
 
 jest.setTimeout(10000); // Увеличиваем таймаут для всех тестов
 
@@ -105,6 +106,10 @@ describe('DishService', () => {
               .fn()
               .mockReturnValue('Используй русский язык.'),
           },
+        },
+        {
+          provide: getQueueToken('dish-image-generation'),
+          useValue: { add: jest.fn() },
         },
       ],
     }).compile();
