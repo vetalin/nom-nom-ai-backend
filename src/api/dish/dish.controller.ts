@@ -53,6 +53,7 @@ export class DishController {
               dish.cookingTimeSeconds,
               dish.difficultyLevel,
               index,
+              dish.imgUrl,
             ),
           } as MessageEvent),
       ),
