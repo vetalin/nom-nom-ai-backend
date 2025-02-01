@@ -1,10 +1,9 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ChatGptService } from '@services/chatgpt.service';
 import { Repository } from 'typeorm';
 import { DishEntity } from './dish.entity';
 import { DishRepositoryProvider } from '@constants/repositoriesProviders';
 import { dishSystemPrompt } from './contants/dishSystemPrompt';
-import { parseString as csvParse } from '@fast-csv/parse';
 import {
   DishCompletionResponse,
   DishesResponse,
@@ -144,7 +143,6 @@ export class DishService {
 
     stream.on('content.done', () => {
       this.logger.log(`Finished streaming dishes, generated ${count} dishes`);
-      observer.complete();
     });
 
     stream.on('refusal.done', (error) => {
@@ -171,6 +169,7 @@ export class DishService {
 
       observer.next({ index, dish: savedDish });
     }
+    observer.complete();
   }
 
   async requestDishTales(
@@ -243,5 +242,13 @@ export class DishService {
     Напиши мне варианты блюд, которые я могу приготовить, основываясь на следующих требованиях:
     ${query}${excludePrompt}
     `;
+  }
+
+  async getDishById(id: string): Promise<DishEntity> {
+    const dish = await this.dishRepository.findOneBy({ id });
+    if (!dish) {
+      throw new NotFoundException(`Блюдо с ID ${id} не найдено`);
+    }
+    return dish;
   }
 }

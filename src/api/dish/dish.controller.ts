@@ -5,6 +5,9 @@ import {
   Post,
   Query,
   Sse,
+  Get,
+  Param,
+  ParseIntPipe,
 } from '@nestjs/common';
 import { DishService } from './dish.service';
 import { ValidationPipe } from '../../pipes/validation.pipe';
@@ -23,6 +26,11 @@ export class DishController {
     private dishService: DishService,
     private mainSearchService: MainSearchService,
   ) {}
+
+  @Get('by-id/:id')
+  async getDishById(@Param('id') id: string) {
+    return await this.dishService.getDishById(id);
+  }
 
   @Sse('stream-dish-tales')
   async streamDishTales(
