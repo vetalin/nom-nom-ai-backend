@@ -6,6 +6,8 @@ import {
   UseGuards,
   Request,
   Delete,
+  Sse,
+  Param,
 } from '@nestjs/common';
 import { ValidationPipe } from '../../pipes/validation.pipe';
 import { RequestRecipeForDishDto } from './types/requestRecipeForDish.dto';
@@ -19,6 +21,8 @@ import { AddToFavoritesRequestDto } from './types/addToFavoritesRequest.dto';
 import { FavoritesService } from '../favorites/favorites.service';
 import { AuthService } from '../auth/auth.service';
 import { returnResult } from '../../utils/returnResult';
+import { Observable } from 'rxjs';
+import { MessageEvent } from '@nestjs/common';
 
 @Controller('recipe')
 export class RecipeController {
@@ -83,6 +87,13 @@ export class RecipeController {
   ) {
     await this.favoritesService.removeFavorite(req.user.userId, recipeId);
     return returnResult();
+  }
+
+  @Sse('stream-recipe/:dishId')
+  async streamRecipeForDish(
+    @Param('dishId') dishId: string,
+  ): Promise<Observable<MessageEvent>> {
+    return this.recipeService.streamRecipeForDish(dishId);
   }
 
   private convertRecipeEntityToDto(

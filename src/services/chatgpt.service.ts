@@ -6,6 +6,7 @@ import { zodResponseFormat } from 'openai/helpers/zod';
 import { z } from 'zod';
 import { ParsedChatCompletion } from 'openai/resources/beta/chat/completions';
 import { ChatCompletionStream } from 'openai/lib/ChatCompletionStream';
+import { EventEmitter } from 'stream';
 
 @Injectable()
 export class ChatGptService {
@@ -96,6 +97,21 @@ export class ChatGptService {
           .finalChatCompletion()
           .then(this.extractionStructuredCompletionResponse<T>),
     };
+  }
+
+  async createCompletionStream(
+    prompt: string,
+    messages: OpenAiMessage[] = [],
+    abortSignal?: AbortSignal,
+  ) {
+    const completionConfig = this.makeCompletionConfig(prompt, messages, {
+      stream: true,
+    });
+
+    return this.openAi.chat.completions.create(completionConfig, {
+      stream: true,
+      signal: abortSignal,
+    });
   }
 
   private setSystemMessage(systemPrompt: string) {

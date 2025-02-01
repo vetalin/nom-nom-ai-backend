@@ -14,6 +14,13 @@ import { RecipeEntity } from './recipe.entity';
 import { recipeSystemPrompt } from './constants/recipeSystemPrompt';
 import { DishEntity } from '../dish/dish.entity';
 import { RequestChatResponseDto } from './types/requestChatResponse.dto';
+import { Observable } from 'rxjs';
+import { MessageEvent } from '@nestjs/common';
+import { z } from 'zod';
+
+const RecipeSchema = z.object({
+  content: z.string(),
+});
 
 @Injectable()
 export class RecipeService {
@@ -97,5 +104,79 @@ export class RecipeService {
     Я хочу приготовить блюдо под названием "${dishName}", оно состоит из ${dishIngredients}. Напиши мне рецепт.
     ${format}
     `;
+  }
+
+  async streamRecipeForDish(dishId: string): Promise<Observable<MessageEvent>> {
+    const dish = await this.dishRepository.findOneBy({ id: dishId });
+
+    if (!dish) {
+      this.logger.error(`Dish with id ${dishId} not found`);
+      throw new BadRequestException('Dish not found');
+    }
+
+    const existingRecipe = await this.recipeRepository.findOne({
+      where: {
+        dish: { id: dishId },
+      },
+    });
+
+    if (existingRecipe) {
+      return new Observable<MessageEvent>((subscriber) => {
+        subscriber.next({
+          data: { content: existingRecipe.recipe, isComplete: true },
+        });
+        subscriber.complete();
+      });
+    }
+
+    this.chatGptService.setSystemPrompt(recipeSystemPrompt);
+    const prompt = this.getPrompt(dish.title, dish.ingredients);
+    const abortController = new AbortController();
+    const stream = await this.chatGptService.createCompletionStream(
+      prompt,
+      [],
+      abortController.signal,
+    );
+    let fullContent = '';
+
+    return new Observable<MessageEvent>((subscriber) => {
+      (async () => {
+        try {
+          for await (const chunk of stream as any) {
+            const content = chunk.choices[0]?.delta?.content;
+            if (content) {
+              fullContent += content;
+              subscriber.next({
+                data: {
+                  content,
+                  isComplete: false,
+                },
+              });
+            }
+          }
+
+          const savedRecipe = await this.recipeRepository.save({
+            dish,
+            recipe: fullContent,
+          });
+
+          subscriber.next({
+            data: {
+              content: savedRecipe.recipe,
+              isComplete: true,
+              recipeId: savedRecipe.id,
+            },
+          });
+          subscriber.complete();
+        } catch (error) {
+          this.logger.error('Error in recipe stream:', error);
+          subscriber.error(error);
+        }
+      })();
+
+      return () => {
+        abortController.abort();
+      };
+    });
   }
 }
