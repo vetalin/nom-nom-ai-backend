@@ -69,6 +69,13 @@ export class RecipeController {
     return responseChatMessageDto;
   }
 
+  @Sse('stream-chat-message')
+  async streamChatMessage(
+    @Body(new ValidationPipe()) requestChatResponseDto: RequestChatResponseDto,
+  ): Promise<Observable<MessageEvent>> {
+    return this.recipeService.streamChatMessage(requestChatResponseDto);
+  }
+
   @UseGuards(JwtAuthGuard)
   @Put('add-to-favorites')
   async addToFavorites(

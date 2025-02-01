@@ -179,4 +179,65 @@ export class RecipeService {
       };
     });
   }
+
+  async streamChatMessage({
+    recipeId,
+    messages,
+    message,
+  }: RequestChatResponseDto): Promise<Observable<MessageEvent>> {
+    const recipe = await this.recipeRepository.findOneBy({
+      id: recipeId,
+    });
+
+    if (!recipe) {
+      this.logger.error(`Recipe with id ${recipeId} not found`);
+      throw new BadRequestException('Recipe not found');
+    }
+
+    this.chatGptService.setSystemPrompt(
+      this.getSystemPromptForChatting(recipe.recipe),
+    );
+
+    const abortController = new AbortController();
+    const stream = await this.chatGptService.createCompletionStream(
+      message,
+      messages,
+      abortController.signal,
+    );
+    let fullContent = '';
+
+    return new Observable<MessageEvent>((subscriber) => {
+      (async () => {
+        try {
+          for await (const chunk of stream as any) {
+            const content = chunk.choices[0]?.delta?.content;
+            if (content) {
+              fullContent += content;
+              subscriber.next({
+                data: {
+                  content,
+                  isComplete: false,
+                },
+              });
+            }
+          }
+
+          subscriber.next({
+            data: {
+              content: fullContent,
+              isComplete: true,
+            },
+          });
+          subscriber.complete();
+        } catch (error) {
+          this.logger.error('Error in chat stream:', error);
+          subscriber.error(error);
+        }
+      })();
+
+      return () => {
+        abortController.abort();
+      };
+    });
+  }
 }
