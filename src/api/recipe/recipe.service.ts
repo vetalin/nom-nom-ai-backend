@@ -17,6 +17,7 @@ import { RequestChatResponseDto } from './types/requestChatResponse.dto';
 import { Observable } from 'rxjs';
 import { MessageEvent } from '@nestjs/common';
 import { z } from 'zod';
+import { RecipeChatService } from './recipe-chat.service';
 
 const RecipeSchema = z.object({
   content: z.string(),
@@ -32,6 +33,7 @@ export class RecipeService {
     @Inject(DishRepositoryProvider)
     private dishRepository: Repository<DishEntity>,
     private chatGptService: ChatGptService,
+    private recipeChatService: RecipeChatService,
   ) {}
 
   async ensureRecipeForDish(dishId: string): Promise<RecipeEntity> {
@@ -180,11 +182,10 @@ export class RecipeService {
     });
   }
 
-  async streamChatMessage({
-    recipeId,
-    messages,
-    message,
-  }: RequestChatResponseDto): Promise<Observable<MessageEvent>> {
+  async streamChatMessage(
+    { recipeId, messages, message }: RequestChatResponseDto,
+    userId?: string,
+  ): Promise<Observable<MessageEvent>> {
     const recipe = await this.recipeRepository.findOneBy({
       id: recipeId,
     });
@@ -228,6 +229,16 @@ export class RecipeService {
               isComplete: true,
             },
           });
+
+          if (userId) {
+            await this.recipeChatService.saveMessage(
+              userId,
+              recipeId,
+              message,
+              fullContent,
+            );
+          }
+
           subscriber.complete();
         } catch (error) {
           this.logger.error('Error in chat stream:', error);

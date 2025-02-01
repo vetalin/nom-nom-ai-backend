@@ -6,6 +6,7 @@ import {
   OneToMany,
 } from 'typeorm';
 import { FavoritesEntity } from '../favorites/favorites.entity';
+import { RecipeChatEntity } from '../recipe/recipe-chat.entity';
 
 @Entity('user')
 export class UserEntity {
@@ -36,4 +37,7 @@ export class UserEntity {
 
   @OneToMany(() => FavoritesEntity, (favorites) => favorites.user)
   favorites: FavoritesEntity[];
+
+  @OneToMany(() => RecipeChatEntity, (recipeChat) => recipeChat.user)
+  recipeChats: RecipeChatEntity[];
 }

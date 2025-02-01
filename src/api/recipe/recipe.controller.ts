@@ -71,9 +71,11 @@ export class RecipeController {
 
   @Sse('stream-chat-message')
   async streamChatMessage(
+    @Request() request,
     @Body(new ValidationPipe()) requestChatResponseDto: RequestChatResponseDto,
   ): Promise<Observable<MessageEvent>> {
-    return this.recipeService.streamChatMessage(requestChatResponseDto);
+    const userId = this.authService.getUserIdFromHeader(request.rawHeaders);
+    return this.recipeService.streamChatMessage(requestChatResponseDto, userId);
   }
 
   @UseGuards(JwtAuthGuard)
