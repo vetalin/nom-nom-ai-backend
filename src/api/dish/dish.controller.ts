@@ -49,22 +49,28 @@ export class DishController {
       requestDishTalesDto.rewriteResults,
     );
 
-    return from(observableDishes).pipe(
-      map(
-        ({ index, dish }) =>
-          ({
-            data: new ResponseDishTalesDto(
-              dish.id,
-              dish.title,
-              dish.ingredients,
-              dish.calories,
-              dish.cookingTimeSeconds,
-              dish.difficultyLevel,
-              index,
-              dish.imgUrl,
-            ),
-          } as MessageEvent),
-      ),
+    return observableDishes.pipe(
+      map(({ index, dish, done }) => {
+        if (done) {
+          return {
+            event: 'done',
+            data: 'complete',
+          } as unknown as MessageEvent;
+        }
+
+        return {
+          data: new ResponseDishTalesDto(
+            dish.id,
+            dish.title,
+            dish.ingredients,
+            dish.calories,
+            dish.cookingTimeSeconds,
+            dish.difficultyLevel,
+            index,
+            dish.imgUrl,
+          ),
+        } as MessageEvent;
+      }),
     );
   }
 

@@ -169,6 +169,7 @@ export class DishService {
 
       observer.next({ index, dish: savedDish });
     }
+    observer.next({ dish: null, index: -1, done: true });
     observer.complete();
   }
 
