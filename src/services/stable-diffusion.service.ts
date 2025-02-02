@@ -25,7 +25,7 @@ export class StableDiffusionService {
         prompt,
         negative_prompt: 'blurry, bad quality, distorted, deformed',
         seed: 0,
-        aspect_ratio: '1:1',
+        aspect_ratio: '16:9',
         output_format: 'jpeg',
         model: 'sd3.5-medium',
       };
