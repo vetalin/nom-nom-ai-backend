@@ -243,6 +243,10 @@ export class RecipeService {
             );
           }
 
+          subscriber.next({
+            event: 'done',
+            data: 'complete',
+          } as unknown as MessageEvent);
           subscriber.complete();
         } catch (error) {
           this.logger.error('Error in chat stream:', error);
