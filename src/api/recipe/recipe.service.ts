@@ -169,6 +169,10 @@ export class RecipeService {
               recipeId: savedRecipe.id,
             },
           });
+          subscriber.next({
+            event: 'done',
+            data: 'complete',
+          } as unknown as MessageEvent);
           subscriber.complete();
         } catch (error) {
           this.logger.error('Error in recipe stream:', error);
