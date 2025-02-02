@@ -142,7 +142,8 @@ describe('DishService', () => {
 
       await streamPromise;
 
-      expect(results).toHaveLength(2);
+      // 3 блюда: 2 из БД + 1 это done событие
+      expect(results).toHaveLength(3);
       expect(results[0]).toEqual({
         index: 0,
         dish: mockDishes[0],
