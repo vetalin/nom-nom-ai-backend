@@ -22,7 +22,7 @@ import {
 import { MainSearchService } from '../mainSearch/mainSearch.service';
 import { Observable, from } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { ClerkAuthGuard } from '../../guards/clerk-auth.guard';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { FavoritesService } from '../favorites/favorites.service';
 import { log } from 'console';
 
@@ -40,7 +40,7 @@ export class DishController {
   }
 
   @Post(':id/favorite')
-  @UseGuards(ClerkAuthGuard)
+  @UseGuards(JwtAuthGuard)
   async addToFavorites(@Param('id') id: string, @Request() req) {
     console.log(req.user);
     await this.favoritesService.addFavorite(req.user.userId, id);
@@ -48,7 +48,7 @@ export class DishController {
   }
 
   @Delete(':id/favorite')
-  @UseGuards(ClerkAuthGuard)
+  @UseGuards(JwtAuthGuard)
   async removeFromFavorites(@Param('id') id: string, @Request() req) {
     await this.favoritesService.removeFavorite(req.user.userId, id);
     return { message: 'Блюдо успешно удалено из избранного' };

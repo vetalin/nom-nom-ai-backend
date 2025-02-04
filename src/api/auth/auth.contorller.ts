@@ -15,13 +15,19 @@ export class AuthController {
   @Post('login')
   async login(@Body(new ValidationPipe()) body: LoginRequestDto) {
     const { user, tokens } = await this.authService.login(body);
-    return this.getRegisterResponseDto(user, tokens);
+    return {
+      result: true,
+      ...this.getRegisterResponseDto(user, tokens),
+    };
   }
 
   @Post('register')
   async register(@Body(new ValidationPipe()) body: RegisterRequestDto) {
     const { user, tokens } = await this.authService.register(body);
-    return this.getRegisterResponseDto(user, tokens);
+    return {
+      result: true,
+      ...this.getRegisterResponseDto(user, tokens),
+    };
   }
 
   @Post('refresh')

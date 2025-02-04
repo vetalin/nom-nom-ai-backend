@@ -1,11 +1,11 @@
 import { Controller, Get, UseGuards, Request } from '@nestjs/common';
 import { FavoritesService } from './favorites.service';
-import { ClerkAuthGuard } from '../../guards/clerk-auth.guard';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { AllFavoritesResponseDto } from './types/AllFavoritesResponse.dto';
 import { ResponseDishTalesDto } from '../dish/types/responseDishTales.dto';
 
 @Controller('favorites')
-@UseGuards(ClerkAuthGuard)
+@UseGuards(JwtAuthGuard)
 export class FavoritesController {
   constructor(private readonly favoritesService: FavoritesService) {}
 

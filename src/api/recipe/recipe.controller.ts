@@ -17,7 +17,7 @@ import { RecipeEntity } from './recipe.entity';
 import { ResponseRecipeForDishDto } from './types/responseRecipeForDish.dto';
 import { RequestChatResponseDto } from './types/requestChatResponse.dto';
 import { ResponseChatMessageDto } from './types/responseChatMessage.dto';
-import { ClerkAuthGuard } from '../../guards/clerk-auth.guard';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { AddToFavoritesRequestDto } from './types/addToFavoritesRequest.dto';
 import { FavoritesService } from '../favorites/favorites.service';
 import { AuthService } from '../auth/auth.service';
@@ -83,7 +83,7 @@ export class RecipeController {
     return this.recipeService.streamChatMessage(requestChatResponseDto, userId);
   }
 
-  @UseGuards(ClerkAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @Put('add-to-favorites')
   async addToFavorites(
     @Request() req,
@@ -93,7 +93,7 @@ export class RecipeController {
     return returnResult();
   }
 
-  @UseGuards(ClerkAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @Delete('remove-from-favorites')
   async removeFromFavorites(
     @Request() req,

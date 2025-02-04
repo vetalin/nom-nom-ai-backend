@@ -11,21 +11,14 @@ import { TelegramAuthRequestDto } from './types/TelegramAuthRequest.dto';
 import { ConfigService } from '@nestjs/config';
 import * as crypto from 'crypto';
 import { RegisterRequestDto } from '../user/types/RegisterRequest.dto';
-import { ClerkClient, createClerkClient } from '@clerk/backend';
 
 @Injectable()
 export class AuthService {
-  private clerk: ClerkClient;
-
   constructor(
     private jwtService: JwtService,
     private userService: UserService,
     private configService: ConfigService,
-  ) {
-    this.clerk = createClerkClient({
-      secretKey: this.configService.get<string>('CLERK_SECRET_KEY'),
-    });
-  }
+  ) {}
 
   async validateUser(email: string, pass: string): Promise<any> {
     const user = await this.userService.findUser(email);
@@ -113,22 +106,16 @@ export class AuthService {
     return { user, tokens };
   }
 
-  async getUserIdFromHeader(headers: string[]): Promise<string | null> {
-    const authHeader = headers.find((h) =>
-      h.toLowerCase().startsWith('authorization'),
+  getUserIdFromHeader(headers: string[]): string | null {
+    const foundBearerHeader = headers.find((header) =>
+      header.includes('Bearer'),
     );
-    if (!authHeader) return null;
-
-    const token = authHeader.split(' ')[1];
-    if (!token) return null;
-
-    try {
-      const { id } = await this.clerk.sessions.getSession(token);
-      const session = await this.clerk.sessions.verifySession(id, token);
-      return session.userId;
-    } catch (error) {
+    if (!foundBearerHeader) {
       return null;
     }
+    const [_, token] = foundBearerHeader.split(' ');
+    const payload = this.jwtService.decode(token);
+    return payload.sub;
   }
 
   private telegramValidateUser(telegramAuthRequestDto: TelegramAuthRequestDto) {
