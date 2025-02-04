@@ -1,3 +1,7 @@
+---
+description: frontend
+globs: 
+---
 # **Архитектура**
 
 Фронтенд разрабатывается с использованием **React Native + Expo** с TypeScript.

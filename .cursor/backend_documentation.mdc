@@ -1,3 +1,7 @@
+---
+description: backend_documentation
+globs: 
+---
 # **Технологический стек**
 
 - **Фреймворк:** NestJS
