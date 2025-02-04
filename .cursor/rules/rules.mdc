@@ -122,3 +122,12 @@ Generate code, corrections, and refactorings that comply with the basic principl
 - Write end to end tests for each api module.
 - Add a admin/test method to each controller as a smoke test.
 - Write consolelogs for each test.
+
+
+Общие данные о продукте в целом:
+- Frontend [frontend_documentation.mdc](mdc:.cursor/rules/frontend_documentation.mdc)
+- Backend [backend_documentation.mdc](mdc:.cursor/rules/backend_documentation.mdc)
+- Database [database_structure.mdc](mdc:.cursor/rules/database_structure.mdc)
+- Product requirements document [product-requirments-document.mdc](mdc:.cursor/rules/product-requirments-document.mdc)
+
+
