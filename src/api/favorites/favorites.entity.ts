@@ -5,11 +5,11 @@ import {
   PrimaryGeneratedColumn,
   Unique,
 } from 'typeorm';
-import { RecipeEntity } from '../recipe/recipe.entity';
 import { UserEntity } from '../user/user.entity';
+import { DishEntity } from '../dish/dish.entity';
 
 @Entity('favorites')
-@Unique(['user', 'recipe'])
+@Unique(['user', 'dish'])
 export class FavoritesEntity {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -19,10 +19,10 @@ export class FavoritesEntity {
   })
   user: UserEntity;
 
-  @ManyToOne(() => RecipeEntity, (recipe) => recipe.favorites, {
+  @ManyToOne(() => DishEntity, (dish) => dish.favorites, {
     onDelete: 'CASCADE',
   })
-  recipe: RecipeEntity;
+  dish: DishEntity;
 
   @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
   createdAt: Date;

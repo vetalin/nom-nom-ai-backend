@@ -1,5 +1,12 @@
-import { Column, Entity, OneToOne, PrimaryGeneratedColumn } from 'typeorm';
+import {
+  Column,
+  Entity,
+  OneToOne,
+  OneToMany,
+  PrimaryGeneratedColumn,
+} from 'typeorm';
 import { RecipeEntity } from '../recipe/recipe.entity';
+import { FavoritesEntity } from '../favorites/favorites.entity';
 
 @Entity('dish')
 export class DishEntity {
@@ -32,4 +39,7 @@ export class DishEntity {
 
   @OneToOne(() => RecipeEntity, (recipe) => recipe.id)
   recipe: RecipeEntity;
+
+  @OneToMany(() => FavoritesEntity, (favorites) => favorites.dish)
+  favorites: FavoritesEntity[];
 }

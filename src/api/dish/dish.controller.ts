@@ -8,6 +8,9 @@ import {
   Get,
   Param,
   ParseIntPipe,
+  UseGuards,
+  Request,
+  Delete,
 } from '@nestjs/common';
 import { DishService } from './dish.service';
 import { ValidationPipe } from '../../pipes/validation.pipe';
@@ -19,17 +22,36 @@ import {
 import { MainSearchService } from '../mainSearch/mainSearch.service';
 import { Observable, from } from 'rxjs';
 import { map } from 'rxjs/operators';
+import { ClerkAuthGuard } from '../../guards/clerk-auth.guard';
+import { FavoritesService } from '../favorites/favorites.service';
+import { log } from 'console';
 
 @Controller('dish')
 export class DishController {
   constructor(
     private dishService: DishService,
     private mainSearchService: MainSearchService,
+    private favoritesService: FavoritesService,
   ) {}
 
   @Get('by-id/:id')
   async getDishById(@Param('id') id: string) {
     return await this.dishService.getDishById(id);
+  }
+
+  @Post(':id/favorite')
+  @UseGuards(ClerkAuthGuard)
+  async addToFavorites(@Param('id') id: string, @Request() req) {
+    console.log(req.user);
+    await this.favoritesService.addFavorite(req.user.userId, id);
+    return { message: 'Блюдо успешно добавлено в избранное' };
+  }
+
+  @Delete(':id/favorite')
+  @UseGuards(ClerkAuthGuard)
+  async removeFromFavorites(@Param('id') id: string, @Request() req) {
+    await this.favoritesService.removeFavorite(req.user.userId, id);
+    return { message: 'Блюдо успешно удалено из избранного' };
   }
 
   @Sse('stream-dish-tales')
