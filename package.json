@@ -24,10 +24,10 @@
     "typeorm:cache": "npx typeorm-ts-node-commonjs cache:clear",
     "schema:drop": "npx typeorm-ts-node-commonjs -d ./database/data-source.ts",
     "migration:create": "typeorm migration:create ./migrations/schema-update",
-    "migration:generate": "npx typeorm-ts-node-commonjs migration:generate ./migrations/schema-update -d ./database/data-source.ts",
+    "migration:generate": "npm run build && npm run typeorm migration:generate -- -d database/data-source.ts",
     "migration:show": "npx typeorm-ts-node-commonjs migration:show -d ./database/data-source.ts",
-    "migration:run": "npx typeorm-ts-node-commonjs migration:run -d ./database/data-source.ts",
-    "migration:revert": "npx typeorm-ts-node-commonjs migration:revert -d ./database/data-source.ts"
+    "migration:run": "npm run build && npm run typeorm migration:run -- -d database/data-source.ts",
+    "migration:revert": "npm run build && npm run typeorm migration:revert -- -d database/data-source.ts"
   },
   "dependencies": {
     "@fast-csv/parse": "^5.0.2",
@@ -43,8 +43,10 @@
     "@nestjs/throttler": "^6.2.1",
     "@nestjs/typeorm": "^10.0.2",
     "@nestjs/websockets": "^10.0.0",
+    "@sendgrid/mail": "^8.1.4",
+    "@types/nodemailer": "^6.4.17",
     "aws-sdk": "^2.1574.0",
-    "axios": "^1.6.7",
+    "axios": "^1.7.9",
     "bcrypt": "^5.1.1",
     "bull": "^4.12.2",
     "class-transformer": "^0.5.1",
@@ -52,6 +54,7 @@
     "cyrillic-to-translit-js": "^3.2.1",
     "dotenv": "^16.4.7",
     "lodash.invert": "^4.3.0",
+    "nodemailer": "^6.10.0",
     "openai": "^4.80.1",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",

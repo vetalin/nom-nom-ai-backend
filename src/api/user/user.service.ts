@@ -63,4 +63,20 @@ export class UserService {
     user.password = await hashPassword(password);
     return user;
   }
+
+  async updateUser(
+    userId: string,
+    updateData: Partial<UserEntity>,
+  ): Promise<UserEntity> {
+    const user = await this.userRepository.findOneBy({ id: userId });
+    if (!user) {
+      throw new BadRequestException({
+        message: 'User not found',
+        key: 'user_not_found',
+      });
+    }
+
+    Object.assign(user, updateData);
+    return this.userRepository.save(user);
+  }
 }

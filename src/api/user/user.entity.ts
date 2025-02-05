@@ -35,6 +35,15 @@ export class UserEntity {
   @Column({ nullable: true })
   telegramId?: number;
 
+  @Column({ default: false })
+  isEmailVerified: boolean;
+
+  @Column({ nullable: true })
+  verificationCode?: string;
+
+  @Column({ nullable: true })
+  verificationCodeExpires?: Date;
+
   @OneToMany(() => FavoritesEntity, (favorites) => favorites.user)
   favorites: FavoritesEntity[];
 

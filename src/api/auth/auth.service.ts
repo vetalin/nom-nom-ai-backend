@@ -11,6 +11,8 @@ import { TelegramAuthRequestDto } from './types/TelegramAuthRequest.dto';
 import { ConfigService } from '@nestjs/config';
 import * as crypto from 'crypto';
 import { RegisterRequestDto } from '../user/types/RegisterRequest.dto';
+import { EmailService } from '../../services/email.service';
+import { EmailVerificationRequestDto } from './types/EmailVerificationRequest.dto';
 
 @Injectable()
 export class AuthService {
@@ -18,6 +20,7 @@ export class AuthService {
     private jwtService: JwtService,
     private userService: UserService,
     private configService: ConfigService,
+    private emailService: EmailService,
   ) {}
 
   async validateUser(email: string, pass: string): Promise<any> {
@@ -59,11 +62,96 @@ export class AuthService {
 
   async register(registerRequestDto: RegisterRequestDto) {
     const createdUser = await this.userService.createUser(registerRequestDto);
-    const { tokens } = await this.login({
-      email: registerRequestDto.email,
-      password: registerRequestDto.password,
+
+    // Генерируем код верификации
+    const verificationCode = Math.floor(
+      100000 + Math.random() * 900000,
+    ).toString();
+    const verificationCodeExpires = new Date();
+    verificationCodeExpires.setHours(verificationCodeExpires.getHours() + 1);
+
+    // Сохраняем код верификации
+    await this.userService.updateUser(createdUser.id, {
+      verificationCode,
+      verificationCodeExpires,
     });
-    return { user: createdUser, tokens };
+
+    // Отправляем код на email
+    await this.emailService.sendVerificationCode(
+      createdUser.email,
+      verificationCode,
+    );
+
+    // Возвращаем только сообщение об успешной регистрации
+    return {
+      message:
+        'Регистрация успешна. Проверьте вашу почту для подтверждения email.',
+      email: createdUser.email,
+    };
+  }
+
+  async verifyEmail(verificationDto: EmailVerificationRequestDto) {
+    const user = await this.userService.findUser(verificationDto.email);
+
+    if (!user) {
+      throw new BadRequestException({
+        message: 'Пользователь не найден',
+        key: 'user_not_found',
+      });
+    }
+
+    if (user.isEmailVerified) {
+      throw new BadRequestException({
+        message: 'Email уже подтвержден',
+        key: 'email_already_verified',
+      });
+    }
+
+    if (!user.verificationCode || !user.verificationCodeExpires) {
+      throw new BadRequestException({
+        message: 'Код подтверждения не найден',
+        key: 'verification_code_not_found',
+      });
+    }
+
+    if (new Date() > user.verificationCodeExpires) {
+      throw new BadRequestException({
+        message: 'Срок действия кода истек',
+        key: 'verification_code_expired',
+      });
+    }
+
+    if (user.verificationCode !== verificationDto.code) {
+      throw new BadRequestException({
+        message: 'Неверный код подтверждения',
+        key: 'invalid_verification_code',
+      });
+    }
+
+    // Подтверждаем email
+    await this.userService.updateUser(user.id, {
+      isEmailVerified: true,
+      verificationCode: null,
+      verificationCodeExpires: null,
+    });
+
+    // Генерируем токены
+    const payload = { email: user.email, sub: user.id };
+    const tokens = {
+      access_token: this.jwtService.sign(payload),
+      refresh_token: this.jwtService.sign(payload, { expiresIn: '30d' }),
+    };
+
+    return {
+      message: 'Email успешно подтвержден',
+      tokens,
+      user: {
+        id: user.id,
+        email: user.email,
+        username: user.username,
+        avatarUrl: user.photoUrl,
+      },
+    };
   }
 
   refresh(refreshToken: string) {

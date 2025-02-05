@@ -7,6 +7,7 @@ import { RegisterRequestDto } from '../user/types/RegisterRequest.dto';
 import { RegisterResponseDto } from '../user/types/RegisterResponse.dto';
 import { UserEntity } from '../user/user.entity';
 import { TokensResponse } from './types/TokensResponse';
+import { EmailVerificationRequestDto } from './types/EmailVerificationRequest.dto';
 
 @Controller('auth')
 export class AuthController {
@@ -23,10 +24,21 @@ export class AuthController {
 
   @Post('register')
   async register(@Body(new ValidationPipe()) body: RegisterRequestDto) {
-    const { user, tokens } = await this.authService.register(body);
+    const result = await this.authService.register(body);
     return {
       result: true,
-      ...this.getRegisterResponseDto(user, tokens),
+      ...result,
+    };
+  }
+
+  @Post('email-verification')
+  async verifyEmail(
+    @Body(new ValidationPipe()) body: EmailVerificationRequestDto,
+  ) {
+    const result = await this.authService.verifyEmail(body);
+    return {
+      result: true,
+      ...result,
     };
   }
 

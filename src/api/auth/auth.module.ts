@@ -7,12 +7,14 @@ import { AuthController } from './auth.contorller';
 import { UserModule } from '../user/user.module';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { LocalStrategy } from './local.strategy';
+import { EmailModule } from '../../services/email.module';
 
 @Module({
   controllers: [AuthController],
   imports: [
     PassportModule,
     UserModule,
+    EmailModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],

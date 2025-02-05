@@ -12,6 +12,7 @@ import { UserModule } from './api/user/user.module';
 import { FavoritesModule } from './api/favorites/favorites.module';
 import { BullModule } from '@nestjs/bull';
 import { DishImageModule } from './api/dish/dish-image.module';
+import { EmailModule } from './services/email.module';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { DishImageModule } from './api/dish/dish-image.module';
     UserModule,
     FavoritesModule,
     AuthModule,
+    EmailModule,
     ConfigModule.forRoot({
       isGlobal: true,
     }),

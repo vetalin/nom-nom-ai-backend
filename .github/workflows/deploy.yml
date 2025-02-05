@@ -58,6 +58,8 @@ jobs:
             AWS_SECRET_ACCESS_KEY=${{secrets.AWS_SECRET_ACCESS_KEY}}\n
             AWS_BUCKET_NAME=${{secrets.AWS_BUCKET_NAME}}\n
             DEFAULT_DISH_IMAGE_URL=${{secrets.DEFAULT_DISH_IMAGE_URL}}\n
+            MAILTRAP_API_TOKEN=${{secrets.MAILTRAP_API_TOKEN}}\n
+            MAILTRAP_SENDER_EMAIL=${{secrets.MAILTRAP_SENDER_EMAIL}}\n
             " > .env
       - uses: appleboy/ssh-action@v1.1.0
         with:
