@@ -291,4 +291,39 @@ export class AuthService {
       message: 'Пароль успешно изменен',
     };
   }
+
+  async changePassword(
+    userId: string,
+    currentPassword: string,
+    newPassword: string,
+  ) {
+    const user = await this.userService.findUser(userId);
+
+    if (!user) {
+      throw new BadRequestException({
+        message: 'Пользователь не найден',
+        key: 'user_not_found',
+      });
+    }
+
+    const isPasswordValid = await comparePassword(
+      currentPassword,
+      user.password,
+    );
+    if (!isPasswordValid) {
+      throw new BadRequestException({
+        message: 'Неверный текущий пароль',
+        key: 'invalid_current_password',
+      });
+    }
+
+    const hashedPassword = await hashPassword(newPassword);
+    await this.userService.updateUser(user.id, {
+      password: hashedPassword,
+    });
+
+    return {
+      message: 'Пароль успешно изменен',
+    };
+  }
 }

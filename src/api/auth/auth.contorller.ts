@@ -1,4 +1,11 @@
-import { Controller, Post, Body, Get, Request } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  Get,
+  Request,
+  UseGuards,
+} from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { ValidationPipe } from '@pipes/validation.pipe';
 import { LoginRequestDto } from './types/LoginRequest.dto';
@@ -10,6 +17,8 @@ import { TokensResponse } from './types/TokensResponse';
 import { EmailVerificationRequestDto } from './types/EmailVerificationRequest.dto';
 import { ResetPasswordRequestDto } from './types/ResetPasswordRequest.dto';
 import { ResetPasswordConfirmDto } from './types/ResetPasswordConfirm.dto';
+import { ChangePasswordDto } from './types/ChangePassword.dto';
+import { JwtAuthGuard } from './jwt-auth.guard';
 
 @Controller('auth')
 export class AuthController {
@@ -74,6 +83,23 @@ export class AuthController {
     @Body(new ValidationPipe()) body: ResetPasswordConfirmDto,
   ) {
     const result = await this.authService.confirmPasswordReset(body);
+    return {
+      result: true,
+      ...result,
+    };
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('change-password')
+  async changePassword(
+    @Request() req,
+    @Body(new ValidationPipe()) body: ChangePasswordDto,
+  ) {
+    const result = await this.authService.changePassword(
+      req.user.userId,
+      body.currentPassword,
+      body.newPassword,
+    );
     return {
       result: true,
       ...result,
