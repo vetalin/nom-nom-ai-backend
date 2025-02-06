@@ -1,11 +1,22 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as nodemailer from 'nodemailer';
+import { emailTemplate } from './email.template';
 
 export interface SendEmailOptions {
   to: string;
   subject: string;
   content: string;
+}
+
+interface EmailTemplateData {
+  title: string;
+  header: string;
+  mainText: string;
+  code?: string;
+  buttonLink?: string;
+  buttonText?: string;
+  additionalText?: string;
 }
 
 @Injectable()
@@ -38,31 +49,60 @@ export class EmailService {
     });
   }
 
+  private compileTemplate(template: string, data: EmailTemplateData): string {
+    let result = template;
+    Object.entries(data).forEach(([key, value]) => {
+      const regex = new RegExp(`{{${key}}}`, 'g');
+      result = result.replace(regex, value || '');
+    });
+
+    // Обработка условных блоков
+    ['code', 'buttonLink', 'additionalText'].forEach((key) => {
+      const regex = new RegExp(`{{#if ${key}}}([\\s\\S]*?){{/if}}`, 'g');
+      result = result.replace(regex, (match, content) => {
+        return data[key] ? content : '';
+      });
+    });
+
+    return result;
+  }
+
   async sendVerificationCode(email: string, code: string): Promise<boolean> {
-    const options: SendEmailOptions = {
-      to: email,
-      subject: 'Код подтверждения',
-      content: `Ваш код подтверждения: ${code}`,
+    const templateData: EmailTemplateData = {
+      title: 'Подтверждение email - Nom-Nom AI',
+      header: 'Подтверждение email',
+      mainText:
+        'Для подтверждения вашего email-адреса, пожалуйста, используйте следующий код:',
+      code: code,
     };
 
-    return this.sendEmail(options);
+    return this.sendEmail({
+      to: email,
+      subject: 'Подтверждение email',
+      content: this.compileTemplate(emailTemplate, templateData),
+    });
   }
 
   async sendPasswordResetEmail(email: string, token: string): Promise<boolean> {
     const resetLink = `${this.configService.get<string>(
       'FRONTEND_URL',
     )}/reset-password?token=${token}`;
-    const options: SendEmailOptions = {
-      to: email,
-      subject: 'Сброс пароля',
-      content: `
-        Для сброса пароля перейдите по ссылке: <a href="${resetLink}">сбросить пароль</a><br>
-        Ссылка действительна в течение 1 часа.<br>
-        Если вы не запрашивали сброс пароля, проигнорируйте это письмо.
-      `,
+
+    const templateData: EmailTemplateData = {
+      title: 'Сброс пароля - Nom-Nom AI',
+      header: 'Сброс пароля',
+      mainText:
+        'Вы запросили сброс пароля. Для создания нового пароля, пожалуйста, нажмите на кнопку ниже:',
+      buttonLink: resetLink,
+      buttonText: 'Сбросить пароль',
+      additionalText: 'Ссылка действительна в течение 1 часа.',
     };
 
-    return this.sendEmail(options);
+    return this.sendEmail({
+      to: email,
+      subject: 'Сброс пароля',
+      content: this.compileTemplate(emailTemplate, templateData),
+    });
   }
 
   private async sendEmail(options: SendEmailOptions): Promise<boolean> {
@@ -71,13 +111,7 @@ export class EmailService {
         from: this.configService.get<string>('SMTP_FROM_EMAIL'),
         to: options.to,
         subject: options.subject,
-        html: `
-          <div style="font-family: Arial, sans-serif; padding: 20px;">
-            <h2>Nom-Nom AI</h2>
-            <p>${options.content}</p>
-            <p>С уважением,<br>Команда Nom-Nom AI</p>
-          </div>
-        `,
+        html: options.content,
       };
 
       await this.transporter.sendMail(mailOptions);
