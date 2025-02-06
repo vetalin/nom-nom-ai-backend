@@ -49,7 +49,9 @@ export class EmailService {
   }
 
   async sendPasswordResetEmail(email: string, token: string): Promise<boolean> {
-    const resetLink = `${process.env.FRONTEND_URL}/reset-password?token=${token}`;
+    const resetLink = `${this.configService.get<string>(
+      'FRONTEND_URL',
+    )}/reset-password?token=${token}`;
     const options: SendEmailOptions = {
       to: email,
       subject: 'Сброс пароля',
