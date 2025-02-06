@@ -44,6 +44,12 @@ export class UserEntity {
   @Column({ nullable: true })
   verificationCodeExpires?: Date;
 
+  @Column({ nullable: true })
+  resetPasswordToken?: string;
+
+  @Column({ nullable: true })
+  resetPasswordExpires?: Date;
+
   @OneToMany(() => FavoritesEntity, (favorites) => favorites.user)
   favorites: FavoritesEntity[];
 

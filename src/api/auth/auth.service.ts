@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { UserService } from '../user/user.service';
-import { comparePassword } from '@utils/passwords';
+import { comparePassword, hashPassword } from '@utils/passwords';
 import { LoginRequestDto } from './types/LoginRequest.dto';
 import { TelegramAuthRequestDto } from './types/TelegramAuthRequest.dto';
 import { ConfigService } from '@nestjs/config';
@@ -13,6 +13,8 @@ import * as crypto from 'crypto';
 import { RegisterRequestDto } from '../user/types/RegisterRequest.dto';
 import { EmailService } from '../../services/email.service';
 import { EmailVerificationRequestDto } from './types/EmailVerificationRequest.dto';
+import { ResetPasswordRequestDto } from './types/ResetPasswordRequest.dto';
+import { ResetPasswordConfirmDto } from './types/ResetPasswordConfirm.dto';
 
 @Injectable()
 export class AuthService {
@@ -228,5 +230,65 @@ export class AuthService {
       .digest('hex');
 
     return calculatedHash === hash;
+  }
+
+  async requestPasswordReset(resetPasswordDto: ResetPasswordRequestDto) {
+    const user = await this.userService.findUser(resetPasswordDto.email);
+    if (!user) {
+      throw new BadRequestException({
+        message: 'Пользователь с таким email не найден',
+        key: 'user_not_found',
+      });
+    }
+
+    // Генерируем токен для сброса пароля
+    const token = crypto.randomBytes(32).toString('hex');
+    const expires = new Date();
+    expires.setHours(expires.getHours() + 1); // Токен действителен 1 час
+
+    // Сохраняем токен в базе
+    await this.userService.updateUser(user.id, {
+      resetPasswordToken: token,
+      resetPasswordExpires: expires,
+    });
+
+    // Отправляем письмо со ссылкой для сброса
+    await this.emailService.sendPasswordResetEmail(user.email, token);
+
+    return {
+      message: 'Инструкции по сбросу пароля отправлены на ваш email',
+    };
+  }
+
+  async confirmPasswordReset(resetConfirmDto: ResetPasswordConfirmDto) {
+    const user = await this.userService.findUserByResetToken(
+      resetConfirmDto.token,
+    );
+
+    if (!user || !user.resetPasswordExpires) {
+      throw new BadRequestException({
+        message: 'Неверный или устаревший токен сброса пароля',
+        key: 'invalid_reset_token',
+      });
+    }
+
+    if (new Date() > user.resetPasswordExpires) {
+      throw new BadRequestException({
+        message: 'Срок действия токена истек',
+        key: 'token_expired',
+      });
+    }
+
+    // Обновляем пароль и очищаем токен
+    const hashedPassword = await hashPassword(resetConfirmDto.newPassword);
+    await this.userService.updateUser(user.id, {
+      password: hashedPassword,
+      resetPasswordToken: null,
+      resetPasswordExpires: null,
+    });
+
+    return {
+      message: 'Пароль успешно изменен',
+    };
   }
 }

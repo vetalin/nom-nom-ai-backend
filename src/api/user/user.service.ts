@@ -79,4 +79,10 @@ export class UserService {
     Object.assign(user, updateData);
     return this.userRepository.save(user);
   }
+
+  async findUserByResetToken(token: string): Promise<UserEntity | null> {
+    return this.userRepository.findOne({
+      where: { resetPasswordToken: token },
+    });
+  }
 }

@@ -27,7 +27,8 @@
     "migration:generate": "npm run build && npm run typeorm migration:generate -- -d database/data-source.ts",
     "migration:show": "npx typeorm-ts-node-commonjs migration:show -d ./database/data-source.ts",
     "migration:run": "npm run build && npm run typeorm migration:run -- -d database/data-source.ts",
-    "migration:revert": "npm run build && npm run typeorm migration:revert -- -d database/data-source.ts"
+    "migration:revert": "npm run build && npm run typeorm migration:revert -- -d database/data-source.ts",
+    "migration:run:prod": "npm run typeorm migration:run -- -d database/data-source.ts"
   },
   "dependencies": {
     "@fast-csv/parse": "^5.0.2",

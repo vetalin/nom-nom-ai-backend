@@ -8,6 +8,8 @@ import { RegisterResponseDto } from '../user/types/RegisterResponse.dto';
 import { UserEntity } from '../user/user.entity';
 import { TokensResponse } from './types/TokensResponse';
 import { EmailVerificationRequestDto } from './types/EmailVerificationRequest.dto';
+import { ResetPasswordRequestDto } from './types/ResetPasswordRequest.dto';
+import { ResetPasswordConfirmDto } from './types/ResetPasswordConfirm.dto';
 
 @Controller('auth')
 export class AuthController {
@@ -54,6 +56,28 @@ export class AuthController {
       telegramAuthRequestDto,
     );
     return this.getRegisterResponseDto(user, tokens);
+  }
+
+  @Post('reset-password/request')
+  async requestPasswordReset(
+    @Body(new ValidationPipe()) body: ResetPasswordRequestDto,
+  ) {
+    const result = await this.authService.requestPasswordReset(body);
+    return {
+      result: true,
+      ...result,
+    };
+  }
+
+  @Post('reset-password/confirm')
+  async confirmPasswordReset(
+    @Body(new ValidationPipe()) body: ResetPasswordConfirmDto,
+  ) {
+    const result = await this.authService.confirmPasswordReset(body);
+    return {
+      result: true,
+      ...result,
+    };
   }
 
   private getRegisterResponseDto(user: UserEntity, tokens: TokensResponse) {

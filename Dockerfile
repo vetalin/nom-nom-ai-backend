@@ -28,4 +28,4 @@ COPY --from=build /app/migrations ./migrations
 COPY --from=build /app/database ./database
 
 
-CMD npm run migration:run && npm run start:prod
+CMD npm run migration:run:prod && npm run start:prod

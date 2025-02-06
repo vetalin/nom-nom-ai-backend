@@ -48,6 +48,21 @@ export class EmailService {
     return this.sendEmail(options);
   }
 
+  async sendPasswordResetEmail(email: string, token: string): Promise<boolean> {
+    const resetLink = `${process.env.FRONTEND_URL}/reset-password?token=${token}`;
+    const options: SendEmailOptions = {
+      to: email,
+      subject: 'Сброс пароля',
+      content: `
+        Для сброса пароля перейдите по ссылке: <a href="${resetLink}">сбросить пароль</a><br>
+        Ссылка действительна в течение 1 часа.<br>
+        Если вы не запрашивали сброс пароля, проигнорируйте это письмо.
+      `,
+    };
+
+    return this.sendEmail(options);
+  }
+
   private async sendEmail(options: SendEmailOptions): Promise<boolean> {
     try {
       const mailOptions = {
