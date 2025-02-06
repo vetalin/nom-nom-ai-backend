@@ -8,6 +8,9 @@ import { UserModule } from '../user/user.module';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { LocalStrategy } from './local.strategy';
 import { EmailModule } from '../../services/email.module';
+import { GoogleStrategy } from './strategies/google.strategy';
+import { VkStrategy } from './strategies/vk.strategy';
+import { YandexStrategy } from './strategies/yandex.strategy';
 
 @Module({
   controllers: [AuthController],
@@ -26,7 +29,14 @@ import { EmailModule } from '../../services/email.module';
       }),
     }),
   ],
-  providers: [AuthService, JwtStrategy, LocalStrategy],
+  providers: [
+    AuthService,
+    JwtStrategy,
+    LocalStrategy,
+    GoogleStrategy,
+    VkStrategy,
+    YandexStrategy,
+  ],
   exports: [AuthService],
 })
 export class AuthModule {}

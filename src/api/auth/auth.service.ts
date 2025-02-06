@@ -15,6 +15,7 @@ import { EmailService } from '../../services/email.service';
 import { EmailVerificationRequestDto } from './types/EmailVerificationRequest.dto';
 import { ResetPasswordRequestDto } from './types/ResetPasswordRequest.dto';
 import { ResetPasswordConfirmDto } from './types/ResetPasswordConfirm.dto';
+import { SocialAuthResponseDto } from './types/SocialAuthResponse.dto';
 
 @Injectable()
 export class AuthService {
@@ -324,6 +325,32 @@ export class AuthService {
 
     return {
       message: 'Пароль успешно изменен',
+    };
+  }
+
+  async handleSocialAuth(socialUser: SocialAuthResponseDto) {
+    // Проверяем, существует ли пользователь с таким email
+    let user = await this.userService.findUser(socialUser.email);
+
+    if (!user) {
+      // Если пользователь не существует, создаем нового
+      user = await this.userService.createUser({
+        email: socialUser.email,
+        password: crypto.randomBytes(32).toString('hex'), // Генерируем случайный пароль
+        isEmailVerified: true, // Email уже подтвержден через соц. сеть
+      });
+    }
+
+    // Генерируем JWT токены
+    const payload = { email: user.email, sub: user.id };
+    const tokens = {
+      access_token: this.jwtService.sign(payload),
+      refresh_token: this.jwtService.sign(payload, { expiresIn: '30d' }),
+    };
+
+    return {
+      user,
+      tokens,
     };
   }
 }

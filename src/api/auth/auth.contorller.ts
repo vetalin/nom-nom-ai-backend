@@ -19,6 +19,7 @@ import { ResetPasswordRequestDto } from './types/ResetPasswordRequest.dto';
 import { ResetPasswordConfirmDto } from './types/ResetPasswordConfirm.dto';
 import { ChangePasswordDto } from './types/ChangePassword.dto';
 import { JwtAuthGuard } from './jwt-auth.guard';
+import { AuthGuard } from '@nestjs/passport';
 
 @Controller('auth')
 export class AuthController {
@@ -104,6 +105,45 @@ export class AuthController {
       result: true,
       ...result,
     };
+  }
+
+  @Get('google')
+  @UseGuards(AuthGuard('google'))
+  async googleAuth() {
+    // Этот метод не будет вызван, так как Google перенаправит на callback URL
+  }
+
+  @Get('google/callback')
+  @UseGuards(AuthGuard('google'))
+  async googleAuthCallback(@Request() req) {
+    const { user, tokens } = await this.authService.handleSocialAuth(req.user);
+    return this.getRegisterResponseDto(user, tokens);
+  }
+
+  @Get('vkontakte')
+  @UseGuards(AuthGuard('vkontakte'))
+  async vkAuth() {
+    // Этот метод не будет вызван, так как VK перенаправит на callback URL
+  }
+
+  @Get('vkontakte/callback')
+  @UseGuards(AuthGuard('vkontakte'))
+  async vkAuthCallback(@Request() req) {
+    const { user, tokens } = await this.authService.handleSocialAuth(req.user);
+    return this.getRegisterResponseDto(user, tokens);
+  }
+
+  @Get('yandex')
+  @UseGuards(AuthGuard('yandex'))
+  async yandexAuth() {
+    // Этот метод не будет вызван, так как Yandex перенаправит на callback URL
+  }
+
+  @Get('yandex/callback')
+  @UseGuards(AuthGuard('yandex'))
+  async yandexAuthCallback(@Request() req) {
+    const { user, tokens } = await this.authService.handleSocialAuth(req.user);
+    return this.getRegisterResponseDto(user, tokens);
   }
 
   private getRegisterResponseDto(user: UserEntity, tokens: TokensResponse) {

@@ -1,4 +1,9 @@
-import { IsEmail, IsStrongPassword } from 'class-validator';
+import {
+  IsEmail,
+  IsStrongPassword,
+  IsOptional,
+  IsBoolean,
+} from 'class-validator';
 
 export class RegisterRequestDto {
   @IsEmail()
@@ -11,4 +16,11 @@ export class RegisterRequestDto {
     minUppercase: 0,
   })
   password: string;
+  @IsOptional()
+  username?: string;
+  @IsOptional()
+  photoUrl?: string;
+  @IsOptional()
+  @IsBoolean()
+  isEmailVerified?: boolean;
 }
