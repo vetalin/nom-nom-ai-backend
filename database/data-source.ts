@@ -11,10 +11,10 @@ export default new DataSource({
   database: process.env.DATABASE_DB,
   synchronize: process.env.NODE_ENV === 'development',
   dropSchema: false,
-  logging: false,
+  logging: true,
   logger: 'file',
   entities: ['dist/**/*.entity{.ts,.js}'],
-  migrations: ['src/migrations/**/*.ts'],
+  migrations: ['migrations/*.ts'],
   subscribers: ['src/subscriber/**/*.ts'],
   // migrationsTableName: 'migration_table',
 });
