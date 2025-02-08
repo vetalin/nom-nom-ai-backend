@@ -1,5 +1,6 @@
-import { Column, Entity } from 'typeorm';
+import { Column, Entity, OneToMany } from 'typeorm';
 import { BaseEntity } from '../../../common/base.entity';
+import { DishEntity } from '../../dish/dish.entity';
 
 export type SearchView = 'dishes';
 
@@ -19,6 +20,9 @@ export class Search extends BaseEntity {
 
   @Column({ nullable: true })
   reason?: string;
+
+  @OneToMany(() => DishEntity, (dish) => dish.search)
+  dishes: DishEntity[];
 
   constructor(
     text: string,

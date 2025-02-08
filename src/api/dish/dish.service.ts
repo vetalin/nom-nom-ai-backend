@@ -14,6 +14,7 @@ import { DishStream } from './types/dishStream.type';
 import { InjectQueue } from '@nestjs/bull';
 import { Queue } from 'bull';
 import { GenerateDishImageJob } from './dish-image.processor';
+import { Search } from '../mainSearch/entities/search.entity';
 
 @Injectable()
 export class DishService {
@@ -29,10 +30,15 @@ export class DishService {
     this.chatGptService.setSystemPrompt(dishSystemPrompt);
   }
 
-  async ensureDishTales(query: string, rewrite?: boolean, offset: number = 0) {
+  async ensureDishTales(
+    query: string,
+    rewrite?: boolean,
+    offset: number = 0,
+    search?: Search,
+  ) {
     if (rewrite) {
       this.logger.log('Rewrite flag is set, creating dish tales');
-      return this.createAndSaveDishTales(query);
+      return this.createAndSaveDishTales(query, undefined, search);
     }
     const createdDishTales = await this.dishRepository.findBy({
       query,
@@ -44,7 +50,11 @@ export class DishService {
     }
 
     const existingTitles = this.getExistingTitles(createdDishTales);
-    const dishTales = await this.createAndSaveDishTales(query, existingTitles);
+    const dishTales = await this.createAndSaveDishTales(
+      query,
+      existingTitles,
+      search,
+    );
     const allDishTales = [...createdDishTales, ...dishTales];
     return allDishTales.slice(offset, offset + 4);
   }
@@ -52,13 +62,14 @@ export class DishService {
   async streamDishTales(
     query: string,
     rewrite?: boolean,
+    search?: Search,
   ): Promise<Observable<DishStream>> {
     this.logger.log(
       `Starting streamDishTales with query: ${query}, rewrite: ${rewrite}`,
     );
 
     return new Observable<DishStream>((observer) => {
-      this.processDishTales(observer, query, rewrite);
+      this.processDishTales(observer, query, rewrite, search);
     });
   }
 
@@ -66,6 +77,7 @@ export class DishService {
     observer: Observer<DishStream>,
     query: string,
     rewrite?: boolean,
+    search?: Search,
   ) {
     const existingDishes = await this.dishRepository.findBy({ query });
     if (!rewrite) {
@@ -130,6 +142,9 @@ export class DishService {
           dishTale.cookingTimeSeconds = dishData.cookingTimeSeconds;
           dishTale.difficultyLevel = dishData.difficultyLevel;
           dishTale.query = query;
+          if (search) {
+            dishTale.search = search;
+          }
           observer.next({
             index,
             dish: dishTale,
@@ -159,6 +174,9 @@ export class DishService {
       dishTale.cookingTimeSeconds = dishData.cookingTimeSeconds;
       dishTale.difficultyLevel = dishData.difficultyLevel;
       dishTale.query = query;
+      if (search) {
+        dishTale.search = search;
+      }
       const savedDish = await this.dishRepository.save(dishTale);
 
       // Добавляем задачу в очередь для генерации изображения
@@ -176,14 +194,16 @@ export class DishService {
   async requestDishTales(
     query: string,
     existingTitles: string[] = [],
+    search: Search,
   ): Promise<DishEntity[]> {
     const CSVDishTales = await this.requestDishesFromGpt(query, existingTitles);
-    return this.convertObjectCompletionToDish(CSVDishTales.dishes);
+    return this.convertObjectCompletionToDish(CSVDishTales.dishes, search);
   }
 
   private convertObjectCompletionToDish(
     dishTales: DishCompletionResponse[],
-  ): DishEntity[] | PromiseLike<DishEntity[]> {
+    search: Search,
+  ): DishEntity[] {
     return dishTales.map(
       ({
         title,
@@ -198,6 +218,8 @@ export class DishService {
         dishTale.calories = calories;
         dishTale.cookingTimeSeconds = cookingTimeSeconds;
         dishTale.difficultyLevel = difficultyLevel;
+        dishTale.search = search;
+        dishTale.query = search.text;
         return dishTale;
       },
     );
@@ -218,14 +240,19 @@ export class DishService {
   async createAndSaveDishTales(
     query: string,
     existingTitles?: string[],
+    search?: Search,
   ): Promise<DishEntity[]> {
-    const dishTales = await this.requestDishTales(query, existingTitles);
+    const dishTales = await this.requestDishTales(
+      query,
+      existingTitles,
+      search,
+    );
     this.logger.log('Saving dish tales to the database');
-    for await (const dishTale of dishTales) {
-      dishTale.query = query;
+    const dishEntities = this.convertObjectCompletionToDish(dishTales, search);
+    for await (const dishTale of dishEntities) {
       await this.dishRepository.save(dishTale);
     }
-    return dishTales;
+    return dishEntities;
   }
 
   getPrompt(query: string, existingTitles: string[] = []): string {

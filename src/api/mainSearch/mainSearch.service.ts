@@ -34,6 +34,7 @@ export class MainSearchService {
         result: existingSearch.valid,
         reason: existingSearch.reason,
         uriText: existingSearch.uriText,
+        search: existingSearch,
       };
     }
 
@@ -46,7 +47,7 @@ export class MainSearchService {
       const uriText = encodeURIComponent(filterString(searchText));
       const search = new Search(searchText, uriText, true, 'dishes');
       await this.searchRepository.save(search);
-      return { result: true, view: 'dishes', uriText };
+      return { result: true, view: 'dishes', uriText, search };
     }
 
     const reason =
@@ -58,6 +59,7 @@ export class MainSearchService {
     return {
       result: false,
       reason,
+      search,
     };
   }
 

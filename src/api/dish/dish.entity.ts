@@ -4,9 +4,12 @@ import {
   OneToOne,
   OneToMany,
   PrimaryGeneratedColumn,
+  ManyToOne,
+  JoinColumn,
 } from 'typeorm';
 import { RecipeEntity } from '../recipe/recipe.entity';
 import { FavoritesEntity } from '../favorites/favorites.entity';
+import { Search } from '../mainSearch/entities/search.entity';
 
 @Entity('dish')
 export class DishEntity {
@@ -36,6 +39,10 @@ export class DishEntity {
 
   @Column({ default: false })
   isImageGenerated: boolean;
+
+  @ManyToOne(() => Search, (search) => search.dishes)
+  @JoinColumn()
+  search: Search;
 
   @OneToOne(() => RecipeEntity, (recipe) => recipe.id)
   recipe: RecipeEntity;
