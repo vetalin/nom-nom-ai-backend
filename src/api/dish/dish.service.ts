@@ -194,21 +194,33 @@ export class DishService {
       dishTale.calories = dishData.calories;
       dishTale.cookingTimeSeconds = dishData.cookingTimeSeconds;
       dishTale.difficultyLevel = dishData.difficultyLevel;
+      dishTale.imgUrl = await this.findDishImage(dishData.title);
       if (search) {
         dishTale.search = search;
       }
+
       const savedDish = await this.dishRepository.save(dishTale);
 
-      // Добавляем задачу в очередь для генерации изображения
-      this.imageGenerationQueue.add('generate', {
-        dishId: savedDish.id,
-        dishTitle: savedDish.title,
-      });
+      if (!dishTale.imgUrl) {
+        // Добавляем задачу в очередь для генерации изображения
+        this.imageGenerationQueue.add('generate', {
+          dishId: savedDish.id,
+          dishTitle: savedDish.title,
+        });
+      }
 
       observer.next({ index, dish: savedDish });
     }
     observer.next({ dish: null, index: -1, done: true });
     observer.complete();
+  }
+
+  async findDishImage(title: string): Promise<string | null> {
+    const existingDish = await this.dishRepository.findOneBy({ title });
+    if (existingDish?.imgUrl) {
+      return existingDish.imgUrl;
+    }
+    return null;
   }
 
   async requestDishTales(
