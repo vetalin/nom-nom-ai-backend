@@ -20,9 +20,6 @@ export class DishEntity {
   title: string;
 
   @Column()
-  query: string;
-
-  @Column()
   ingredients: string;
 
   @Column({ nullable: true })

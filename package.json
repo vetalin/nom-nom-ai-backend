@@ -24,7 +24,7 @@
     "typeorm:cache": "npx typeorm-ts-node-commonjs cache:clear",
     "schema:drop": "npx typeorm-ts-node-commonjs -d ./database/data-source.ts",
     "migration:create": "typeorm migration:create ./migrations/schema-update",
-    "migration:generate": "npm run build && npm run typeorm migration:generate -- -d database/data-source.ts",
+    "migration:generate": "npm run build && npm run typeorm migration:generate ./migrations/migration -- -d database/data-source.ts",
     "migration:show": "npx typeorm-ts-node-commonjs migration:show -d ./database/data-source.ts",
     "migration:run": "npm run build && npm run typeorm migration:run -- -d database/data-source.ts",
     "migration:revert": "npm run build && npm run typeorm migration:revert -- -d database/data-source.ts",

@@ -40,9 +40,11 @@ export class DishService {
       this.logger.log('Rewrite flag is set, creating dish tales');
       return this.createAndSaveDishTales(query, undefined, search);
     }
-    const createdDishTales = await this.dishRepository.findBy({
-      query,
-    });
+    const createdDishTales = await this.dishRepository
+      .createQueryBuilder('dish')
+      .leftJoinAndSelect('dish.search', 'search')
+      .where('search.text = :text', { text: query })
+      .getMany();
 
     if (createdDishTales.length > offset + 4) {
       this.logger.log('Found existing dish tales in the database');
@@ -79,7 +81,12 @@ export class DishService {
     rewrite?: boolean,
     search?: Search,
   ) {
-    const existingDishes = await this.dishRepository.findBy({ query });
+    const existingDishes = await this.dishRepository
+      .createQueryBuilder('dish')
+      .leftJoinAndSelect('dish.search', 'search')
+      .where('search.text = :text', { text: query })
+      .getMany();
+
     if (!rewrite) {
       this.logger.log(`Found ${existingDishes.length} existing dishes`);
 
@@ -141,7 +148,6 @@ export class DishService {
           dishTale.calories = dishData.calories;
           dishTale.cookingTimeSeconds = dishData.cookingTimeSeconds;
           dishTale.difficultyLevel = dishData.difficultyLevel;
-          dishTale.query = query;
           if (search) {
             dishTale.search = search;
           }
@@ -173,7 +179,6 @@ export class DishService {
       dishTale.calories = dishData.calories;
       dishTale.cookingTimeSeconds = dishData.cookingTimeSeconds;
       dishTale.difficultyLevel = dishData.difficultyLevel;
-      dishTale.query = query;
       if (search) {
         dishTale.search = search;
       }
@@ -219,7 +224,6 @@ export class DishService {
         dishTale.cookingTimeSeconds = cookingTimeSeconds;
         dishTale.difficultyLevel = difficultyLevel;
         dishTale.search = search;
-        dishTale.query = search.text;
         return dishTale;
       },
     );
