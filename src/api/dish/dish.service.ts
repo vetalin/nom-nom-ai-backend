@@ -62,30 +62,29 @@ export class DishService {
   }
 
   async streamDishTales(
-    query: string,
     rewrite?: boolean,
     search?: Search,
   ): Promise<Observable<DishStream>> {
     this.logger.log(
-      `Starting streamDishTales with query: ${query}, rewrite: ${rewrite}`,
+      `Starting streamDishTales with query: ${search.text}, rewrite: ${rewrite}`,
     );
 
     return new Observable<DishStream>((observer) => {
-      this.processDishTales(observer, query, rewrite, search);
+      this.processDishTales(observer, rewrite, search);
     });
   }
 
   async processDishTales(
     observer: Observer<DishStream>,
-    query: string,
     rewrite?: boolean,
     search?: Search,
   ) {
-    const existingDishes = await this.dishRepository
-      .createQueryBuilder('dish')
-      .leftJoinAndSelect('dish.search', 'search')
-      .where('search.text = :text', { text: query })
-      .getMany();
+    const existingDishes = await this.dishRepository.find({
+      relations: ['search'],
+      where: {
+        search,
+      },
+    });
 
     if (!rewrite) {
       this.logger.log(`Found ${existingDishes.length} existing dishes`);
@@ -107,7 +106,7 @@ export class DishService {
 
     this.logger.log('Requesting new dishes from AI');
     const prompt = this.getPrompt(
-      query,
+      search.text,
       this.getExistingTitles(existingDishes),
     );
     this.logger.log(`Sending prompt to AI: ${prompt}`);

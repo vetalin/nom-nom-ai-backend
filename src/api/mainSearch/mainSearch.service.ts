@@ -43,8 +43,8 @@ export class MainSearchService {
     );
     const isValid = JSON.parse(validationResult);
 
+    const uriText = encodeURIComponent(filterString(searchText));
     if (isValid) {
-      const uriText = encodeURIComponent(filterString(searchText));
       const search = new Search(searchText, uriText, true, 'dishes');
       await this.searchRepository.save(search);
       return { result: true, view: 'dishes', uriText, search };
@@ -53,7 +53,7 @@ export class MainSearchService {
     const reason =
       'Попробуйте сформулировать запрос, указав конкретные ингредиенты или тип кухни, которые вас интересуют, чтобы помочь найти подходящие блюда.';
 
-    const search = new Search(searchText, null, false, 'dishes', reason);
+    const search = new Search(searchText, uriText, false, 'dishes', reason);
     await this.searchRepository.save(search);
 
     return {

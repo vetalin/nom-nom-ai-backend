@@ -67,7 +67,6 @@ export class DishController {
     }
 
     const observableDishes = await this.dishService.streamDishTales(
-      search.text,
       requestDishTalesDto.rewriteResults,
       search,
     );
