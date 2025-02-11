@@ -17,6 +17,7 @@ export class ResponseDishTalesDto {
   cookingTimeSeconds: number;
   difficultyLevel: number;
   imageUrl: string | null;
+  nextCursor?: string | null;
 
   public constructor(
     id: string,
@@ -27,6 +28,7 @@ export class ResponseDishTalesDto {
     difficultyLevel: number,
     index?: number,
     imageUrl: string | null = null,
+    nextCursor?: string | null,
   ) {
     this.id = id;
     this.title = title;
@@ -36,5 +38,6 @@ export class ResponseDishTalesDto {
     this.difficultyLevel = difficultyLevel;
     this.index = index;
     this.imageUrl = imageUrl;
+    this.nextCursor = nextCursor;
   }
 }

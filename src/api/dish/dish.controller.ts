@@ -69,10 +69,11 @@ export class DishController {
     const observableDishes = await this.dishService.streamDishTales(
       requestDishTalesDto.rewriteResults,
       search,
+      requestDishTalesDto.cursor,
     );
 
     return observableDishes.pipe(
-      map(({ index, dish, done }) => {
+      map(({ index, dish, done, nextCursor }) => {
         if (done) {
           return {
             event: 'done',
@@ -90,6 +91,7 @@ export class DishController {
             dish.difficultyLevel,
             index,
             dish.imgUrl,
+            nextCursor,
           ),
         } as MessageEvent;
       }),

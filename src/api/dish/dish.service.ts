@@ -64,13 +64,14 @@ export class DishService {
   async streamDishTales(
     rewrite?: boolean,
     search?: Search,
+    cursor?: string,
   ): Promise<Observable<DishStream>> {
     this.logger.log(
-      `Starting streamDishTales with query: ${search.text}, rewrite: ${rewrite}`,
+      `Starting streamDishTales with query: ${search.text}, rewrite: ${rewrite}, cursor: ${cursor}`,
     );
 
     return new Observable<DishStream>((observer) => {
-      this.processDishTales(observer, rewrite, search);
+      this.processDishTales(observer, rewrite, search, cursor);
     });
   }
 
@@ -78,22 +79,36 @@ export class DishService {
     observer: Observer<DishStream>,
     rewrite?: boolean,
     search?: Search,
+    cursor?: string,
   ) {
-    const existingDishes = await this.dishRepository.find({
-      relations: ['search'],
-      where: {
-        search,
-      },
-    });
+    let dishesQueryBuilder = await this.dishRepository
+      .createQueryBuilder('dish')
+      .where('dish.search.id = :searchId', { searchId: search.id })
+      .orderBy('dish.id', 'ASC');
+
+    if (cursor) {
+      dishesQueryBuilder = dishesQueryBuilder.andWhere('dish.id > :cursor', {
+        cursor,
+      });
+    }
+
+    const existingDishes = await dishesQueryBuilder.getMany();
 
     if (!rewrite) {
-      this.logger.log(`Found ${existingDishes.length} existing dishes`);
+      this.logger.log(
+        `Found ${existingDishes.length} existing dishes after cursor`,
+      );
 
-      for (const [index, dish] of existingDishes.slice(0, 4).entries()) {
+      const dishesToReturn = existingDishes.slice(0, 4);
+      for (const [index, dish] of dishesToReturn.entries()) {
         this.logger.log(`Yielding existing dish: ${dish.title}`);
         observer.next({
           index: index,
           dish,
+          nextCursor:
+            index === 3 && existingDishes.length > 4
+              ? existingDishes[3].id
+              : null,
         });
       }
 
@@ -153,6 +168,7 @@ export class DishService {
           observer.next({
             index,
             dish: dishTale,
+            nextCursor: null,
           });
         } catch (error) {
           this.logger.error('Error processing dish data:', error);

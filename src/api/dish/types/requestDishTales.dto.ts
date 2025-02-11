@@ -1,10 +1,14 @@
-import { IsBoolean, IsNumber, IsOptional, IsString } from 'class-validator';
+import { IsBoolean, IsOptional, IsString } from 'class-validator';
 
 export class RequestDishTalesDto {
   @IsString()
   uriText: string;
 
-  @IsOptional()
   @IsBoolean()
+  @IsOptional()
   rewriteResults?: boolean;
+
+  @IsString()
+  @IsOptional()
+  cursor?: string;
 }
