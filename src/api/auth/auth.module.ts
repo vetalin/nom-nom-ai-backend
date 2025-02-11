@@ -33,9 +33,9 @@ import { YandexStrategy } from './strategies/yandex.strategy';
     AuthService,
     JwtStrategy,
     LocalStrategy,
-    GoogleStrategy,
-    VkStrategy,
-    YandexStrategy,
+    // GoogleStrategy,
+    // VkStrategy,
+    // YandexStrategy,
   ],
   exports: [AuthService],
 })
