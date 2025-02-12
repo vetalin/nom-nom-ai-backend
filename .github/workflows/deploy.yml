@@ -50,8 +50,7 @@ jobs:
             REDIS_HOST=${{secrets.REDIS_HOST}}\n
             REDIS_PORT=${{secrets.REDIS_PORT}}\n
             REDIS_PASSWORD=${{secrets.REDIS_PASSWORD}}\n
-            STABLE_DIFFUSION_API_KEY=${{secrets.STABLE_DIFFUSION_API_KEY}}\n
-            STABLE_DIFFUSION_API_URL=${{secrets.STABLE_DIFFUSION_API_URL}}\n
+            RUNWARE_API_KEY=${{secrets.RUNWARE_API_KEY}}\n
             AWS_REGION=${{secrets.AWS_REGION}}\n
             AWS_ENDPOINT=${{secrets.AWS_ENDPOINT}}\n
             AWS_ACCESS_KEY_ID=${{secrets.AWS_ACCESS_KEY_ID}}\n

@@ -1,7 +1,7 @@
 import { Process, Processor } from '@nestjs/bull';
 import { Injectable, Logger } from '@nestjs/common';
 import { Job } from 'bull';
-import { StableDiffusionService } from '@services/stable-diffusion.service';
+import { RunwareService } from '@services/runware.service';
 import { S3Service } from '@services/s3.service';
 import { Repository } from 'typeorm';
 import { DishEntity } from './dish.entity';
@@ -24,7 +24,7 @@ export class DishImageProcessor {
   private readonly logger = new Logger(DishImageProcessor.name);
 
   constructor(
-    private readonly stableDiffusionService: StableDiffusionService,
+    private readonly runwareService: RunwareService,
     private readonly s3Service: S3Service,
     @InjectRepository(DishEntity)
     private readonly dishRepository: Repository<DishEntity>,
@@ -37,16 +37,20 @@ export class DishImageProcessor {
       this.logger.log(`Starting image generation for dish: ${dishTitle}`);
 
       // Генерируем изображение
-      const imageBuffer = await this.stableDiffusionService.generateDishImage(
+      const imageBuffer = await this.runwareService.generateDishImage(
         dishTitle,
       );
 
+      this.logger.log(
+        `Received image buffer of size: ${imageBuffer.length} bytes`,
+      );
+
       // Загружаем в S3
-      const fileName = `${dishId}-${Date.now()}.jpeg`;
+      const fileName = `${dishId}-${Date.now()}.webp`;
       const imageUrl = await this.s3Service.uploadImage(
         imageBuffer,
         fileName,
-        'image/jpeg',
+        'image/webp',
       );
 
       // Обновляем запись в базе данных
