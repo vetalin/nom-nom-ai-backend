@@ -14,6 +14,7 @@ import {
   ObjectStreamPart,
   streamObject,
   DeepPartial,
+  generateText,
 } from 'ai';
 import { filter, from, map, catchError } from 'rxjs';
 import { EventEmitter } from 'events';
@@ -110,10 +111,11 @@ export class OpenAiService {
     messages?: OpenAiMessage[],
   ): Promise<string> {
     const completionConfig = this.makeCompletionConfig(prompt, messages);
-    const completion = await this.openAi.chat.completions.create(
-      completionConfig,
-    );
-    return this.extractionCompletionResponse(completion);
+    const { text } = await generateText({
+      model: this.openRouterModel,
+      messages: completionConfig.messages,
+    });
+    return text;
   }
 
   async createCompletionStructureStream<T>(
