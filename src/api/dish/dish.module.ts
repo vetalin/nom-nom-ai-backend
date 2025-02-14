@@ -3,7 +3,6 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { DishEntity } from './dish.entity';
 import { DishService } from './dish.service';
 import { DishController } from './dish.controller';
-import { ChatGptService } from '@services/chatgpt.service';
 import { BullModule } from '@nestjs/bull';
 import { createRepositoryProvider } from '../../utils/createRepositoryProvider';
 import {
@@ -15,6 +14,7 @@ import { MainSearchModule } from '../mainSearch/mainSearch.module';
 import { FavoritesService } from '../favorites/favorites.service';
 import { FavoritesEntity } from '../favorites/favorites.entity';
 import { UserEntity } from '../user/user.entity';
+import { OpenAiService } from '@services/openai.service';
 
 @Module({
   imports: [
@@ -29,8 +29,8 @@ import { UserEntity } from '../user/user.entity';
     createRepositoryProvider(FavoritesEntity, FavoritesRepositoryProvider),
     createRepositoryProvider(UserEntity, UserRepositoryProvider),
     DishService,
-    ChatGptService,
     FavoritesService,
+    OpenAiService,
   ],
   controllers: [DishController],
   exports: [DishService],

@@ -1,21 +1,56 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import OpenAI from 'openai';
 import { ChatCompletion } from 'openai/src/resources/chat/completions';
 import { OpenAiMessage } from '../common/openAi.type';
-import { zodResponseFormat } from 'openai/helpers/zod';
 import { z } from 'zod';
 import { ParsedChatCompletion } from 'openai/resources/beta/chat/completions';
-import { ChatCompletionStream } from 'openai/lib/ChatCompletionStream';
-import { EventEmitter } from 'stream';
+import { ConfigService } from '@nestjs/config';
+import {
+  createOpenRouter,
+  OpenRouterProvider,
+} from '@openrouter/ai-sdk-provider';
+import {
+  generateObject,
+  ObjectStreamPart,
+  streamObject,
+  DeepPartial,
+} from 'ai';
+import { filter, from, map, catchError } from 'rxjs';
+import { EventEmitter } from 'events';
+import { zodToJsonSchema } from 'zod-to-json-schema';
+import { dishesResponseSchema } from '@app/api/dish/types/dishCompletionResponse.type';
 
 @Injectable()
-export class ChatGptService {
+export class OpenAiService {
+  private logger = new Logger('OpenAiService');
+  private openRouter: OpenRouterProvider;
+  private openRouterModel;
   private openAi: OpenAI;
-  private model = 'gpt-4o';
+  private model = 'google/gemini-2.0-flash-001';
   private systemMessageCompletion?: OpenAiMessage;
 
-  constructor() {
-    this.openAi = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+  constructor(private configService: ConfigService) {
+    this.openRouter = createOpenRouter({
+      baseURL: 'https://openrouter.ai/api/v1',
+      apiKey: this.configService.get('OPENROUTER_API_KEY'),
+      headers: {
+        'HTTP-Referer':
+          this.configService.get('FRONTEND_URL') || 'https://nom-nom-ai.ru',
+        'X-Title': 'NomNom AI',
+      },
+    });
+
+    this.openRouterModel = this.openRouter.languageModel(this.model);
+
+    this.openAi = new OpenAI({
+      baseURL: 'https://openrouter.ai/api/v1',
+      apiKey: this.configService.get('OPENROUTER_API_KEY'),
+      defaultHeaders: {
+        'HTTP-Referer':
+          this.configService.get('FRONTEND_URL') || 'https://nom-nom-ai.ru',
+        'X-Title': 'NomNom AI',
+      },
+    });
   }
 
   setSystemPrompt(systemPrompt: string) {
@@ -55,12 +90,19 @@ export class ChatGptService {
     messages?: OpenAiMessage[],
   ): Promise<T> {
     const completionConfig = this.makeCompletionConfig(prompt, messages, {
-      response_format: zodResponseFormat(schema, name),
+      response_format: {
+        type: 'json_object',
+        schema: zodToJsonSchema(schema),
+      },
     });
-    const completion = await this.openAi.beta.chat.completions.parse(
-      completionConfig,
-    );
-    return this.extractionStructuredCompletionResponse<T>(completion);
+    const { object } = await generateObject({
+      model: this.openRouterModel,
+      schema: schema,
+      schemaName: name,
+      messages: completionConfig.messages,
+      mode: 'json',
+    });
+    return object;
   }
 
   async createCompletion(
@@ -74,29 +116,56 @@ export class ChatGptService {
     return this.extractionCompletionResponse(completion);
   }
 
-  createCompletionStructureStream<T>(
+  async createCompletionStructureStream<T>(
     prompt: string,
     schema: z.ZodType<T>,
-    name: string,
+    schemaName: string,
     messages?: OpenAiMessage[],
-  ): {
-    stream: ChatCompletionStream<T>;
+  ): Promise<{
+    stream: EventEmitter;
     finalCompletion: () => Promise<T>;
-  } {
-    const completionConfig = this.makeCompletionConfig(prompt, messages, {
-      response_format: zodResponseFormat(schema, name),
-      stream: true,
-    });
+  }> {
+    try {
+      const completionConfig = this.makeCompletionConfig(prompt, messages);
 
-    const stream = this.openAi.beta.chat.completions.stream(completionConfig);
+      const { object, fullStream } = streamObject<T>({
+        model: this.openRouterModel,
+        schema,
+        schemaName,
+        messages: completionConfig.messages,
+        mode: 'json',
+      });
 
-    return {
-      stream,
-      finalCompletion: () =>
-        stream
-          .finalChatCompletion()
-          .then(this.extractionStructuredCompletionResponse<T>),
-    };
+      const stream = new EventEmitter();
+
+      from(fullStream)
+        .pipe(
+          filter(
+            (
+              chunk,
+            ): chunk is ObjectStreamPart<DeepPartial<T>> & {
+              object: DeepPartial<T>;
+            } =>
+              'type' in chunk && chunk.type === 'object' && 'object' in chunk,
+          ),
+          map((chunk) => chunk.object),
+          catchError((error) => {
+            this.logger.error('Error while streaming: ', error);
+            stream.emit('refusal.done', error);
+            throw error;
+          }),
+        )
+        .subscribe((chunkObject) => {
+          stream.emit('content.delta', { parsed: chunkObject });
+        });
+      return {
+        stream,
+        finalCompletion: () => object,
+      };
+    } catch (error) {
+      console.error(error);
+      throw error;
+    }
   }
 
   async createCompletionStream(
@@ -145,14 +214,5 @@ export class ChatGptService {
 
   private extractionCompletionResponse(completion: ChatCompletion): string {
     return completion.choices[0].message.content;
-  }
-
-  private extractionStructuredCompletionResponse<T>(
-    completion: ParsedChatCompletion<T>,
-  ): T {
-    const message = completion.choices[0].message;
-    if (message.parsed) {
-      return message.parsed;
-    }
   }
 }

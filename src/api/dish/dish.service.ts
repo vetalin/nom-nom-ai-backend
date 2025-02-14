@@ -1,11 +1,11 @@
 import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { ChatGptService } from '@services/chatgpt.service';
 import { Repository } from 'typeorm';
 import { DishEntity } from './dish.entity';
 import { DishRepositoryProvider } from '@constants/repositoriesProviders';
 import { dishSystemPrompt } from './contants/dishSystemPrompt';
 import {
   DishCompletionResponse,
+  dishCompletionResponseSchema,
   DishesResponse,
   dishesResponseSchema,
 } from './types/dishCompletionResponse.type';
@@ -15,6 +15,7 @@ import { InjectQueue } from '@nestjs/bull';
 import { Queue } from 'bull';
 import { GenerateDishImageJob } from './dish-image.processor';
 import { Search } from '../mainSearch/entities/search.entity';
+import { OpenAiService } from '@services/openai.service';
 
 @Injectable()
 export class DishService {
@@ -23,11 +24,11 @@ export class DishService {
   constructor(
     @Inject(DishRepositoryProvider)
     private dishRepository: Repository<DishEntity>,
-    private chatGptService: ChatGptService,
     @InjectQueue('dish-image-generation')
     private readonly imageGenerationQueue: Queue<GenerateDishImageJob>,
+    private openAiService: OpenAiService,
   ) {
-    this.chatGptService.setSystemPrompt(dishSystemPrompt);
+    this.openAiService.setSystemPrompt(dishSystemPrompt);
   }
 
   async ensureDishTales(
@@ -127,7 +128,7 @@ export class DishService {
     this.logger.log(`Sending prompt to AI: ${prompt}`);
 
     const { stream, finalCompletion } =
-      this.chatGptService.createCompletionStructureStream<DishesResponse>(
+      await this.openAiService.createCompletionStructureStream<DishesResponse>(
         prompt,
         dishesResponseSchema,
         'dishes',
@@ -138,8 +139,12 @@ export class DishService {
 
     this.logger.log(`Need ${neededCount} new dishes from AI`);
 
-    stream.on('content.delta', async ({ snapshot, parsed }) => {
+    stream.on('content.delta', async ({ parsed }) => {
       const dishesResponse = parsed as DishesResponse;
+      if (!dishesResponse) {
+        this.logger.warn('Received empty dishes array from AI');
+        return;
+      }
       const dishes = dishesResponse.dishes;
       if (count >= neededCount) {
         this.logger.log('Reached needed count of dishes');
@@ -257,7 +262,7 @@ export class DishService {
   }
 
   requestDishesFromGpt(query: string, existingTitles: string[] = []) {
-    return this.chatGptService.createCompletionStructure<DishesResponse>(
+    return this.openAiService.createCompletionStructure<DishesResponse>(
       this.getPrompt(query, existingTitles),
       dishesResponseSchema,
       'dishes',
@@ -296,8 +301,8 @@ export class DishService {
 
     return `
     Я хочу приготовить еду, но не могу определиться с выбором.
-    ${this.chatGptService.promptMaxCount(4)}
-    ${this.chatGptService.promptLanguage('русский')}
+    ${this.openAiService.promptMaxCount(4)}
+    ${this.openAiService.promptLanguage('русский')}
     Напиши мне варианты блюд, которые я могу приготовить, основываясь на следующих требованиях:
     ${query}${excludePrompt}
     `;

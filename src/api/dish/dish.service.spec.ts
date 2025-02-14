@@ -1,6 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { DishService } from './dish.service';
-import { ChatGptService } from '@services/chatgpt.service';
 import { Repository } from 'typeorm';
 import { DishEntity } from './dish.entity';
 import { DishRepositoryProvider } from '@constants/repositoriesProviders';
@@ -9,13 +8,14 @@ import { EventEmitter } from 'events';
 import { tap } from 'rxjs/operators';
 import { ChatCompletionStream } from 'openai/lib/ChatCompletionStream';
 import { getQueueToken } from '@nestjs/bull';
+import { OpenAiService } from '@services/openai.service';
 
 jest.setTimeout(10000); // Увеличиваем таймаут для всех тестов
 
 describe('DishService', () => {
   let service: DishService;
   let dishRepository: Repository<DishEntity>;
-  let chatGptService: ChatGptService;
+  let openAiService: OpenAiService;
 
   // Создаем класс-мок для ChatCompletionStream
   class MockChatCompletionStream extends EventEmitter {
@@ -92,7 +92,11 @@ describe('DishService', () => {
           },
         },
         {
-          provide: ChatGptService,
+          provide: getQueueToken('dish-image-generation'),
+          useValue: { add: jest.fn() },
+        },
+        {
+          provide: OpenAiService,
           useValue: {
             setSystemPrompt: jest.fn(),
             createCompletionStructureStream: jest.fn().mockReturnValue({
@@ -107,16 +111,12 @@ describe('DishService', () => {
               .mockReturnValue('Используй русский язык.'),
           },
         },
-        {
-          provide: getQueueToken('dish-image-generation'),
-          useValue: { add: jest.fn() },
-        },
       ],
     }).compile();
 
     service = module.get<DishService>(DishService);
     dishRepository = module.get<Repository<DishEntity>>(DishRepositoryProvider);
-    chatGptService = module.get<ChatGptService>(ChatGptService);
+    openAiService = module.get<OpenAiService>(OpenAiService);
   });
 
   describe('streamDishTales', () => {
@@ -124,7 +124,7 @@ describe('DishService', () => {
       const mockStream = new MockChatCompletionStream();
       jest.spyOn(dishRepository, 'findBy').mockResolvedValue(mockDishes);
       jest
-        .spyOn(chatGptService, 'createCompletionStructureStream')
+        .spyOn(openAiService, 'createCompletionStructureStream')
         .mockReturnValueOnce({
           stream: mockStream as unknown as ChatCompletionStream<unknown>,
           finalCompletion: async () => ({ dishes: [] }),
@@ -159,7 +159,7 @@ describe('DishService', () => {
       const mockStream = new MockChatCompletionStream();
       jest.spyOn(dishRepository, 'findBy').mockResolvedValue([]);
       jest
-        .spyOn(chatGptService, 'createCompletionStructureStream')
+        .spyOn(openAiService, 'createCompletionStructureStream')
         .mockReturnValueOnce({
           stream: mockStream as unknown as ChatCompletionStream<unknown>,
           finalCompletion: async () => mockStreamResponse,
@@ -201,7 +201,7 @@ describe('DishService', () => {
 
       expect(results.length).toBeGreaterThan(0);
       expect(results[0].dish.title).toBe('Том Ям');
-      expect(chatGptService.createCompletionStructureStream).toHaveBeenCalled();
+      expect(openAiService.createCompletionStructureStream).toHaveBeenCalled();
       expect(dishRepository.save).toHaveBeenCalled();
     }, 15000);
   });

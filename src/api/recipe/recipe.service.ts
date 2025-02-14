@@ -4,7 +4,6 @@ import {
   Injectable,
   Logger,
 } from '@nestjs/common';
-import { ChatGptService } from '../../services/chatgpt.service';
 import { Repository } from 'typeorm';
 import {
   DishRepositoryProvider,
@@ -18,6 +17,7 @@ import { Observable } from 'rxjs';
 import { MessageEvent } from '@nestjs/common';
 import { z } from 'zod';
 import { RecipeChatService } from './recipe-chat.service';
+import { OpenAiService } from '../../services/openai.service';
 
 const RecipeSchema = z.object({
   content: z.string(),
@@ -32,8 +32,8 @@ export class RecipeService {
     private recipeRepository: Repository<RecipeEntity>,
     @Inject(DishRepositoryProvider)
     private dishRepository: Repository<DishEntity>,
-    private chatGptService: ChatGptService,
     private recipeChatService: RecipeChatService,
+    private openAiService: OpenAiService,
   ) {}
 
   async ensureRecipeForDish(dishId: string): Promise<RecipeEntity> {
@@ -71,18 +71,18 @@ export class RecipeService {
       throw new BadRequestException('Recipe not found');
     }
 
-    this.chatGptService.setSystemPrompt(
+    this.openAiService.setSystemPrompt(
       this.getSystemPromptForChatting(recipe.recipe),
     );
 
-    return this.chatGptService.createCompletion(message, messages);
+    return this.openAiService.createCompletion(message, messages);
   }
 
   private async createRecipeForDish(dish: DishEntity): Promise<RecipeEntity> {
-    this.chatGptService.setSystemPrompt(recipeSystemPrompt);
+    this.openAiService.setSystemPrompt(recipeSystemPrompt);
     this.logger.log(`Creating recipe for dish ${dish.title}`);
     const prompt = this.getPrompt(dish.title, dish.ingredients);
-    const recipe = await this.chatGptService.createCompletion(prompt);
+    const recipe = await this.openAiService.createCompletion(prompt);
     this.logger.log(`Recipe for dish ${dish.title} created`);
     this.logger.debug(recipe);
     return this.recipeRepository.save({
@@ -101,7 +101,7 @@ export class RecipeService {
   }
 
   private getPrompt(dishName: string, dishIngredients: string): string {
-    const format = this.chatGptService.promptMarkdown();
+    const format = this.openAiService.promptMarkdown();
     return `
     Я хочу приготовить блюдо под названием "${dishName}", оно состоит из ${dishIngredients}. Напиши мне рецепт.
     ${format}
@@ -131,10 +131,10 @@ export class RecipeService {
       });
     }
 
-    this.chatGptService.setSystemPrompt(recipeSystemPrompt);
+    this.openAiService.setSystemPrompt(recipeSystemPrompt);
     const prompt = this.getPrompt(dish.title, dish.ingredients);
     const abortController = new AbortController();
-    const stream = await this.chatGptService.createCompletionStream(
+    const stream = await this.openAiService.createCompletionStream(
       prompt,
       [],
       abortController.signal,
@@ -199,12 +199,12 @@ export class RecipeService {
       throw new BadRequestException('Recipe not found');
     }
 
-    this.chatGptService.setSystemPrompt(
+    this.openAiService.setSystemPrompt(
       this.getSystemPromptForChatting(recipe.recipe),
     );
 
     const abortController = new AbortController();
-    const stream = await this.chatGptService.createCompletionStream(
+    const stream = await this.openAiService.createCompletionStream(
       message,
       messages,
       abortController.signal,

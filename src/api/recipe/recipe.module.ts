@@ -1,7 +1,6 @@
 import { Module } from '@nestjs/common';
 import { RecipeController } from './recipe.controller';
 import { RecipeService } from './recipe.service';
-import { ChatGptService } from '../../services/chatgpt.service';
 import { RecipeChatController } from './recipe-chat.controller';
 import { RecipeChatService } from './recipe-chat.service';
 import { createRepositoryProvider } from '../../utils/createRepositoryProvider';
@@ -17,6 +16,7 @@ import { AuthModule } from '../auth/auth.module';
 import { RecipeChatEntity } from './recipe-chat.entity';
 import { UserEntity } from '../user/user.entity';
 import { UserRepositoryProvider } from '../../constants/repositoriesProviders';
+import { OpenAiService } from '../../services/openai.service';
 
 @Module({
   imports: [FavoritesModule, AuthModule],
@@ -27,8 +27,8 @@ import { UserRepositoryProvider } from '../../constants/repositoriesProviders';
     createRepositoryProvider(RecipeChatEntity, RecipeChatRepositoryProvider),
     createRepositoryProvider(UserEntity, UserRepositoryProvider),
     RecipeService,
-    ChatGptService,
     RecipeChatService,
+    OpenAiService,
   ],
   exports: [RecipeService],
 })

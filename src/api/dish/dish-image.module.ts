@@ -6,7 +6,7 @@ import { DishImageProcessor } from './dish-image.processor';
 import { RunwareService } from '@services/runware.service';
 import { S3Service } from '@services/s3.service';
 import { TranslateService } from '@app/services/translate.service';
-import { ChatGptService } from '@app/services/chatgpt.service';
+import { OpenAiService } from '@app/services/openai.service';
 
 @Module({
   imports: [
@@ -20,7 +20,7 @@ import { ChatGptService } from '@app/services/chatgpt.service';
     RunwareService,
     S3Service,
     TranslateService,
-    ChatGptService,
+    OpenAiService,
   ],
   exports: [BullModule],
 })

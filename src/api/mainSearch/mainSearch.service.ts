@@ -1,17 +1,17 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
-import { ChatGptService } from '@services/chatgpt.service';
 import { Repository } from 'typeorm';
 import { Search } from './entities/search.entity';
 import { SearchRepositoryProvider } from '@constants/repositoriesProviders';
 import { MainSearchResult } from './types/mainSearch.type';
 import { filterString } from '@app/utils/stringFilter';
+import { OpenAiService } from '@services/openai.service';
 
 @Injectable()
 export class MainSearchService {
   constructor(
-    private chatGptService: ChatGptService,
     @Inject(SearchRepositoryProvider)
     private searchRepository: Repository<Search>,
+    private openAiService: OpenAiService,
   ) {}
 
   async getSearchByUriText(uriText: string): Promise<Search> {
@@ -38,7 +38,7 @@ export class MainSearchService {
       };
     }
 
-    const validationResult = await this.chatGptService.createCompletion(
+    const validationResult = await this.openAiService.createCompletion(
       this.getPrompt(searchText),
     );
     const isValid = JSON.parse(validationResult);
@@ -64,7 +64,7 @@ export class MainSearchService {
   }
 
   private getPrompt(searchText: string): string {
-    const booleanPrompt = this.chatGptService.promptBoolean();
+    const booleanPrompt = this.openAiService.promptBoolean();
     return `
     ${booleanPrompt}
     Проверь, является ли следующий текст валидным запросом для поиска блюда.

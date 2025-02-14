@@ -1,6 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { MainSearchService } from './mainSearch.service';
-import { ChatGptService } from '@services/chatgpt.service';
 import { Repository } from 'typeorm';
 import { Search } from './entities/search.entity';
 import { SearchRepositoryProvider } from '@constants/repositoriesProviders';
@@ -8,20 +7,21 @@ import { BadRequestException } from '@nestjs/common';
 import { mockSearchText } from './constants/search.mock';
 import { transliterateText } from '@app/utils/transliterate';
 import { filterString } from '@app/utils/stringFilter';
+import { OpenAiService } from '@services/openai.service';
 
 describe('MainSearchService', () => {
   let service: MainSearchService;
-  let chatGptService: ChatGptService;
   let searchRepository: Repository<Search>;
-
-  const mockChatGptService = {
-    createCompletion: jest.fn(),
-    promptBoolean: jest.fn(),
-  };
+  let openAiService: OpenAiService;
 
   const mockSearchRepository = {
     findOneBy: jest.fn(),
     save: jest.fn(),
+  };
+
+  const mockOpenAiService = {
+    createCompletion: jest.fn(),
+    promptBoolean: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -29,19 +29,19 @@ describe('MainSearchService', () => {
       providers: [
         MainSearchService,
         {
-          provide: ChatGptService,
-          useValue: mockChatGptService,
-        },
-        {
           provide: SearchRepositoryProvider,
           useValue: mockSearchRepository,
+        },
+        {
+          provide: OpenAiService,
+          useValue: mockOpenAiService,
         },
       ],
     }).compile();
 
     service = module.get<MainSearchService>(MainSearchService);
-    chatGptService = module.get<ChatGptService>(ChatGptService);
     searchRepository = module.get<Repository<Search>>(SearchRepositoryProvider);
+    openAiService = module.get<OpenAiService>(OpenAiService);
   });
 
   afterEach(() => {
@@ -75,7 +75,7 @@ describe('MainSearchService', () => {
 
     it('correctly transliterates text', async () => {
       mockSearchRepository.findOneBy.mockResolvedValue(null);
-      mockChatGptService.createCompletion.mockResolvedValue('true');
+      mockOpenAiService.createCompletion.mockResolvedValue('true');
 
       const { uriText } = await service.mainSearch(mockSearchText);
       expect(uriText).toEqual(encodeURIComponent(filterString(mockSearchText)));
@@ -96,12 +96,12 @@ describe('MainSearchService', () => {
       expect(mockSearchRepository.findOneBy).toHaveBeenCalledWith({
         text: 'test',
       });
-      expect(chatGptService.createCompletion).not.toHaveBeenCalled();
+      expect(openAiService.createCompletion).not.toHaveBeenCalled();
     });
 
     it('should create new valid search if not found', async () => {
       mockSearchRepository.findOneBy.mockResolvedValue(null);
-      mockChatGptService.createCompletion.mockResolvedValue('true');
+      mockOpenAiService.createCompletion.mockResolvedValue('true');
 
       const result = await service.mainSearch('test');
 
@@ -115,7 +115,7 @@ describe('MainSearchService', () => {
 
     it('should create new invalid search if validation fails', async () => {
       mockSearchRepository.findOneBy.mockResolvedValue(null);
-      mockChatGptService.createCompletion.mockResolvedValue('false');
+      mockOpenAiService.createCompletion.mockResolvedValue('false');
 
       const result = await service.mainSearch('invalid query');
 

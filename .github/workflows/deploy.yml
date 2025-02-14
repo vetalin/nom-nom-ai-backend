@@ -63,6 +63,7 @@ jobs:
             SMTP_PASSWORD=${{secrets.SMTP_PASSWORD}}\n
             SMTP_FROM_EMAIL=${{secrets.SMTP_FROM_EMAIL}}\n
             FRONTEND_URL=${{secrets.FRONTEND_URL}}\n
+            OPENROUTER_API_KEY=${{secrets.OPENROUTER_API_KEY}}\n
             " > .env
       - uses: appleboy/ssh-action@v1.1.0
         with:

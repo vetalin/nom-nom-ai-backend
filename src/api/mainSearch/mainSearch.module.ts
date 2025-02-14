@@ -4,14 +4,14 @@ import { MainSearchService } from './mainSearch.service';
 import { Search } from './entities/search.entity';
 import { createRepositoryProvider } from '@utils/createRepositoryProvider';
 import { SearchRepositoryProvider } from '@constants/repositoriesProviders';
-import { ChatGptService } from '@services/chatgpt.service';
+import { OpenAiService } from '@services/openai.service';
 
 @Module({
   imports: [],
   providers: [
     createRepositoryProvider(Search, SearchRepositoryProvider),
     MainSearchService,
-    ChatGptService,
+    OpenAiService,
   ],
   exports: [MainSearchService],
   controllers: [MainSearchController],
