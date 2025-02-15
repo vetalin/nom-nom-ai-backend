@@ -54,9 +54,6 @@ export class UserEntity {
   subscriptionExpiresAt?: Date;
 
   @Column({ nullable: true })
-  fingerprint?: string;
-
-  @Column({ nullable: true })
   verificationCode?: string;
 
   @Column({ nullable: true })
