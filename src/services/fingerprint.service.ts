@@ -13,18 +13,41 @@ interface LimitConfig {
   resetTime: number; // в секундах
 }
 
-const LIMITS_CONFIG: Record<LimitType, LimitConfig> = {
+interface UserLimits {
+  authenticated: LimitConfig;
+  anonymous: LimitConfig;
+}
+
+const LIMITS_CONFIG: Record<LimitType, UserLimits> = {
   [LimitType.RECIPE_GENERATION]: {
-    limit: 5,
-    resetTime: 24 * 60 * 60, // 24 часа
+    authenticated: {
+      limit: 10,
+      resetTime: 12 * 60 * 60, // 12 часов
+    },
+    anonymous: {
+      limit: 5,
+      resetTime: 12 * 60 * 60,
+    },
   },
   [LimitType.DISH_SEARCH]: {
-    limit: 10,
-    resetTime: 24 * 60 * 60, // 24 часа
+    authenticated: {
+      limit: 20,
+      resetTime: 12 * 60 * 60,
+    },
+    anonymous: {
+      limit: 10,
+      resetTime: 12 * 60 * 60,
+    },
   },
   [LimitType.RECIPE_CHAT]: {
-    limit: 15,
-    resetTime: 24 * 60 * 60, // 24 часа
+    authenticated: {
+      limit: 30,
+      resetTime: 12 * 60 * 60,
+    },
+    anonymous: {
+      limit: 15,
+      resetTime: 12 * 60 * 60,
+    },
   },
 };
 
@@ -32,20 +55,33 @@ const LIMITS_CONFIG: Record<LimitType, LimitConfig> = {
 export class FingerprintService {
   constructor(private readonly redis: Redis) {}
 
-  private getLimitKey(fingerprint: string, limitType: LimitType): string {
-    return `fingerprint:limit:${limitType}:${fingerprint}`;
+  private getLimitKey(
+    identifier: string,
+    limitType: LimitType,
+    isAuthenticated: boolean,
+  ): string {
+    const prefix = isAuthenticated ? 'user' : 'fingerprint';
+    return `${prefix}:limit:${limitType}:${identifier}`;
   }
 
-  async trackUsage(
-    fingerprint: string,
+  private getLimitConfig(
     limitType: LimitType,
-  ): Promise<boolean> {
-    const limitKey = this.getLimitKey(fingerprint, limitType);
+    isAuthenticated: boolean,
+  ): LimitConfig {
     const config = LIMITS_CONFIG[limitType];
-
     if (!config) {
       throw new Error(`Неизвестный тип лимита: ${limitType}`);
     }
+    return isAuthenticated ? config.authenticated : config.anonymous;
+  }
+
+  async trackUsage(
+    identifier: string, // fingerprint или userId
+    limitType: LimitType,
+    isAuthenticated: boolean = false,
+  ): Promise<boolean> {
+    const limitKey = this.getLimitKey(identifier, limitType, isAuthenticated);
+    const config = this.getLimitConfig(limitType, isAuthenticated);
 
     // Получаем текущее количество использований
     const currentUsage = await this.redis.get(limitKey);
@@ -73,15 +109,12 @@ export class FingerprintService {
   }
 
   async getRemainingUsage(
-    fingerprint: string,
+    identifier: string,
     limitType: LimitType,
+    isAuthenticated: boolean = false,
   ): Promise<number> {
-    const limitKey = this.getLimitKey(fingerprint, limitType);
-    const config = LIMITS_CONFIG[limitType];
-
-    if (!config) {
-      throw new Error(`Неизвестный тип лимита: ${limitType}`);
-    }
+    const limitKey = this.getLimitKey(identifier, limitType, isAuthenticated);
+    const config = this.getLimitConfig(limitType, isAuthenticated);
 
     const currentUsage = await this.redis.get(limitKey);
 
@@ -94,40 +127,39 @@ export class FingerprintService {
   }
 
   async getLimitResetTime(
-    fingerprint: string,
+    identifier: string,
     limitType: LimitType,
+    isAuthenticated: boolean = false,
   ): Promise<number> {
-    const limitKey = this.getLimitKey(fingerprint, limitType);
+    const limitKey = this.getLimitKey(identifier, limitType, isAuthenticated);
     return await this.redis.ttl(limitKey);
   }
 
   async getAllLimits(
-    fingerprint: string,
-  ): Promise<Record<LimitType, { remaining: number; resetTime: number }>> {
-    const result: Record<LimitType, { remaining: number; resetTime: number }> =
-      {} as any;
+    identifier: string,
+    isAuthenticated: boolean = false,
+  ): Promise<
+    Record<LimitType, { remaining: number; resetTime: number; limit: number }>
+  > {
+    const result: Record<
+      LimitType,
+      { remaining: number; resetTime: number; limit: number }
+    > = {} as any;
 
     for (const limitType of Object.values(LimitType)) {
+      const config = this.getLimitConfig(limitType, isAuthenticated);
       const [remaining, resetTime] = await Promise.all([
-        this.getRemainingUsage(fingerprint, limitType),
-        this.getLimitResetTime(fingerprint, limitType),
+        this.getRemainingUsage(identifier, limitType, isAuthenticated),
+        this.getLimitResetTime(identifier, limitType, isAuthenticated),
       ]);
 
       result[limitType] = {
         remaining,
         resetTime,
+        limit: config.limit,
       };
     }
 
     return result;
-  }
-
-  async saveFingerprint(userId: string, fingerprint: string): Promise<void> {
-    // Сохраняем fingerprint с TTL 24 часа
-    await this.redis.set(`fingerprint:${userId}`, fingerprint, 'EX', 86400);
-  }
-
-  async getFingerprint(userId: string): Promise<string | null> {
-    return await this.redis.get(`fingerprint:${userId}`);
   }
 }

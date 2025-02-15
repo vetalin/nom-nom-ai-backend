@@ -8,6 +8,7 @@ import {
 import { Reflector } from '@nestjs/core';
 import { FingerprintService, LimitType } from '../services/fingerprint.service';
 import { FINGERPRINT_LIMIT_KEY } from '../decorators/check-fingerprint-limit.decorator';
+import { UserRole } from '../api/user/user.entity';
 
 @Injectable()
 export class FingerprintLimitGuard implements CanActivate {
@@ -27,33 +28,53 @@ export class FingerprintLimitGuard implements CanActivate {
     }
 
     const request = context.switchToHttp().getRequest();
-    const fingerprint = request.headers['fingerprint'];
+    const user = request.user;
 
-    if (!fingerprint) {
-      throw new HttpException(
-        {
-          message: 'Fingerprint не предоставлен',
-          error: 'FINGERPRINT_REQUIRED',
-        },
-        HttpStatus.BAD_REQUEST,
-      );
+    // Если пользователь с премиум-подпиской, пропускаем без проверок
+    if (user?.role === UserRole.PREMIUM) {
+      return true;
+    }
+
+    // Определяем идентификатор для проверки лимитов
+    let identifier: string;
+    const isAuthenticated = !!user;
+
+    if (isAuthenticated) {
+      identifier = user.id;
+    } else {
+      const fingerprint = request.headers['fingerprint'];
+      if (!fingerprint) {
+        throw new HttpException(
+          {
+            message: 'Fingerprint не предоставлен',
+            error: 'FINGERPRINT_REQUIRED',
+          },
+          HttpStatus.BAD_REQUEST,
+        );
+      }
+      identifier = fingerprint;
     }
 
     // Проверяем лимиты
     const canProceed = await this.fingerprintService.trackUsage(
-      fingerprint,
+      identifier,
       limitType,
+      isAuthenticated,
     );
 
     if (!canProceed) {
-      const resetTime = await this.fingerprintService.getLimitResetTime(
-        fingerprint,
-        limitType,
-      );
-      const remaining = await this.fingerprintService.getRemainingUsage(
-        fingerprint,
-        limitType,
-      );
+      const [resetTime, remaining] = await Promise.all([
+        this.fingerprintService.getLimitResetTime(
+          identifier,
+          limitType,
+          isAuthenticated,
+        ),
+        this.fingerprintService.getRemainingUsage(
+          identifier,
+          limitType,
+          isAuthenticated,
+        ),
+      ]);
 
       throw new HttpException(
         {
