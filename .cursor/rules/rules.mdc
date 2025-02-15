@@ -123,6 +123,10 @@ Generate code, corrections, and refactorings that comply with the basic principl
 - Add a admin/test method to each controller as a smoke test.
 - Write consolelogs for each test.
 
+### Migrations
+- Для генерации миграции используй npm run migraion:generate
+- Для запуска миграции используй npm run migrtaion:run
+
 
 Общие данные о продукте в целом:
 - Frontend [frontend_documentation.mdc](mdc:.cursor/rules/frontend_documentation.mdc)

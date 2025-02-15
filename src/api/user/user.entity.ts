@@ -8,6 +8,11 @@ import {
 import { FavoritesEntity } from '../favorites/favorites.entity';
 import { RecipeChatEntity } from '../recipe/recipe-chat.entity';
 
+export enum UserRole {
+  FREE = 'FREE',
+  PREMIUM = 'PREMIUM',
+}
+
 @Entity('user')
 export class UserEntity {
   @PrimaryGeneratedColumn('uuid')
@@ -37,6 +42,19 @@ export class UserEntity {
 
   @Column({ default: false })
   isEmailVerified: boolean;
+
+  @Column({
+    type: 'enum',
+    enum: UserRole,
+    default: UserRole.FREE,
+  })
+  role: UserRole;
+
+  @Column({ nullable: true })
+  subscriptionExpiresAt?: Date;
+
+  @Column({ nullable: true })
+  fingerprint?: string;
 
   @Column({ nullable: true })
   verificationCode?: string;
