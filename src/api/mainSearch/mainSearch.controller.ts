@@ -1,4 +1,4 @@
-import { Body, Controller, Post } from '@nestjs/common';
+import { Body, Controller, Post, UseGuards } from '@nestjs/common';
 import { MainSearchService } from './mainSearch.service';
 import { ValidationPipe } from '../../pipes/validation.pipe';
 import { CreateMainSearchDto } from './types/createMainSearch.dto';

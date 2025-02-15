@@ -24,6 +24,9 @@ import { AuthService } from '../auth/auth.service';
 import { returnResult } from '../../utils/returnResult';
 import { Observable } from 'rxjs';
 import { MessageEvent } from '@nestjs/common';
+import { LimitType } from '@app/services/fingerprint.service';
+import { FingerprintLimitGuard } from '@app/guards/fingerprint-limit.guard';
+import { CheckFingerprintLimit } from '@app/decorators/check-fingerprint-limit.decorator';
 
 @Controller('recipe')
 export class RecipeController {
@@ -61,6 +64,8 @@ export class RecipeController {
     return recipeResponse;
   }
 
+  @UseGuards(FingerprintLimitGuard)
+  @CheckFingerprintLimit(LimitType.RECIPE_CHAT)
   @Post('send-chat-message')
   async sendChatMessage(
     @Body(new ValidationPipe()) requestChatResponseDto: RequestChatResponseDto,
@@ -72,6 +77,8 @@ export class RecipeController {
     return responseChatMessageDto;
   }
 
+  @UseGuards(FingerprintLimitGuard)
+  @CheckFingerprintLimit(LimitType.RECIPE_CHAT)
   @Sse('stream-chat-message')
   async streamChatMessage(
     @Request() request,
@@ -103,6 +110,8 @@ export class RecipeController {
     return returnResult();
   }
 
+  @UseGuards(FingerprintLimitGuard)
+  @CheckFingerprintLimit(LimitType.RECIPE_GENERATION)
   @Sse('stream-recipe/:dishId')
   async streamRecipeForDish(
     @Param('dishId') dishId: string,

@@ -25,6 +25,9 @@ import { map } from 'rxjs/operators';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { FavoritesService } from '../favorites/favorites.service';
 import { log } from 'console';
+import { LimitType } from '@app/services/fingerprint.service';
+import { CheckFingerprintLimit } from '@app/decorators/check-fingerprint-limit.decorator';
+import { FingerprintLimitGuard } from '@app/guards/fingerprint-limit.guard';
 
 @Controller('dish')
 export class DishController {
@@ -54,6 +57,8 @@ export class DishController {
     return { message: 'Блюдо успешно удалено из избранного' };
   }
 
+  @UseGuards(FingerprintLimitGuard)
+  @CheckFingerprintLimit(LimitType.DISH_SEARCH)
   @Sse('stream-dish-tales')
   async streamDishTales(
     @Query() requestDishTalesDto: RequestDishTalesDto,

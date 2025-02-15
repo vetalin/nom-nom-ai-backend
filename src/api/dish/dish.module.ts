@@ -15,6 +15,8 @@ import { FavoritesService } from '../favorites/favorites.service';
 import { FavoritesEntity } from '../favorites/favorites.entity';
 import { UserEntity } from '../user/user.entity';
 import { OpenAiService } from '@services/openai.service';
+import { FingerprintService } from '@services/fingerprint.service';
+import { FingerprintLimitGuard } from '@guards/fingerprint-limit.guard';
 
 @Module({
   imports: [
@@ -31,6 +33,8 @@ import { OpenAiService } from '@services/openai.service';
     DishService,
     FavoritesService,
     OpenAiService,
+    FingerprintService,
+    FingerprintLimitGuard,
   ],
   controllers: [DishController],
   exports: [DishService],

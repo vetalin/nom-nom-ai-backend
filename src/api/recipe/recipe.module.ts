@@ -17,6 +17,8 @@ import { RecipeChatEntity } from './recipe-chat.entity';
 import { UserEntity } from '../user/user.entity';
 import { UserRepositoryProvider } from '../../constants/repositoriesProviders';
 import { OpenAiService } from '../../services/openai.service';
+import { FingerprintService } from '@services/fingerprint.service';
+import { FingerprintLimitGuard } from '@guards/fingerprint-limit.guard';
 
 @Module({
   imports: [FavoritesModule, AuthModule],
@@ -29,6 +31,8 @@ import { OpenAiService } from '../../services/openai.service';
     RecipeService,
     RecipeChatService,
     OpenAiService,
+    FingerprintService,
+    FingerprintLimitGuard,
   ],
   exports: [RecipeService],
 })

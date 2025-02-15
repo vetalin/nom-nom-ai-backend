@@ -42,7 +42,7 @@ export class FingerprintLimitGuard implements CanActivate {
     if (isAuthenticated) {
       identifier = user.id;
     } else {
-      const fingerprint = request.headers['fingerprint'];
+      const fingerprint = request.headers['x-fingerprint'];
       if (!fingerprint) {
         throw new HttpException(
           {

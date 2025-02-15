@@ -25,7 +25,9 @@
       "@services/*": ["src/services/*"],
       "@utils/*": ["src/utils/*"],
       "@test/*": ["test/*"],
-      "@pipes/*": ["src/pipes/*"]
+      "@pipes/*": ["src/pipes/*"],
+      "@guards/*": ["src/guards/*"],
+      "@decorators/*": ["src/decorators/*"]
     }
   }
 }

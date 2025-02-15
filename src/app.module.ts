@@ -13,6 +13,7 @@ import { FavoritesModule } from './api/favorites/favorites.module';
 import { BullModule } from '@nestjs/bull';
 import { DishImageModule } from './api/dish/dish-image.module';
 import { EmailModule } from './services/email.module';
+import { RedisModule } from './modules/redis.module';
 
 @Module({
   imports: [
@@ -43,17 +44,17 @@ import { EmailModule } from './services/email.module';
       {
         name: 'short',
         ttl: 1000,
-        limit: 1,
+        limit: 4,
       },
       {
         name: 'medium',
         ttl: 10000,
-        limit: 4,
+        limit: 12,
       },
       {
         name: 'long',
         ttl: 60000,
-        limit: 24,
+        limit: 48,
       },
     ]),
     TypeOrmModule.forRootAsync({
@@ -78,6 +79,7 @@ import { EmailModule } from './services/email.module';
         },
       }),
     }),
+    RedisModule,
   ],
   providers: [
     {

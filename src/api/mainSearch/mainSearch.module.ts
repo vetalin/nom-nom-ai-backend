@@ -5,6 +5,8 @@ import { Search } from './entities/search.entity';
 import { createRepositoryProvider } from '@utils/createRepositoryProvider';
 import { SearchRepositoryProvider } from '@constants/repositoriesProviders';
 import { OpenAiService } from '@services/openai.service';
+import { FingerprintService } from '@services/fingerprint.service';
+import { FingerprintLimitGuard } from '@guards/fingerprint-limit.guard';
 
 @Module({
   imports: [],
@@ -12,6 +14,8 @@ import { OpenAiService } from '@services/openai.service';
     createRepositoryProvider(Search, SearchRepositoryProvider),
     MainSearchService,
     OpenAiService,
+    FingerprintService,
+    FingerprintLimitGuard,
   ],
   exports: [MainSearchService],
   controllers: [MainSearchController],

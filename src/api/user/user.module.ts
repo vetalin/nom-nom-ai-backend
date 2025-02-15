@@ -1,18 +1,21 @@
 import { Module } from '@nestjs/common';
-import { UserService } from './user.service';
-import { createRepositoryProvider } from '@utils/createRepositoryProvider';
-import { UserEntity } from './user.entity';
-import { UserRepositoryProvider } from '@constants/repositoriesProviders';
 import { UserController } from './user.controller';
+import { UserService } from './user.service';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { UserEntity } from './user.entity';
+import { createRepositoryProvider } from '../../utils/createRepositoryProvider';
+import { UserRepositoryProvider } from '../../constants/repositoriesProviders';
 import { FavoritesModule } from '../favorites/favorites.module';
+import { FingerprintService } from '@app/services/fingerprint.service';
 
 @Module({
+  imports: [TypeOrmModule.forFeature([UserEntity]), FavoritesModule],
   controllers: [UserController],
   providers: [
-    createRepositoryProvider(UserEntity, UserRepositoryProvider),
     UserService,
+    createRepositoryProvider(UserEntity, UserRepositoryProvider),
+    FingerprintService,
   ],
   exports: [UserService],
-  imports: [FavoritesModule],
 })
 export class UserModule {}
