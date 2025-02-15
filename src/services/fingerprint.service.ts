@@ -15,7 +15,7 @@ interface LimitConfig {
 
 const LIMITS_CONFIG: Record<LimitType, LimitConfig> = {
   [LimitType.RECIPE_GENERATION]: {
-    limit: 3,
+    limit: 5,
     resetTime: 24 * 60 * 60, // 24 часа
   },
   [LimitType.DISH_SEARCH]: {
@@ -23,7 +23,7 @@ const LIMITS_CONFIG: Record<LimitType, LimitConfig> = {
     resetTime: 24 * 60 * 60, // 24 часа
   },
   [LimitType.RECIPE_CHAT]: {
-    limit: 5,
+    limit: 15,
     resetTime: 24 * 60 * 60, // 24 часа
   },
 };
