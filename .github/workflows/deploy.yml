@@ -42,56 +42,108 @@ jobs:
           host: ${{ secrets.HOST }}
           username: ${{ secrets.USERNAME }}
           key: ${{ secrets.DEPLOY_KEY }}
-          envs: REMOTE_PATH
+          envs: |
+            REGISTRY
+            IMAGE_NAME
+            OPENAI_API_KEY
+            DATABASE_HOST
+            DATABASE_PORT
+            DATABASE_NAME
+            DATABASE_USER
+            DATABASE_PASSWORD
+            JWT_SECRET
+            TELEGRAM_BOT_TOKEN
+            FEEDBACK_CHAT_ID
+            REDIS_HOST
+            REDIS_PORT
+            REDIS_PASSWORD
+            RUNWARE_API_KEY
+            AWS_REGION
+            AWS_ENDPOINT
+            AWS_ACCESS_KEY_ID
+            AWS_SECRET_ACCESS_KEY
+            AWS_BUCKET_NAME
+            DEFAULT_DISH_IMAGE_URL
+            SMTP_HOST
+            SMTP_PORT
+            SMTP_USER
+            SMTP_PASSWORD
+            SMTP_FROM_EMAIL
+            FRONTEND_URL
+            OPENROUTER_API_KEY
           script: |
             cd ${{ secrets.REMOTE_PATH }}
-            # Создаем файл .env
-            touch .env
-            printf "
-            OPENAI_API_KEY=${{secrets.OPENAI_API_KEY}}\n
-            DATABASE_HOST=${{secrets.HOST}}\n
-            DATABASE_PORT=${{secrets.DATABASE_PORT}}\n
-            DATABASE_NAME=${{secrets.DATABASE_NAME}}\n
-            DATABASE_USER=${{secrets.DATABASE_USER}}\n
-            DATABASE_PASSWORD=${{secrets.DATABASE_PASSWORD}}\n
-            DATABASE_DB=${{secrets.DATABASE_NAME}}\n
-            JWT_SECRET=${{secrets.JWT_SECRET}}\n
-            TELEGRAM_BOT_TOKEN=${{secrets.TELEGRAM_BOT_TOKEN}}\n
-            FEEDBACK_CHAT_ID=${{secrets.FEEDBACK_CHAT_ID}}\n
-            REDIS_HOST=${{secrets.HOST}}\n
-            REDIS_PORT=${{secrets.REDIS_PORT}}\n
-            REDIS_PASSWORD=${{secrets.REDIS_PASSWORD}}\n
-            RUNWARE_API_KEY=${{secrets.RUNWARE_API_KEY}}\n
-            AWS_REGION=${{secrets.AWS_REGION}}\n
-            AWS_ENDPOINT=${{secrets.AWS_ENDPOINT}}\n
-            AWS_ACCESS_KEY_ID=${{secrets.AWS_ACCESS_KEY_ID}}\n
-            AWS_SECRET_ACCESS_KEY=${{secrets.AWS_SECRET_ACCESS_KEY}}\n
-            AWS_BUCKET_NAME=${{secrets.AWS_BUCKET_NAME}}\n
-            DEFAULT_DISH_IMAGE_URL=${{secrets.DEFAULT_DISH_IMAGE_URL}}\n
-            SMTP_HOST=${{secrets.SMTP_HOST}}\n
-            SMTP_PORT=${{secrets.SMTP_PORT}}\n
-            SMTP_USER=${{secrets.SMTP_USER}}\n
-            SMTP_PASSWORD=${{secrets.SMTP_PASSWORD}}\n
-            SMTP_FROM_EMAIL=${{secrets.SMTP_FROM_EMAIL}}\n
-            FRONTEND_URL=${{secrets.FRONTEND_URL}}\n
-            OPENROUTER_API_KEY=${{secrets.OPENROUTER_API_KEY}}\n
-            " > .env
+
+            # Создаем .env файл безопасным способом
+            cat > .env << EOL
+            # OpenAI
+            OPENAI_API_KEY=${OPENAI_API_KEY}
+
+            # Database
+            DATABASE_HOST=${DATABASE_HOST}
+            DATABASE_PORT=${DATABASE_PORT}
+            DATABASE_NAME=${DATABASE_NAME}
+            DATABASE_USER=${DATABASE_USER}
+            DATABASE_PASSWORD=${DATABASE_PASSWORD}
+            DATABASE_DB=${DATABASE_NAME}
+
+            # JWT
+            JWT_SECRET=${JWT_SECRET}
+
+            # Telegram
+            TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+            FEEDBACK_CHAT_ID=${FEEDBACK_CHAT_ID}
+
+            # Redis
+            REDIS_HOST=${REDIS_HOST}
+            REDIS_PORT=${REDIS_PORT}
+            REDIS_PASSWORD=${REDIS_PASSWORD}
+
+            # Runware
+            RUNWARE_API_KEY=${RUNWARE_API_KEY}
+
+            # AWS
+            AWS_REGION=${AWS_REGION}
+            AWS_ENDPOINT=${AWS_ENDPOINT}
+            AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+            AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+            AWS_BUCKET_NAME=${AWS_BUCKET_NAME}
+
+            # App
+            DEFAULT_DISH_IMAGE_URL=${DEFAULT_DISH_IMAGE_URL}
+
+            # SMTP
+            SMTP_HOST=${SMTP_HOST}
+            SMTP_PORT=${SMTP_PORT}
+            SMTP_USER=${SMTP_USER}
+            SMTP_PASSWORD=${SMTP_PASSWORD}
+            SMTP_FROM_EMAIL=${SMTP_FROM_EMAIL}
+
+            # Frontend
+            FRONTEND_URL=${FRONTEND_URL}
+
+            # OpenRouter
+            OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+            EOL
+
+            # Устанавливаем правильные права на .env файл
+            chmod 600 .env
 
             # Логин в GitHub Container Registry
             echo ${{ secrets.GITHUB_TOKEN }} | docker login ghcr.io -u ${{ github.actor }} --password-stdin
 
             # Обновляем docker-compose.yml для использования образа из registry
-            echo "
+            cat > docker-compose.yml << EOL
             version: '3.8'
             services:
               app:
-                image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+                image: ${REGISTRY}/${IMAGE_NAME}:latest
                 env_file:
                   - .env
                 ports:
                   - '3000:3000'
                 restart: always
-            " > docker-compose.yml
+            EOL
 
             # Запускаем контейнер
             docker-compose pull
