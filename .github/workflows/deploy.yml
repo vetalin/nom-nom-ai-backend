@@ -26,6 +26,8 @@ jobs:
           key: ${{ secrets.DEPLOY_KEY }}
           source: './'
           target: ${{ secrets.REMOTE_PATH }}
+          strip_components: 1
+          rm: true
       - name: Make envfile
         uses: appleboy/ssh-action@v1.1.0
         with:
@@ -38,7 +40,7 @@ jobs:
             touch .env
             printf "
             OPENAI_API_KEY=${{secrets.OPENAI_API_KEY}}\n
-            DATABASE_HOST=${{secrets.DATABASE_HOST}}\n
+            DATABASE_HOST=${{secrets.HOST}}\n
             DATABASE_PORT=${{secrets.DATABASE_PORT}}\n
             DATABASE_NAME=${{secrets.DATABASE_NAME}}\n
             DATABASE_USER=${{secrets.DATABASE_USER}}\n
@@ -47,7 +49,7 @@ jobs:
             JWT_SECRET=${{secrets.JWT_SECRET}}\n
             TELEGRAM_BOT_TOKEN=${{secrets.TELEGRAM_BOT_TOKEN}}\n
             FEEDBACK_CHAT_ID=${{secrets.FEEDBACK_CHAT_ID}}\n
-            REDIS_HOST=${{secrets.REDIS_HOST}}\n
+            REDIS_HOST=${{secrets.HOST}}\n
             REDIS_PORT=${{secrets.REDIS_PORT}}\n
             REDIS_PASSWORD=${{secrets.REDIS_PASSWORD}}\n
             RUNWARE_API_KEY=${{secrets.RUNWARE_API_KEY}}\n
