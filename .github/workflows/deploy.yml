@@ -35,6 +35,9 @@ jobs:
   deploy:
     needs: build-and-push
     runs-on: ubuntu-latest
+    environment: production
+    env:
+      DOCKER_IMAGE: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
     steps:
       - name: Make envfile and deploy
         uses: appleboy/ssh-action@v1.1.0
@@ -43,8 +46,7 @@ jobs:
           username: ${{ secrets.USERNAME }}
           key: ${{ secrets.DEPLOY_KEY }}
           envs: |
-            REGISTRY
-            IMAGE_NAME
+            DOCKER_IMAGE
             OPENAI_API_KEY
             DATABASE_HOST
             DATABASE_PORT
@@ -137,7 +139,7 @@ jobs:
             version: '3.8'
             services:
               app:
-                image: ${REGISTRY}/${IMAGE_NAME}:latest
+                image: ${DOCKER_IMAGE}
                 env_file:
                   - .env
                 ports:
@@ -145,6 +147,6 @@ jobs:
                 restart: always
             EOL
 
-            # Запускаем контейнер
+            # Запускаем контейнер с удалением орфанов
             docker-compose pull
-            docker-compose up -d
+            docker-compose up -d --remove-orphans
