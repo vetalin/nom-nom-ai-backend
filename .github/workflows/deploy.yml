@@ -36,6 +36,8 @@ jobs:
     runs-on: ubuntu-latest
     environment: production
     steps:
+      - uses: actions/checkout@v3
+
       - name: Make envfile and deploy
         uses: appleboy/ssh-action@v1.1.0
         env:
@@ -47,6 +49,9 @@ jobs:
           envs: DOCKER_IMAGE
           script: |
             cd ${{ secrets.REMOTE_PATH }}
+
+            # Копируем docker-compose.yml из репозитория
+            cp docker-compose.yml docker-compose.yml.bak
 
             # Создаем .env файл безопасным способом
             cat > .env << EOL
@@ -108,6 +113,12 @@ jobs:
 
             # Логин в GitHub Container Registry
             echo ${{ secrets.GITHUB_TOKEN }} | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+
+            # Экспортируем переменные для docker-compose
+            export DOCKER_IMAGE=${DOCKER_IMAGE}
+
+            # Проверяем значение переменной
+            echo "Using image: ${DOCKER_IMAGE}"
 
             # Запускаем контейнер с удалением орфанов
             docker-compose pull
