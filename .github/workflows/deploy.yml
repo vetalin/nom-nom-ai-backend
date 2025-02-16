@@ -86,20 +86,10 @@ jobs:
           key: ${{ secrets.DEPLOY_KEY }}
           envs: DOCKER_IMAGE,REMOTE_PATH,GITHUB_TOKEN,GITHUB_ACTOR,OPENAI_API_KEY,DATABASE_HOST,DATABASE_PORT,DATABASE_NAME,DATABASE_USER,DATABASE_PASSWORD,JWT_SECRET,TELEGRAM_BOT_TOKEN,FEEDBACK_CHAT_ID,REDIS_HOST,REDIS_PORT,REDIS_PASSWORD,RUNWARE_API_KEY,AWS_REGION,AWS_ENDPOINT,AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_BUCKET_NAME,DEFAULT_DISH_IMAGE_URL,SMTP_HOST,SMTP_PORT,SMTP_USER,SMTP_PASSWORD,SMTP_FROM_EMAIL,FRONTEND_URL,OPENROUTER_API_KEY
           script: |
-            set -x  # Включаем вывод выполняемых команд
-
-            echo "Current directory before cd: $PWD"
             cd $REMOTE_PATH
-            echo "Current directory after cd: $PWD"
 
-            echo "Checking if docker-compose.yml exists"
-            ls -la docker-compose.yml || echo "docker-compose.yml not found"
-
-            # Создаем временный .env файл для проверки
-            echo "Creating temporary .env file"
-            TMP_ENV_FILE=$(mktemp)
-
-            cat > $TMP_ENV_FILE << EOL
+            # Создаем .env файл
+            cat > .env << EOL
             # Docker
             DOCKER_IMAGE=$DOCKER_IMAGE
 
@@ -153,43 +143,12 @@ jobs:
             OPENROUTER_API_KEY=$OPENROUTER_API_KEY
             EOL
 
-            echo "Checking if temporary .env file was created"
-            ls -la $TMP_ENV_FILE
-
-            echo "Checking content of temporary .env file (first few lines)"
-            head -n 5 $TMP_ENV_FILE
-
-            echo "Moving temporary .env file to final location"
-            mv $TMP_ENV_FILE .env
-
-            echo "Checking if .env file exists in final location"
-            ls -la .env
-
-            # Устанавливаем правильные права на .env файл
+            # Устанавливаем права на .env файл
             chmod 600 .env
 
-            echo "Checking .env file permissions"
-            ls -la .env
-
             # Логин в GitHub Container Registry
-            echo "Logging in to GitHub Container Registry"
             echo $GITHUB_TOKEN | docker login ghcr.io -u $GITHUB_ACTOR --password-stdin
 
-            # Экспортируем переменные для docker-compose
-            export DOCKER_IMAGE=$DOCKER_IMAGE
-
-            echo "Environment variables:"
-            env | grep -v "SECRET\|KEY\|PASSWORD" # Выводим переменные окружения, исключая секретные данные
-
-            echo "Using image: $DOCKER_IMAGE"
-
-            echo "Docker images before pull:"
-            docker images
-
-            echo "Starting docker-compose commands"
-            # Запускаем контейнер с удалением орфанов
+            # Запускаем контейнеры
             docker-compose pull
             docker-compose up -d --remove-orphans
-
-            echo "Docker containers after start:"
-            docker ps
