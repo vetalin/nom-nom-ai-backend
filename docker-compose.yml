@@ -39,21 +39,14 @@ services:
                -c checkpoint_completion_target=0.7
                -c wal_buffers=16MB
                -c default_statistics_target=100
-#    healthcheck:
-#      test: [ "CMD-SHELL", "pg_isready -U postgres_user -d postgres_db" ]
-#      interval: 30s
-#      timeout: 10s
-#      retries: 5
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres_user -d postgres_db" ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
     restart: unless-stopped
     tty: true
     stdin_open: true
-    secrets:
-      - database_host
-      - database_port
-      - database_name
-      - database_user
-      - database_password
-      - database_db
   redis:
     image: redis:latest
     container_name: redis_container
@@ -73,20 +66,6 @@ services:
     restart: unless-stopped
     networks:
       - nginxproxymanager_default
-
-secrets:
-  database_host:
-    environment: "DATABASE_HOST"
-  database_port:
-    environment: "DATABASE_PORT"
-  database_name:
-    environment: "DATABASE_NAME"
-  database_user:
-    environment: "DATABASE_USER"
-  database_password:
-    environment: "DATABASE_PASSWORD"
-  database_db:
-    environment: "DATABASE_DB"
 
 volumes:
   pgdata:
