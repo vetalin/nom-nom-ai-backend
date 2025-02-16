@@ -38,6 +38,15 @@ jobs:
     steps:
       - uses: actions/checkout@v3
 
+      - name: Copy docker-compose.yml to server
+        uses: appleboy/scp-action@v0.1.4
+        with:
+          host: ${{ secrets.HOST }}
+          username: ${{ secrets.USERNAME }}
+          key: ${{ secrets.DEPLOY_KEY }}
+          source: 'docker-compose.yml'
+          target: ${{ secrets.REMOTE_PATH }}
+
       - name: Make envfile and deploy
         uses: appleboy/ssh-action@v1.1.0
         env:
