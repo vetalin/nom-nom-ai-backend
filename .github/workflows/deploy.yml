@@ -48,13 +48,20 @@ jobs:
           key: ${{ secrets.DEPLOY_KEY }}
           envs: DOCKER_IMAGE
           script: |
+            set -x  # Включаем вывод выполняемых команд
+
+            echo "Current directory before cd: $PWD"
             cd ${{ secrets.REMOTE_PATH }}
+            echo "Current directory after cd: $PWD"
 
-            # Копируем docker-compose.yml из репозитория
-            cp docker-compose.yml docker-compose.yml.bak
+            echo "Checking if docker-compose.yml exists"
+            ls -la docker-compose.yml || echo "docker-compose.yml not found"
 
-            # Создаем .env файл безопасным способом
-            cat > .env << EOL
+            # Создаем временный .env файл для проверки
+            echo "Creating temporary .env file"
+            TMP_ENV_FILE=$(mktemp)
+
+            cat > $TMP_ENV_FILE << EOL
             # Docker
             DOCKER_IMAGE=${DOCKER_IMAGE}
 
@@ -108,18 +115,43 @@ jobs:
             OPENROUTER_API_KEY=${{ secrets.OPENROUTER_API_KEY }}
             EOL
 
+            echo "Checking if temporary .env file was created"
+            ls -la $TMP_ENV_FILE
+
+            echo "Checking content of temporary .env file (first few lines)"
+            head -n 5 $TMP_ENV_FILE
+
+            echo "Moving temporary .env file to final location"
+            mv $TMP_ENV_FILE .env
+
+            echo "Checking if .env file exists in final location"
+            ls -la .env
+
             # Устанавливаем правильные права на .env файл
             chmod 600 .env
 
+            echo "Checking .env file permissions"
+            ls -la .env
+
             # Логин в GitHub Container Registry
+            echo "Logging in to GitHub Container Registry"
             echo ${{ secrets.GITHUB_TOKEN }} | docker login ghcr.io -u ${{ github.actor }} --password-stdin
 
             # Экспортируем переменные для docker-compose
             export DOCKER_IMAGE=${DOCKER_IMAGE}
 
-            # Проверяем значение переменной
+            echo "Environment variables:"
+            env | grep -v "SECRET\|KEY\|PASSWORD" # Выводим переменные окружения, исключая секретные данные
+
             echo "Using image: ${DOCKER_IMAGE}"
 
+            echo "Docker images before pull:"
+            docker images
+
+            echo "Starting docker-compose commands"
             # Запускаем контейнер с удалением орфанов
             docker-compose pull
             docker-compose up -d --remove-orphans
+
+            echo "Docker containers after start:"
+            docker ps
