@@ -2,7 +2,7 @@ version: '3.8'
 
 services:
   nom-nom-ai-backend:
-    image: "${DOCKER_IMAGE}"
+    image: ghcr.io/vetalin/nom-nom-ai-backend:latest
     container_name: nom-nom-ai-backend
     networks:
       - nginxproxymanager_default
