@@ -110,7 +110,7 @@ jobs:
             set -x  # Включаем вывод выполняемых команд
 
             echo "Current directory before cd: $PWD"
-            cd ${REMOTE_PATH}
+            cd $REMOTE_PATH
             echo "Current directory after cd: $PWD"
 
             echo "Checking if docker-compose.yml exists"
@@ -122,56 +122,56 @@ jobs:
 
             cat > $TMP_ENV_FILE << EOL
             # Docker
-            DOCKER_IMAGE=${DOCKER_IMAGE}
+            DOCKER_IMAGE=$DOCKER_IMAGE
 
             # OpenAI
-            OPENAI_API_KEY=${OPENAI_API_KEY}
+            OPENAI_API_KEY=$OPENAI_API_KEY
 
             # Database
-            DATABASE_HOST=${DATABASE_HOST}
-            DATABASE_PORT=${DATABASE_PORT}
-            DATABASE_NAME=${DATABASE_NAME}
-            DATABASE_USER=${DATABASE_USER}
-            DATABASE_PASSWORD=${DATABASE_PASSWORD}
-            DATABASE_DB=${DATABASE_NAME}
+            DATABASE_HOST=$DATABASE_HOST
+            DATABASE_PORT=$DATABASE_PORT
+            DATABASE_NAME=$DATABASE_NAME
+            DATABASE_USER=$DATABASE_USER
+            DATABASE_PASSWORD=$DATABASE_PASSWORD
+            DATABASE_DB=$DATABASE_NAME
 
             # JWT
-            JWT_SECRET=${JWT_SECRET}
+            JWT_SECRET=$JWT_SECRET
 
             # Telegram
-            TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
-            FEEDBACK_CHAT_ID=${FEEDBACK_CHAT_ID}
+            TELEGRAM_BOT_TOKEN=$TELEGRAM_BOT_TOKEN
+            FEEDBACK_CHAT_ID=$FEEDBACK_CHAT_ID
 
             # Redis
-            REDIS_HOST=${REDIS_HOST}
-            REDIS_PORT=${REDIS_PORT}
-            REDIS_PASSWORD=${REDIS_PASSWORD}
+            REDIS_HOST=$REDIS_HOST
+            REDIS_PORT=$REDIS_PORT
+            REDIS_PASSWORD=$REDIS_PASSWORD
 
             # Runware
-            RUNWARE_API_KEY=${RUNWARE_API_KEY}
+            RUNWARE_API_KEY=$RUNWARE_API_KEY
 
             # AWS
-            AWS_REGION=${AWS_REGION}
-            AWS_ENDPOINT=${AWS_ENDPOINT}
-            AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
-            AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
-            AWS_BUCKET_NAME=${AWS_BUCKET_NAME}
+            AWS_REGION=$AWS_REGION
+            AWS_ENDPOINT=$AWS_ENDPOINT
+            AWS_ACCESS_KEY_ID=$AWS_ACCESS_KEY_ID
+            AWS_SECRET_ACCESS_KEY=$AWS_SECRET_ACCESS_KEY
+            AWS_BUCKET_NAME=$AWS_BUCKET_NAME
 
             # App
-            DEFAULT_DISH_IMAGE_URL=${DEFAULT_DISH_IMAGE_URL}
+            DEFAULT_DISH_IMAGE_URL=$DEFAULT_DISH_IMAGE_URL
 
             # SMTP
-            SMTP_HOST=${SMTP_HOST}
-            SMTP_PORT=${SMTP_PORT}
-            SMTP_USER=${SMTP_USER}
-            SMTP_PASSWORD=${SMTP_PASSWORD}
-            SMTP_FROM_EMAIL=${SMTP_FROM_EMAIL}
+            SMTP_HOST=$SMTP_HOST
+            SMTP_PORT=$SMTP_PORT
+            SMTP_USER=$SMTP_USER
+            SMTP_PASSWORD=$SMTP_PASSWORD
+            SMTP_FROM_EMAIL=$SMTP_FROM_EMAIL
 
             # Frontend
-            FRONTEND_URL=${FRONTEND_URL}
+            FRONTEND_URL=$FRONTEND_URL
 
             # OpenRouter
-            OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+            OPENROUTER_API_KEY=$OPENROUTER_API_KEY
             EOL
 
             echo "Checking if temporary .env file was created"
@@ -194,15 +194,15 @@ jobs:
 
             # Логин в GitHub Container Registry
             echo "Logging in to GitHub Container Registry"
-            echo ${GITHUB_TOKEN} | docker login ghcr.io -u ${GITHUB_ACTOR} --password-stdin
+            echo $GITHUB_TOKEN | docker login ghcr.io -u $GITHUB_ACTOR --password-stdin
 
             # Экспортируем переменные для docker-compose
-            export DOCKER_IMAGE=${DOCKER_IMAGE}
+            export DOCKER_IMAGE=$DOCKER_IMAGE
 
             echo "Environment variables:"
             env | grep -v "SECRET\|KEY\|PASSWORD" # Выводим переменные окружения, исключая секретные данные
 
-            echo "Using image: ${DOCKER_IMAGE}"
+            echo "Using image: $DOCKER_IMAGE"
 
             echo "Docker images before pull:"
             docker images
