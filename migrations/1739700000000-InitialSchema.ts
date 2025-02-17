@@ -5,10 +5,16 @@ export class InitialSchema1739700000000 implements MigrationInterface {
     // Создаем расширение для UUID
     await queryRunner.query(`CREATE EXTENSION IF NOT EXISTS "uuid-ossp"`);
 
-    // Создаем enum для ролей пользователей
-    await queryRunner.query(
-      `CREATE TYPE "public"."user_role_enum" AS ENUM('FREE', 'PREMIUM')`,
-    );
+    // Проверяем существование enum перед созданием
+    await queryRunner.query(`
+      DO $$ 
+      BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'user_role_enum') THEN
+          CREATE TYPE "public"."user_role_enum" AS ENUM('FREE', 'PREMIUM');
+        END IF;
+      END
+      $$;
+    `);
 
     // Создаем таблицу user
     await queryRunner.query(`
