@@ -37,8 +37,8 @@ jobs:
           context: .
           push: true
           tags: |
-            ${{ env.IMAGE_NAME }}:latest
-            ${{ env.IMAGE_NAME }}:${{ steps.tag.outputs.tag }}
+            ${{ env.IMAGE_NAME }}-latest
+            ${{ env.IMAGE_NAME }}-${{ steps.tag.outputs.tag }}
 
   deploy:
     needs: build-and-push
@@ -59,7 +59,7 @@ jobs:
       - name: Create .env file
         uses: appleboy/ssh-action@v1.1.0
         env:
-          DOCKER_IMAGE: ${{ secrets.DOCKER_USERNAME }}/dragon-tech:nom-nom-ai-backend:${{ needs.build-and-push.outputs.image_tag }}
+          DOCKER_IMAGE: ${{ secrets.DOCKER_USERNAME }}/dragon-tech:nom-nom-ai-backend-${{ needs.build-and-push.outputs.image_tag }}
           REMOTE_PATH: ${{ secrets.REMOTE_PATH }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           DATABASE_HOST: ${{ secrets.DATABASE_HOST }}
