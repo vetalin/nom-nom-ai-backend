@@ -60,7 +60,8 @@ jobs:
       - name: Make envfile and deploy
         uses: appleboy/ssh-action@v1.1.0
         env:
-          DOCKER_IMAGE: ghcr.io/${{ github.repository }}:latest
+          REGISTRY: ${{ env.REGISTRY }}
+          DOCKER_IMAGE: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.build-and-push.outputs.image_tag }}
           REMOTE_PATH: ${{ secrets.REMOTE_PATH }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_ACTOR: ${{ github.actor }}
@@ -95,7 +96,7 @@ jobs:
           host: ${{ secrets.HOST }}
           username: ${{ secrets.USERNAME }}
           key: ${{ secrets.DEPLOY_KEY }}
-          envs: DOCKER_IMAGE,REMOTE_PATH,GITHUB_TOKEN,GITHUB_ACTOR,OPENAI_API_KEY,DATABASE_HOST,DATABASE_PORT,DATABASE_NAME,DATABASE_USER,DATABASE_PASSWORD,JWT_SECRET,TELEGRAM_BOT_TOKEN,FEEDBACK_CHAT_ID,REDIS_HOST,REDIS_PORT,REDIS_PASSWORD,RUNWARE_API_KEY,AWS_REGION,AWS_ENDPOINT,AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_BUCKET_NAME,DEFAULT_DISH_IMAGE_URL,SMTP_HOST,SMTP_PORT,SMTP_USER,SMTP_PASSWORD,SMTP_FROM_EMAIL,FRONTEND_URL,OPENROUTER_API_KEY,IMAGE_TAG
+          envs: DOCKER_IMAGE,REMOTE_PATH,GITHUB_TOKEN,GITHUB_ACTOR,OPENAI_API_KEY,DATABASE_HOST,DATABASE_PORT,DATABASE_NAME,DATABASE_USER,DATABASE_PASSWORD,JWT_SECRET,TELEGRAM_BOT_TOKEN,FEEDBACK_CHAT_ID,REDIS_HOST,REDIS_PORT,REDIS_PASSWORD,RUNWARE_API_KEY,AWS_REGION,AWS_ENDPOINT,AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_BUCKET_NAME,DEFAULT_DISH_IMAGE_URL,SMTP_HOST,SMTP_PORT,SMTP_USER,SMTP_PASSWORD,SMTP_FROM_EMAIL,FRONTEND_URL,OPENROUTER_API_KEY,IMAGE_TAG, REGISTRY
           script: |
             cd $REMOTE_PATH
 
@@ -157,11 +158,8 @@ jobs:
             # Устанавливаем права на .env файл
             chmod 600 .env
 
-            # Логин в GitHub Container Registry
-            echo $GITHUB_TOKEN | docker login ghcr.io -u $GITHUB_ACTOR --password-stdin
+            # Правильный логин в GHCR
+            echo "$GITHUB_TOKEN" | docker login $REGISTRY -u $GITHUB_ACTOR --password-stdin
 
-            # Используем конкретный тег
-            export DOCKER_IMAGE="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${IMAGE_TAG}"
-
-            docker-compose pull
-            docker-compose up -d
+            docker compose pull
+            docker compose up -d
