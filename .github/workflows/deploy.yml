@@ -185,7 +185,7 @@ jobs:
           to: ${{ secrets.DEPLOY_CHAT_ID }}
           token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           message: |
-            ✅ Деплой успешно завершен!
+            ✅ Деплой Backend успешно завершен!
 
             Коммит: ${{ github.event.head_commit.message }}
             Автор: ${{ github.event.head_commit.author.name }}
@@ -198,7 +198,7 @@ jobs:
           to: ${{ secrets.DEPLOY_CHAT_ID }}
           token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           message: |
-            ❌ Ошибка при деплое!
+            ❌ Ошибка при деплое Backend!
 
             Коммит: ${{ github.event.head_commit.message }}
             Автор: ${{ github.event.head_commit.author.name }}
