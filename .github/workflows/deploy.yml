@@ -172,3 +172,34 @@ jobs:
 
             docker compose pull
             docker compose up -d
+
+  notify:
+    needs: [build-and-push, deploy]
+    runs-on: ubuntu-latest
+    if: always()
+    steps:
+      - name: Send Telegram notification on success
+        if: needs.deploy.result == 'success'
+        uses: appleboy/telegram-action@master
+        with:
+          to: ${{ secrets.DEPLOY_CHAT_ID }}
+          token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          message: |
+            ✅ Деплой успешно завершен!
+
+            Коммит: ${{ github.event.head_commit.message }}
+            Автор: ${{ github.event.head_commit.author.name }}
+            Тег образа: ${{ needs.build-and-push.outputs.image_tag }}
+
+      - name: Send Telegram notification on failure
+        if: needs.deploy.result == 'failure'
+        uses: appleboy/telegram-action@master
+        with:
+          to: ${{ secrets.DEPLOY_CHAT_ID }}
+          token: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          message: |
+            ❌ Ошибка при деплое!
+
+            Коммит: ${{ github.event.head_commit.message }}
+            Автор: ${{ github.event.head_commit.author.name }}
+            Подробности можно посмотреть в GitHub Actions: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
