@@ -178,6 +178,29 @@ jobs:
     runs-on: ubuntu-latest
     if: always()
     steps:
+      - uses: actions/checkout@v3
+        with:
+          fetch-depth: 0 # Получаем полную историю
+
+      - name: Get commit list
+        id: commits
+        run: |
+          # Получаем последний коммит в master
+          git fetch origin main
+
+          # Получаем список коммитов с заголовком и описанием
+          COMMITS=$(git log --pretty=format:"- *%s*%n%b" origin/main..HEAD | sed '/^$/d')
+
+          # Если коммитов нет, добавляем текущий
+          if [ -z "$COMMITS" ]; then
+            COMMITS=$(git log -1 --pretty=format:"- *%s*%n%b" | sed '/^$/d')
+          fi
+
+          # Экранируем специальные символы для GitHub Actions
+          echo "commits<<EOF" >> $GITHUB_OUTPUT
+          echo "$COMMITS" >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
+
       - name: Send Telegram notification on success
         if: needs.deploy.result == 'success'
         uses: appleboy/telegram-action@master
@@ -187,8 +210,9 @@ jobs:
           message: |
             ✅ Деплой Backend успешно завершен!
 
-            Коммит: ${{ github.event.head_commit.message }}
-            Автор: ${{ github.event.head_commit.author.name }}
+            Список коммитов:
+            ${{ steps.commits.outputs.commits }}
+
             Тег образа: ${{ needs.build-and-push.outputs.image_tag }}
 
       - name: Send Telegram notification on failure
@@ -200,6 +224,7 @@ jobs:
           message: |
             ❌ Ошибка при деплое Backend!
 
-            Коммит: ${{ github.event.head_commit.message }}
-            Автор: ${{ github.event.head_commit.author.name }}
+            Список коммитов:
+            ${{ steps.commits.outputs.commits }}
+
             Подробности можно посмотреть в GitHub Actions: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
