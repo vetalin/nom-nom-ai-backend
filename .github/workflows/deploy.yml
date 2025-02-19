@@ -192,7 +192,7 @@ jobs:
             Тег образа: ${{ needs.build-and-push.outputs.image_tag }}
 
       - name: Send Telegram notification on failure
-        if: needs.deploy.result == 'failure'
+        if: needs.deploy.result == 'failure' || needs.build-and-push.result == 'failure'
         uses: appleboy/telegram-action@master
         with:
           to: ${{ secrets.DEPLOY_CHAT_ID }}
