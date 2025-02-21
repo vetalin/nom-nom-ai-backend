@@ -34,6 +34,7 @@ export class MainSearchService {
         result: existingSearch.valid,
         reason: existingSearch.reason,
         uriText: existingSearch.uriText,
+        view: existingSearch.view,
         search: existingSearch,
       };
     }
