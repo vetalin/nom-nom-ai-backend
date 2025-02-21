@@ -84,7 +84,7 @@ export class FingerprintLimitGuard implements CanActivate {
           resetTime,
           remaining,
         },
-        HttpStatus.TOO_MANY_REQUESTS,
+        HttpStatus.PAYMENT_REQUIRED,
       );
     }
 
