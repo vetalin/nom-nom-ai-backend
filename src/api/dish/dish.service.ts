@@ -315,4 +315,13 @@ export class DishService {
     }
     return dish;
   }
+
+  async getAllDishIds(): Promise<string[]> {
+    const dishes = await this.dishRepository
+      .createQueryBuilder('dish')
+      .select('dish.id')
+      .getMany();
+
+    return dishes.map((dish) => dish.id);
+  }
 }

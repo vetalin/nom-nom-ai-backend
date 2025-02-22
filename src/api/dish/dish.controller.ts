@@ -42,6 +42,11 @@ export class DishController {
     return await this.dishService.getDishById(id);
   }
 
+  @Get('all-ids')
+  async getAllDishIds() {
+    return await this.dishService.getAllDishIds();
+  }
+
   @Post(':id/favorite')
   @UseGuards(JwtAuthGuard)
   async addToFavorites(@Param('id') id: string, @Request() req) {
