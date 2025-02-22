@@ -14,6 +14,7 @@ import { BullModule } from '@nestjs/bull';
 import { DishImageModule } from './api/dish/dish-image.module';
 import { EmailModule } from './services/email.module';
 import { RedisModule } from './modules/redis.module';
+import { SitemapModule } from './api/sitemap/sitemap.module';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { RedisModule } from './modules/redis.module';
     FavoritesModule,
     AuthModule,
     EmailModule,
+    SitemapModule,
     ConfigModule.forRoot({
       isGlobal: true,
     }),
