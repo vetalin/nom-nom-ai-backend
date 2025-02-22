@@ -62,6 +62,10 @@ export class FingerprintLimitGuard implements CanActivate {
       isAuthenticated,
     );
 
+    if (process.env.NODE_ENV !== 'production') {
+      return true;
+    }
+
     if (!canProceed) {
       const [resetTime, remaining] = await Promise.all([
         this.fingerprintService.getLimitResetTime(
