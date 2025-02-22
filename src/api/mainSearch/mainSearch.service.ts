@@ -78,4 +78,14 @@ export class MainSearchService {
     Текст: ${searchText}
     `;
   }
+
+  async getAllValidUriTexts(): Promise<string[]> {
+    const searches = await this.searchRepository
+      .createQueryBuilder('search')
+      .select('search.uriText')
+      .where('search.valid = :valid', { valid: true })
+      .getMany();
+
+    return searches.map((search) => search.uriText);
+  }
 }

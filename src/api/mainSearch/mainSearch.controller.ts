@@ -1,4 +1,4 @@
-import { Body, Controller, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Post, Get } from '@nestjs/common';
 import { MainSearchService } from './mainSearch.service';
 import { ValidationPipe } from '../../pipes/validation.pipe';
 import { CreateMainSearchDto } from './types/createMainSearch.dto';
@@ -15,5 +15,10 @@ export class MainSearchController {
     const { result, reason, uriText, view } =
       await this.mainSearchService.mainSearch(createMainSearchDto.searchText);
     return new ResponseMainSearchDto(result, reason, uriText, view);
+  }
+
+  @Get('valid-uri-texts')
+  async getValidUriTexts(): Promise<string[]> {
+    return await this.mainSearchService.getAllValidUriTexts();
   }
 }
