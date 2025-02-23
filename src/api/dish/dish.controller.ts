@@ -28,6 +28,7 @@ import { log } from 'console';
 import { LimitType } from '@app/services/fingerprint.service';
 import { CheckFingerprintLimit } from '@app/decorators/check-fingerprint-limit.decorator';
 import { FingerprintLimitGuard } from '@app/guards/fingerprint-limit.guard';
+import { DishIdDto } from './types/dishId.dto';
 
 @Controller('dish')
 export class DishController {
@@ -43,7 +44,7 @@ export class DishController {
   }
 
   @Get('all-ids')
-  async getAllDishIds() {
+  async getAllDishIds(): Promise<DishIdDto[]> {
     return await this.dishService.getAllDishIds();
   }
 
