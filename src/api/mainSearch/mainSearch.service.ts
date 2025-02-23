@@ -5,6 +5,7 @@ import { SearchRepositoryProvider } from '@constants/repositoriesProviders';
 import { MainSearchResult } from './types/mainSearch.type';
 import { filterString } from '@app/utils/stringFilter';
 import { OpenAiService } from '@services/openai.service';
+import { ValidSearchTextDto } from './types/validSearchText.dto';
 
 @Injectable()
 export class MainSearchService {
@@ -79,13 +80,15 @@ export class MainSearchService {
     `;
   }
 
-  async getAllValidUriTexts(): Promise<string[]> {
+  async getAllValidUriTexts(): Promise<ValidSearchTextDto[]> {
     const searches = await this.searchRepository
       .createQueryBuilder('search')
-      .select('search.uriText')
+      .select(['search.text', 'search.uriText'])
       .where('search.valid = :valid', { valid: true })
       .getMany();
 
-    return searches.map((search) => search.uriText);
+    return searches.map(
+      (search) => new ValidSearchTextDto(search.text, search.uriText),
+    );
   }
 }

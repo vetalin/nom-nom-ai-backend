@@ -3,6 +3,7 @@ import { MainSearchService } from './mainSearch.service';
 import { ValidationPipe } from '../../pipes/validation.pipe';
 import { CreateMainSearchDto } from './types/createMainSearch.dto';
 import { ResponseMainSearchDto } from './types/responseMainSearch.dto';
+import { ValidSearchTextDto } from './types/validSearchText.dto';
 
 @Controller('main-search')
 export class MainSearchController {
@@ -18,7 +19,7 @@ export class MainSearchController {
   }
 
   @Get('valid-uri-texts')
-  async getValidUriTexts(): Promise<string[]> {
+  async getValidUriTexts(): Promise<ValidSearchTextDto[]> {
     return await this.mainSearchService.getAllValidUriTexts();
   }
 }
