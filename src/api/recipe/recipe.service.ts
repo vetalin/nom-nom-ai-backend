@@ -125,7 +125,11 @@ export class RecipeService {
     if (existingRecipe) {
       return new Observable<MessageEvent>((subscriber) => {
         subscriber.next({
-          data: { content: existingRecipe.recipe, isComplete: true },
+          data: {
+            content: existingRecipe.recipe,
+            isComplete: true,
+            recipeId: existingRecipe.id,
+          },
         });
         subscriber.complete();
       });
