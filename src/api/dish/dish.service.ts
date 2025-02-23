@@ -16,6 +16,7 @@ import { Queue } from 'bull';
 import { GenerateDishImageJob } from './dish-image.processor';
 import { Search } from '../mainSearch/entities/search.entity';
 import { OpenAiService } from '@services/openai.service';
+import { DishIdDto } from './types/dishId.dto';
 
 @Injectable()
 export class DishService {
@@ -316,12 +317,12 @@ export class DishService {
     return dish;
   }
 
-  async getAllDishIds(): Promise<string[]> {
+  async getAllDishIds(): Promise<DishIdDto[]> {
     const dishes = await this.dishRepository
       .createQueryBuilder('dish')
-      .select('dish.id')
+      .select(['dish.id', 'dish.title'])
       .getMany();
 
-    return dishes.map((dish) => dish.id);
+    return dishes.map((dish) => new DishIdDto(dish.id, dish.title));
   }
 }
