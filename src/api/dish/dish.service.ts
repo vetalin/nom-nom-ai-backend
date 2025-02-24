@@ -116,6 +116,7 @@ export class DishService {
 
       if (existingDishes.length >= 4) {
         this.logger.log('Have enough existing dishes, finishing');
+        observer.next({ dish: null, index: -1, done: true });
         observer.complete();
         return;
       }
@@ -149,6 +150,7 @@ export class DishService {
       const dishes = dishesResponse.dishes;
       if (count >= neededCount) {
         this.logger.log('Reached needed count of dishes');
+        observer.next({ dish: null, index: -1, done: true });
         observer.complete();
         return;
       }
