@@ -17,6 +17,10 @@ export class UserService {
     return this.userRepository.findOneBy({ email });
   }
 
+  async findById(id: string) {
+    return this.userRepository.findOneBy({ id });
+  }
+
   async createUser(
     registerRequestDto: RegisterRequestDto,
   ): Promise<UserEntity> {

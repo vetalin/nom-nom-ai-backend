@@ -1,9 +1,10 @@
-import { Request, Controller, Get, UseGuards, Headers } from '@nestjs/common';
+import { Request, Controller, Get, UseGuards } from '@nestjs/common';
 import { UserService } from './user.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { FavoritesService } from '../favorites/favorites.service';
 import { FingerprintService } from '@app/services/fingerprint.service';
 import { Fingerprint } from '@app/decorators/fingerprint.decorator';
+import { User } from '@app/decorators/user/user.decorator';
 import { UserRole } from './user.entity';
 
 @Controller('user')
@@ -15,17 +16,17 @@ export class UserController {
   ) {}
 
   @Get('user_info')
-  async getUserInfo(@Fingerprint() fingerprint: string, @Request() req) {
-    const isAuthenticated = !!req.user;
-    const isPremium = req.user?.role === UserRole.PREMIUM;
+  async getUserInfo(@User() user, @Fingerprint() fingerprint: string) {
+    const isAuthenticated = !!user;
+    const isPremium = user?.role === UserRole.PREMIUM;
 
     // Базовая информация о пользователе
     const userInfo = isAuthenticated
       ? {
-          id: req.user.id,
-          email: req.user.email,
-          username: req.user.username,
-          role: req.user.role,
+          id: user.id,
+          email: user.email,
+          username: user.username,
+          role: user.role,
         }
       : null;
 
@@ -40,7 +41,7 @@ export class UserController {
     }
 
     // Используем ID пользователя для авторизованных пользователей
-    const identifier = isAuthenticated ? req.user.id : fingerprint;
+    const identifier = isAuthenticated ? user.id : fingerprint;
 
     const limits = await this.fingerprintService.getAllLimits(
       identifier,
@@ -57,13 +58,13 @@ export class UserController {
 
   @UseGuards(JwtAuthGuard)
   @Get('profile')
-  async getProfile(@Request() req) {
-    return req.user;
+  async getProfile(@User() user) {
+    return user;
   }
 
   @UseGuards(JwtAuthGuard)
   @Get('favorites')
-  async getFavorites(@Request() req) {
-    return this.favoritesService.getFavoritesByUser(req.user.userId);
+  async getFavorites(@User('id') userId: string) {
+    return this.favoritesService.getFavoritesByUser(userId);
   }
 }

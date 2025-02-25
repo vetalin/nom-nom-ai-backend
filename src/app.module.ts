@@ -15,6 +15,7 @@ import { DishImageModule } from './api/dish/dish-image.module';
 import { EmailModule } from './services/email.module';
 import { RedisModule } from './modules/redis.module';
 import { SitemapModule } from './api/sitemap/sitemap.module';
+import { UserDecoratorModule } from './decorators/user/user-decorator.module';
 
 @Module({
   imports: [
@@ -82,6 +83,7 @@ import { SitemapModule } from './api/sitemap/sitemap.module';
       }),
     }),
     RedisModule,
+    UserDecoratorModule,
   ],
   providers: [
     {
