@@ -322,9 +322,11 @@ export class DishService {
   async getAllDishIds(): Promise<DishIdDto[]> {
     const dishes = await this.dishRepository
       .createQueryBuilder('dish')
-      .select(['dish.id', 'dish.title'])
+      .select(['dish.id', 'dish.title', 'dish.imgUrl'])
       .getMany();
 
-    return dishes.map((dish) => new DishIdDto(dish.id, dish.title));
+    return dishes.map(
+      (dish) => new DishIdDto(dish.id, dish.title, dish.imgUrl),
+    );
   }
 }
