@@ -9,6 +9,7 @@ import { Reflector } from '@nestjs/core';
 import { FingerprintService, LimitType } from '../services/fingerprint.service';
 import { FINGERPRINT_LIMIT_KEY } from '../decorators/check-fingerprint-limit.decorator';
 import { UserRole } from '../api/user/user.entity';
+import { AppContextService } from '../decorators/user/app-context.service';
 
 @Injectable()
 export class FingerprintLimitGuard implements CanActivate {
@@ -28,7 +29,50 @@ export class FingerprintLimitGuard implements CanActivate {
     }
 
     const request = context.switchToHttp().getRequest();
-    const user = request.user;
+
+    // Получаем пользователя с использованием логики декоратора @User
+    let user = request.user;
+
+    // Если user отсутствует, пробуем извлечь из токена
+    if (!user && request.headers.authorization) {
+      try {
+        // Получаем токен из заголовка
+        const authHeader = request.headers.authorization;
+        const [type, token] = authHeader.split(' ');
+
+        if (type === 'Bearer' && token) {
+          // Получаем сервисы из статического хранилища
+          const jwtService = AppContextService.getJwtService();
+          const userService = AppContextService.getUserService();
+
+          if (jwtService) {
+            // Декодируем JWT токен
+            const payload = jwtService.decode(token);
+
+            if (payload && payload.sub && userService) {
+              // Получаем полную информацию о пользователе
+              user = await userService.findById(payload.sub);
+
+              // Если не удалось получить пользователя, используем данные из payload
+              if (!user) {
+                user = {
+                  id: payload.sub,
+                  email: payload.email,
+                };
+              }
+            } else if (payload) {
+              // Если userService недоступен, используем базовые данные из токена
+              user = {
+                id: payload.sub,
+                email: payload.email,
+              };
+            }
+          }
+        }
+      } catch (error) {
+        console.error('Ошибка при извлечении пользователя из токена:', error);
+      }
+    }
 
     // Если пользователь с премиум-подпиской, пропускаем без проверок
     if (user?.role === UserRole.PREMIUM) {
