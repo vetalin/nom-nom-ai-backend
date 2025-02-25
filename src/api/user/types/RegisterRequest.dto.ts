@@ -9,7 +9,7 @@ export class RegisterRequestDto {
   @IsEmail()
   email: string;
   @IsStrongPassword({
-    minLength: 8,
+    minLength: 6,
     minNumbers: 1,
     minLowercase: 0,
     minSymbols: 0,

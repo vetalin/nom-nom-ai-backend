@@ -28,7 +28,7 @@ export class UserService {
     if (existingUser) {
       throw new BadRequestException({
         message: 'User with this email already exists',
-        key: 'email.exist',
+        key: 'email_exist',
       });
     }
 
