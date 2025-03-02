@@ -27,6 +27,7 @@ import { MessageEvent } from '@nestjs/common';
 import { LimitType } from '@app/services/fingerprint.service';
 import { FingerprintLimitGuard } from '@app/guards/fingerprint-limit.guard';
 import { CheckFingerprintLimit } from '@app/decorators/check-fingerprint-limit.decorator';
+import { FingerprintSource } from '@app/decorators/fingerprint-source.decorator';
 
 @Controller('recipe')
 export class RecipeController {
@@ -79,6 +80,7 @@ export class RecipeController {
 
   @UseGuards(FingerprintLimitGuard)
   @CheckFingerprintLimit(LimitType.RECIPE_CHAT)
+  @FingerprintSource('query')
   @Sse('stream-chat-message')
   async streamChatMessage(
     @Request() request,
@@ -112,6 +114,7 @@ export class RecipeController {
 
   @UseGuards(FingerprintLimitGuard)
   @CheckFingerprintLimit(LimitType.RECIPE_GENERATION)
+  @FingerprintSource('query')
   @Sse('stream-recipe/:dishId')
   async streamRecipeForDish(
     @Param('dishId') dishId: string,

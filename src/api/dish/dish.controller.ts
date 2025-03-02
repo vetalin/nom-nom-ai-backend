@@ -29,6 +29,7 @@ import { LimitType } from '@app/services/fingerprint.service';
 import { CheckFingerprintLimit } from '@app/decorators/check-fingerprint-limit.decorator';
 import { FingerprintLimitGuard } from '@app/guards/fingerprint-limit.guard';
 import { DishIdDto } from './types/dishId.dto';
+import { FingerprintSource } from '@app/decorators/fingerprint-source.decorator';
 
 @Controller('dish')
 export class DishController {
@@ -65,6 +66,7 @@ export class DishController {
 
   @UseGuards(FingerprintLimitGuard)
   @CheckFingerprintLimit(LimitType.DISH_SEARCH)
+  @FingerprintSource('query')
   @Sse('stream-dish-tales')
   async streamDishTales(
     @Query() requestDishTalesDto: RequestDishTalesDto,

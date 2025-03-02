@@ -10,6 +10,10 @@ import { FingerprintService, LimitType } from '../services/fingerprint.service';
 import { FINGERPRINT_LIMIT_KEY } from '../decorators/check-fingerprint-limit.decorator';
 import { UserRole } from '../api/user/user.entity';
 import { AppContextService } from '../decorators/user/app-context.service';
+import {
+  FINGERPRINT_SOURCE_KEY,
+  FingerprintSourceType,
+} from '../decorators/fingerprint-source.decorator';
 
 @Injectable()
 export class FingerprintLimitGuard implements CanActivate {
@@ -27,6 +31,13 @@ export class FingerprintLimitGuard implements CanActivate {
     if (!limitType) {
       return true; // Если тип лимита не указан, пропускаем
     }
+
+    // Получаем источник fingerprint (по умолчанию - заголовки)
+    const source =
+      this.reflector.get<FingerprintSourceType>(
+        FINGERPRINT_SOURCE_KEY,
+        context.getHandler(),
+      ) || 'headers';
 
     const request = context.switchToHttp().getRequest();
 
@@ -86,11 +97,21 @@ export class FingerprintLimitGuard implements CanActivate {
     if (isAuthenticated) {
       identifier = user.id;
     } else {
-      const fingerprint = request.headers['x-fingerprint'];
+      // Получаем fingerprint из выбранного источника
+      let fingerprint: string;
+
+      if (source === 'headers') {
+        fingerprint = request.headers['x-fingerprint'];
+      } else if (source === 'params') {
+        fingerprint = request.params.fingerprint;
+      } else if (source === 'query') {
+        fingerprint = request.query.fingerprint;
+      }
+
       if (!fingerprint) {
         throw new HttpException(
           {
-            message: 'Fingerprint не предоставлен',
+            message: `Fingerprint не предоставлен (источник: ${source})`,
             error: 'FINGERPRINT_REQUIRED',
           },
           HttpStatus.BAD_REQUEST,
