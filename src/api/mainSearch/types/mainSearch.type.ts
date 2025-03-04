@@ -7,4 +7,5 @@ export interface MainSearchResult {
   view?: SearchView;
   uriText?: string;
   search?: Search;
+  id?: string;
 }

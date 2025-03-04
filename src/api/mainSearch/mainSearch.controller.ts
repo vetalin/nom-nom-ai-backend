@@ -13,9 +13,9 @@ export class MainSearchController {
   async mainSearch(
     @Body(new ValidationPipe()) createMainSearchDto: CreateMainSearchDto,
   ): Promise<ResponseMainSearchDto> {
-    const { result, reason, uriText, view } =
+    const { result, reason, uriText, view, id } =
       await this.mainSearchService.mainSearch(createMainSearchDto.searchText);
-    return new ResponseMainSearchDto(result, reason, uriText, view);
+    return new ResponseMainSearchDto(result, id, reason, uriText, view);
   }
 
   @Get('valid-uri-texts')

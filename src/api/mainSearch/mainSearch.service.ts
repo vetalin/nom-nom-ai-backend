@@ -37,6 +37,7 @@ export class MainSearchService {
         uriText: existingSearch.uriText,
         view: existingSearch.view,
         search: existingSearch,
+        id: existingSearch.id,
       };
     }
 
@@ -49,7 +50,7 @@ export class MainSearchService {
     if (isValid) {
       const search = new Search(searchText, uriText, true, 'dishes');
       await this.searchRepository.save(search);
-      return { result: true, view: 'dishes', uriText, search };
+      return { result: true, view: 'dishes', uriText, search, id: search.id };
     }
 
     const reason =
@@ -62,6 +63,7 @@ export class MainSearchService {
       result: false,
       reason,
       search,
+      id: search.id,
     };
   }
 
