@@ -25,6 +25,16 @@ export class MainSearchService {
     return search;
   }
 
+  async getSearchById(id: string): Promise<Search> {
+    const search = await this.searchRepository.findOneBy({ id });
+
+    if (!search) {
+      throw new BadRequestException('Search query not found or not validated');
+    }
+
+    return search;
+  }
+
   async mainSearch(searchText: string): Promise<MainSearchResult> {
     const existingSearch = await this.searchRepository.findOneBy({
       text: searchText,

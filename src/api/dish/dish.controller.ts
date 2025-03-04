@@ -71,8 +71,8 @@ export class DishController {
   async streamDishTales(
     @Query() requestDishTalesDto: RequestDishTalesDto,
   ): Promise<Observable<MessageEvent>> {
-    const search = await this.mainSearchService.getSearchByUriText(
-      encodeURIComponent(requestDishTalesDto.uriText),
+    const search = await this.mainSearchService.getSearchById(
+      requestDishTalesDto.id,
     );
 
     if (!search.valid) {
@@ -115,8 +115,8 @@ export class DishController {
   async getSearchDishTales(
     @Body(new ValidationPipe()) requestDishTalesDto: RequestDishTalesDto,
   ) {
-    const search = await this.mainSearchService.getSearchByUriText(
-      requestDishTalesDto.uriText,
+    const search = await this.mainSearchService.getSearchById(
+      requestDishTalesDto.id,
     );
 
     if (!search.valid) {
