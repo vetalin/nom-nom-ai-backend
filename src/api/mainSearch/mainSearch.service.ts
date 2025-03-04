@@ -83,12 +83,13 @@ export class MainSearchService {
   async getAllValidUriTexts(): Promise<ValidSearchTextDto[]> {
     const searches = await this.searchRepository
       .createQueryBuilder('search')
-      .select(['search.text', 'search.uriText'])
+      .select(['search.id', 'search.text', 'search.uriText'])
       .where('search.valid = :valid', { valid: true })
       .getMany();
 
     return searches.map(
-      (search) => new ValidSearchTextDto(search.text, search.uriText),
+      (search) =>
+        new ValidSearchTextDto(search.id, search.text, search.uriText),
     );
   }
 }
