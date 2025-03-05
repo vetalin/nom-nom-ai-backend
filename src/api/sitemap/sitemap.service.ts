@@ -29,7 +29,7 @@ export class SitemapService {
     const staticUrls = [this.domain, `${this.domain}/sign-in`];
 
     const searchUrls = searches.map(
-      (search) => `${this.domain}/dish-tales/${search.uriText}`,
+      (search) => `${this.domain}/dishes/${search.id}`,
     );
 
     const dishUrls = dishes.map((dish) => `${this.domain}/recipe/${dish.id}`);
