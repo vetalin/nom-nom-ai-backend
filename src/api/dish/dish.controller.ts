@@ -7,7 +7,6 @@ import {
   Sse,
   Get,
   Param,
-  ParseIntPipe,
   UseGuards,
   Request,
   Delete,
@@ -20,11 +19,10 @@ import {
   ResponseSearchDishTalesDto,
 } from './types/responseDishTales.dto';
 import { MainSearchService } from '../mainSearch/mainSearch.service';
-import { Observable, from } from 'rxjs';
+import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { FavoritesService } from '../favorites/favorites.service';
-import { log } from 'console';
 import { LimitType } from '@app/services/fingerprint.service';
 import { CheckFingerprintLimit } from '@app/decorators/check-fingerprint-limit.decorator';
 import { FingerprintLimitGuard } from '@app/guards/fingerprint-limit.guard';
