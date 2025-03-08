@@ -16,14 +16,20 @@ import { EmailVerificationRequestDto } from './types/EmailVerificationRequest.dt
 import { ResetPasswordRequestDto } from './types/ResetPasswordRequest.dto';
 import { ResetPasswordConfirmDto } from './types/ResetPasswordConfirm.dto';
 import { SocialAuthResponseDto } from './types/SocialAuthResponse.dto';
+import { ResendVerificationCodeDto } from './types/ResendVerificationCode.dto';
+import { Redis } from 'ioredis';
 
 @Injectable()
 export class AuthService {
+  // Префикс для ключей Redis
+  private readonly VERIFICATION_CODE_PREFIX = 'verification_code_sent:';
+
   constructor(
     private jwtService: JwtService,
     private userService: UserService,
     private configService: ConfigService,
     private emailService: EmailService,
+    private redis: Redis,
   ) {}
 
   async validateUser(email: string, pass: string): Promise<any> {
@@ -64,6 +70,16 @@ export class AuthService {
   }
 
   async register(registerRequestDto: RegisterRequestDto) {
+    // Проверяем, существует ли пользователь с таким email
+    const existingUser = await this.userService.findUser(
+      registerRequestDto.email,
+    );
+
+    // Если пользователь существует, но email не подтвержден, отправляем код повторно
+    if (existingUser && !existingUser.isEmailVerified) {
+      return this.resendVerificationCode({ email: existingUser.email });
+    }
+
     const createdUser = await this.userService.createUser(registerRequestDto);
 
     // Генерируем код верификации
@@ -84,6 +100,10 @@ export class AuthService {
       createdUser.email,
       verificationCode,
     );
+
+    // Сохраняем время отправки кода в Redis
+    const redisKey = this.getVerificationCodeKey(createdUser.email);
+    await this.redis.set(redisKey, Date.now().toString());
 
     // Возвращаем только сообщение об успешной регистрации
     return {
@@ -352,5 +372,75 @@ export class AuthService {
       user,
       tokens,
     };
+  }
+
+  async resendVerificationCode(resendDto: ResendVerificationCodeDto) {
+    const user = await this.userService.findUser(resendDto.email);
+
+    if (!user) {
+      throw new BadRequestException({
+        message: 'Пользователь не найден',
+        key: 'user_not_found',
+      });
+    }
+
+    if (user.isEmailVerified) {
+      throw new BadRequestException({
+        message: 'Email уже подтвержден',
+        key: 'email_already_verified',
+      });
+    }
+
+    // Проверяем, прошло ли достаточно времени с момента последней отправки кода
+    const redisKey = this.getVerificationCodeKey(user.email);
+    const lastSentTimeStr = await this.redis.get(redisKey);
+
+    if (lastSentTimeStr) {
+      const lastSentTime = parseInt(lastSentTimeStr);
+      const currentTime = Date.now();
+      const secondsPassed = Math.floor((currentTime - lastSentTime) / 1000);
+
+      // Если прошло менее 30 секунд с момента последней отправки
+      if (secondsPassed < 30) {
+        throw new BadRequestException({
+          message: `Пожалуйста, подождите ${
+            30 - secondsPassed
+          } секунд перед повторной отправкой кода`,
+          key: 'code_resend_timeout',
+          remainingSeconds: 30 - secondsPassed,
+        });
+      }
+    }
+
+    // Генерируем новый код верификации
+    const verificationCode = Math.floor(
+      100000 + Math.random() * 900000,
+    ).toString();
+    const verificationCodeExpires = new Date();
+    verificationCodeExpires.setHours(verificationCodeExpires.getHours() + 1);
+
+    // Сохраняем новый код верификации
+    await this.userService.updateUser(user.id, {
+      verificationCode,
+      verificationCodeExpires,
+    });
+
+    // Отправляем код на email
+    await this.emailService.sendVerificationCode(user.email, verificationCode);
+
+    // Обновляем время последней отправки кода в Redis
+    await this.redis.set(redisKey, Date.now().toString());
+    // Устанавливаем TTL для ключа в Redis (например, 1 час)
+    await this.redis.expire(redisKey, 3600);
+
+    return {
+      message: 'Код подтверждения отправлен повторно. Проверьте вашу почту.',
+      email: user.email,
+    };
+  }
+
+  // Вспомогательный метод для формирования ключа Redis
+  private getVerificationCodeKey(email: string): string {
+    return `${this.VERIFICATION_CODE_PREFIX}${email}`;
   }
 }

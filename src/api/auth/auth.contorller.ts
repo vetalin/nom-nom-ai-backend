@@ -20,6 +20,7 @@ import { ResetPasswordConfirmDto } from './types/ResetPasswordConfirm.dto';
 import { ChangePasswordDto } from './types/ChangePassword.dto';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { AuthGuard } from '@nestjs/passport';
+import { ResendVerificationCodeDto } from './types/ResendVerificationCode.dto';
 
 @Controller('auth')
 export class AuthController {
@@ -144,6 +145,17 @@ export class AuthController {
   async yandexAuthCallback(@Request() req) {
     const { user, tokens } = await this.authService.handleSocialAuth(req.user);
     return this.getRegisterResponseDto(user, tokens);
+  }
+
+  @Post('resend-verification-code')
+  async resendVerificationCode(
+    @Body(new ValidationPipe()) body: ResendVerificationCodeDto,
+  ) {
+    const result = await this.authService.resendVerificationCode(body);
+    return {
+      result: true,
+      ...result,
+    };
   }
 
   private getRegisterResponseDto(user: UserEntity, tokens: TokensResponse) {
