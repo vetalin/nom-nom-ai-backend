@@ -190,8 +190,14 @@ export class AuthService {
       { expiresIn: '15m' },
     );
 
+    const newRefreshToken = this.jwtService.sign(
+      { email: payload.email, sub: payload.sub, username: payload.username },
+      { expiresIn: '30d' },
+    );
+
     return {
       access_token: newAccessToken,
+      refresh_token: newRefreshToken,
     };
   }
 
