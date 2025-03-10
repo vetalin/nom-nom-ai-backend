@@ -4,6 +4,7 @@ import { AppContextService } from './app-context.service';
 /**
  * Декоратор для получения информации о пользователе.
  * Если пользователь не прошел аутентификацию через guard, пытается извлечь информацию из токена.
+ * Поддерживает получение токена как из заголовка Authorization, так и из query параметра authorization для SSE.
  *
  * Использование:
  * @User() user - получает весь объект пользователя
@@ -13,41 +14,56 @@ export const User = createParamDecorator(
   async (data: string, ctx: ExecutionContext) => {
     const request = ctx.switchToHttp().getRequest();
     let user = request.user;
+    let token = null;
 
     // Если user отсутствует, пробуем извлечь из токена
+    // Сначала проверяем заголовок Authorization
     if (!user && request.headers.authorization) {
       try {
-        // Получаем токен из заголовка
         const authHeader = request.headers.authorization;
-        const [type, token] = authHeader.split(' ');
+        const [type, headerToken] = authHeader.split(' ');
 
-        if (type === 'Bearer' && token) {
-          // Получаем сервисы из статического хранилища
-          const jwtService = AppContextService.getJwtService();
-          const userService = AppContextService.getUserService();
+        if (type === 'Bearer' && headerToken) {
+          token = headerToken;
+        }
+      } catch (error) {
+        console.error('Ошибка при извлечении токена из заголовка:', error);
+      }
+    }
 
-          if (jwtService) {
-            // Декодируем JWT токен
-            const payload = jwtService.decode(token);
+    // Если токен не найден в заголовке, проверяем query параметр authorization для SSE
+    if (!user && !token && request.query && request.query.authorization) {
+      token = request.query.authorization;
+    }
 
-            if (payload && payload.sub && userService) {
-              // Получаем полную информацию о пользователе
-              user = await userService.findById(payload.sub);
+    // Если токен найден, пытаемся получить информацию о пользователе
+    if (token) {
+      try {
+        // Получаем сервисы из статического хранилища
+        const jwtService = AppContextService.getJwtService();
+        const userService = AppContextService.getUserService();
 
-              // Если не удалось получить пользователя, используем данные из payload
-              if (!user) {
-                user = {
-                  id: payload.sub,
-                  email: payload.email,
-                };
-              }
-            } else if (payload) {
-              // Если userService недоступен, используем базовые данные из токена
+        if (jwtService) {
+          // Декодируем JWT токен
+          const payload = jwtService.decode(token);
+
+          if (payload && payload.sub && userService) {
+            // Получаем полную информацию о пользователе
+            user = await userService.findById(payload.sub);
+
+            // Если не удалось получить пользователя, используем данные из payload
+            if (!user) {
               user = {
                 id: payload.sub,
                 email: payload.email,
               };
             }
+          } else if (payload) {
+            // Если userService недоступен, используем базовые данные из токена
+            user = {
+              id: payload.sub,
+              email: payload.email,
+            };
           }
         }
       } catch (error) {

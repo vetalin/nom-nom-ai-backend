@@ -1,12 +1,4 @@
-import {
-  Controller,
-  Get,
-  UseGuards,
-  Request,
-  Query,
-  Post,
-  Body,
-} from '@nestjs/common';
+import { Controller, Get, UseGuards, Query, Post, Body } from '@nestjs/common';
 import { FavoritesService } from './favorites.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { AllFavoritesResponseDto } from './types/AllFavoritesResponse.dto';
@@ -16,6 +8,7 @@ import {
   FavoriteDishesResponseDto,
 } from './dto/favorite-dishes-pagination.dto';
 import { SearchFavoritesRequestDto } from './dto/search-favorites.dto';
+import { User } from '@app/decorators/user/user.decorator';
 
 @Controller('favorites')
 @UseGuards(JwtAuthGuard)
@@ -23,8 +16,8 @@ export class FavoritesController {
   constructor(private readonly favoritesService: FavoritesService) {}
 
   @Get()
-  async getAllFavorites(@Request() req): Promise<AllFavoritesResponseDto> {
-    const userId = req.user.userId;
+  async getAllFavorites(@User() user): Promise<AllFavoritesResponseDto> {
+    const userId = user.id;
     const favoriteDishes = await this.favoritesService.getAllFavoriteDishes(
       userId,
     );
@@ -39,6 +32,8 @@ export class FavoritesController {
         favoriteDish.difficultyLevel,
         undefined,
         favoriteDish.imgUrl || null,
+        undefined,
+        true,
       );
     });
     return responseDto;
@@ -47,11 +42,11 @@ export class FavoritesController {
   @Get('paginated')
   async getFavoriteDishes(
     @Query() query: FavoriteDishesRequestDto,
-    @Request() req,
+    @User() user,
   ): Promise<FavoriteDishesResponseDto> {
     const { dishes, nextCursor } =
       await this.favoritesService.getFavoriteDishesWithPagination(
-        req.user.userId,
+        user.id,
         query.limit,
         query.cursor,
       );
@@ -67,6 +62,8 @@ export class FavoritesController {
           dish.difficultyLevel,
           undefined,
           dish.imgUrl || null,
+          undefined,
+          true,
         ),
     );
 
@@ -76,11 +73,11 @@ export class FavoritesController {
   @Get('search')
   async searchFavoriteDishes(
     @Query() query: SearchFavoritesRequestDto,
-    @Request() req,
+    @User() user,
   ): Promise<FavoriteDishesResponseDto> {
     const { dishes, nextCursor } =
       await this.favoritesService.searchFavoriteDishes(
-        req.user.userId,
+        user.id,
         query.searchTerm,
         query.limit,
         query.cursor,
@@ -97,6 +94,8 @@ export class FavoritesController {
           dish.difficultyLevel,
           undefined,
           dish.imgUrl || null,
+          undefined,
+          true,
         ),
     );
 
