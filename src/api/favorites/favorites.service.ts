@@ -103,30 +103,45 @@ export class FavoritesService {
       }
     }
 
-    // Получаем результаты
-    const favorites = await queryBuilder.getMany();
+    try {
+      // Получаем результаты
+      const favorites = await queryBuilder.getMany();
 
-    // Определяем, есть ли следующая страница
-    const hasNextPage = favorites.length > limit;
+      // Определяем, есть ли следующая страница
+      const hasNextPage = favorites.length > limit;
 
-    // Если есть следующая страница, удаляем последний элемент
-    if (hasNextPage) {
-      favorites.pop();
+      // Если есть следующая страница, удаляем последний элемент
+      if (hasNextPage) {
+        favorites.pop();
+      }
+
+      // Получаем блюда
+      const dishes = favorites.map((favorite) => favorite.dish);
+
+      // Создаем курсор для следующей страницы
+      let nextCursor = null;
+      if (hasNextPage && favorites.length > 0) {
+        const lastFavorite = favorites[favorites.length - 1];
+        nextCursor = Buffer.from(
+          `${lastFavorite.createdAt.toISOString()}_${lastFavorite.dish.id}`,
+        ).toString('base64');
+      }
+
+      return { dishes, nextCursor };
+    } catch (error) {
+      console.error('Ошибка при получении избранных блюд с пагинацией:', error);
+
+      // Альтернативный подход без использования queryBuilder
+      const favorites = await this.favoritesRepository.find({
+        where: { user: { id: userId } },
+        relations: ['dish'],
+        order: { createdAt: 'DESC' },
+        take: limit,
+      });
+
+      const dishes = favorites.map((favorite) => favorite.dish);
+      return { dishes, nextCursor: null };
     }
-
-    // Получаем блюда
-    const dishes = favorites.map((favorite) => favorite.dish);
-
-    // Создаем курсор для следующей страницы
-    let nextCursor = null;
-    if (hasNextPage && favorites.length > 0) {
-      const lastFavorite = favorites[favorites.length - 1];
-      nextCursor = Buffer.from(
-        `${lastFavorite.createdAt.toISOString()}_${lastFavorite.dish.id}`,
-      ).toString('base64');
-    }
-
-    return { dishes, nextCursor };
   }
 
   async searchFavoriteDishes(
@@ -165,29 +180,55 @@ export class FavoritesService {
       }
     }
 
-    // Получаем результаты
-    const favorites = await queryBuilder.getMany();
+    try {
+      // Получаем результаты
+      const favorites = await queryBuilder.getMany();
 
-    // Определяем, есть ли следующая страница
-    const hasNextPage = favorites.length > limit;
+      // Определяем, есть ли следующая страница
+      const hasNextPage = favorites.length > limit;
 
-    // Если есть следующая страница, удаляем последний элемент
-    if (hasNextPage) {
-      favorites.pop();
+      // Если есть следующая страница, удаляем последний элемент
+      if (hasNextPage) {
+        favorites.pop();
+      }
+
+      // Получаем блюда
+      const dishes = favorites.map((favorite) => favorite.dish);
+
+      // Создаем курсор для следующей страницы
+      let nextCursor = null;
+      if (hasNextPage && favorites.length > 0) {
+        const lastFavorite = favorites[favorites.length - 1];
+        nextCursor = Buffer.from(
+          `${lastFavorite.createdAt.toISOString()}_${lastFavorite.dish.id}`,
+        ).toString('base64');
+      }
+
+      return { dishes, nextCursor };
+    } catch (error) {
+      console.error('Ошибка при поиске избранных блюд:', error);
+
+      // Альтернативный подход без использования queryBuilder
+      const favorites = await this.favoritesRepository.find({
+        where: { user: { id: userId } },
+        relations: ['dish'],
+        order: { createdAt: 'DESC' },
+      });
+
+      // Фильтруем блюда по поисковому запросу
+      const filteredFavorites = favorites.filter((favorite) => {
+        const dish = favorite.dish;
+        const title = dish.title.toLowerCase();
+        const ingredients = dish.ingredients.toLowerCase();
+        const term = searchTerm.toLowerCase();
+        return title.includes(term) || ingredients.includes(term);
+      });
+
+      // Ограничиваем количество результатов
+      const limitedFavorites = filteredFavorites.slice(0, limit);
+      const dishes = limitedFavorites.map((favorite) => favorite.dish);
+
+      return { dishes, nextCursor: null };
     }
-
-    // Получаем блюда
-    const dishes = favorites.map((favorite) => favorite.dish);
-
-    // Создаем курсор для следующей страницы
-    let nextCursor = null;
-    if (hasNextPage && favorites.length > 0) {
-      const lastFavorite = favorites[favorites.length - 1];
-      nextCursor = Buffer.from(
-        `${lastFavorite.createdAt.toISOString()}_${lastFavorite.dish.id}`,
-      ).toString('base64');
-    }
-
-    return { dishes, nextCursor };
   }
 }
