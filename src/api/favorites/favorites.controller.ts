@@ -37,6 +37,8 @@ export class FavoritesController {
         favoriteDish.calories,
         favoriteDish.cookingTimeSeconds,
         favoriteDish.difficultyLevel,
+        undefined,
+        favoriteDish.imgUrl || null,
       );
     });
     return responseDto;
@@ -54,7 +56,21 @@ export class FavoritesController {
         query.cursor,
       );
 
-    return new FavoriteDishesResponseDto(dishes, nextCursor);
+    const responseDishes = dishes.map(
+      (dish) =>
+        new ResponseDishTalesDto(
+          dish.id,
+          dish.title,
+          dish.ingredients,
+          dish.calories,
+          dish.cookingTimeSeconds,
+          dish.difficultyLevel,
+          undefined,
+          dish.imgUrl || null,
+        ),
+    );
+
+    return new FavoriteDishesResponseDto(responseDishes, nextCursor);
   }
 
   @Get('search')
@@ -70,6 +86,20 @@ export class FavoritesController {
         query.cursor,
       );
 
-    return new FavoriteDishesResponseDto(dishes, nextCursor);
+    const responseDishes = dishes.map(
+      (dish) =>
+        new ResponseDishTalesDto(
+          dish.id,
+          dish.title,
+          dish.ingredients,
+          dish.calories,
+          dish.cookingTimeSeconds,
+          dish.difficultyLevel,
+          undefined,
+          dish.imgUrl || null,
+        ),
+    );
+
+    return new FavoriteDishesResponseDto(responseDishes, nextCursor);
   }
 }
