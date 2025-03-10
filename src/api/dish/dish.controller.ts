@@ -52,7 +52,7 @@ export class DishController {
   async addToFavorites(@Param('id') id: string, @Request() req) {
     console.log(req.user);
     await this.favoritesService.addFavorite(req.user.userId, id);
-    return { message: 'Блюдо успешно добавлено в избранное' };
+    return { message: 'Блюдо добавлено в избранное' };
   }
 
   @Delete(':id/favorite')

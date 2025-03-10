@@ -71,4 +71,123 @@ export class FavoritesService {
 
     return favorites.map((favorite) => favorite.dish);
   }
+
+  async getFavoriteDishesWithPagination(
+    userId: string,
+    limit: number = 10,
+    cursor?: string,
+  ): Promise<{ dishes: DishEntity[]; nextCursor: string | null }> {
+    // Создаем базовый запрос
+    const queryBuilder = this.favoritesRepository
+      .createQueryBuilder('favorites')
+      .innerJoinAndSelect('favorites.dish', 'dish')
+      .where('favorites.user.id = :userId', { userId })
+      .orderBy('favorites.createdAt', 'DESC') // Сортировка по дате добавления в избранное
+      .take(limit + 1); // Берем на 1 больше для определения следующего курсора
+
+    // Если курсор указан, добавляем условие для пагинации
+    if (cursor) {
+      try {
+        const decodedCursor = Buffer.from(cursor, 'base64').toString('utf-8');
+        const [createdAt, dishId] = decodedCursor.split('_');
+
+        queryBuilder.andWhere(
+          '(favorites.createdAt < :createdAt OR (favorites.createdAt = :createdAt AND dish.id < :dishId))',
+          {
+            createdAt: new Date(createdAt),
+            dishId,
+          },
+        );
+      } catch (error) {
+        throw new HttpException('Неверный формат курсора', 400);
+      }
+    }
+
+    // Получаем результаты
+    const favorites = await queryBuilder.getMany();
+
+    // Определяем, есть ли следующая страница
+    const hasNextPage = favorites.length > limit;
+
+    // Если есть следующая страница, удаляем последний элемент
+    if (hasNextPage) {
+      favorites.pop();
+    }
+
+    // Получаем блюда
+    const dishes = favorites.map((favorite) => favorite.dish);
+
+    // Создаем курсор для следующей страницы
+    let nextCursor = null;
+    if (hasNextPage && favorites.length > 0) {
+      const lastFavorite = favorites[favorites.length - 1];
+      nextCursor = Buffer.from(
+        `${lastFavorite.createdAt.toISOString()}_${lastFavorite.dish.id}`,
+      ).toString('base64');
+    }
+
+    return { dishes, nextCursor };
+  }
+
+  async searchFavoriteDishes(
+    userId: string,
+    searchTerm: string,
+    limit: number = 10,
+    cursor?: string,
+  ): Promise<{ dishes: DishEntity[]; nextCursor: string | null }> {
+    // Создаем базовый запрос
+    const queryBuilder = this.favoritesRepository
+      .createQueryBuilder('favorites')
+      .innerJoinAndSelect('favorites.dish', 'dish')
+      .where('favorites.user.id = :userId', { userId })
+      .andWhere(
+        '(LOWER(dish.title) LIKE LOWER(:searchTerm) OR LOWER(dish.ingredients) LIKE LOWER(:searchTerm))',
+        { searchTerm: `%${searchTerm}%` },
+      )
+      .orderBy('favorites.createdAt', 'DESC')
+      .take(limit + 1);
+
+    // Если курсор указан, добавляем условие для пагинации
+    if (cursor) {
+      try {
+        const decodedCursor = Buffer.from(cursor, 'base64').toString('utf-8');
+        const [createdAt, dishId] = decodedCursor.split('_');
+
+        queryBuilder.andWhere(
+          '(favorites.createdAt < :createdAt OR (favorites.createdAt = :createdAt AND dish.id < :dishId))',
+          {
+            createdAt: new Date(createdAt),
+            dishId,
+          },
+        );
+      } catch (error) {
+        throw new HttpException('Неверный формат курсора', 400);
+      }
+    }
+
+    // Получаем результаты
+    const favorites = await queryBuilder.getMany();
+
+    // Определяем, есть ли следующая страница
+    const hasNextPage = favorites.length > limit;
+
+    // Если есть следующая страница, удаляем последний элемент
+    if (hasNextPage) {
+      favorites.pop();
+    }
+
+    // Получаем блюда
+    const dishes = favorites.map((favorite) => favorite.dish);
+
+    // Создаем курсор для следующей страницы
+    let nextCursor = null;
+    if (hasNextPage && favorites.length > 0) {
+      const lastFavorite = favorites[favorites.length - 1];
+      nextCursor = Buffer.from(
+        `${lastFavorite.createdAt.toISOString()}_${lastFavorite.dish.id}`,
+      ).toString('base64');
+    }
+
+    return { dishes, nextCursor };
+  }
 }
