@@ -217,16 +217,29 @@ export class AuthService {
     return { user, tokens };
   }
 
-  getUserIdFromHeader(headers: string[]): string | null {
+  getUserIdFromHeader(headers: string[], query?: any): string | null {
+    // Сначала проверяем заголовки
     const foundBearerHeader = headers.find((header) =>
       header.includes('Bearer'),
     );
-    if (!foundBearerHeader) {
+
+    let token = null;
+
+    if (foundBearerHeader) {
+      const [_, headerToken] = foundBearerHeader.split(' ');
+      token = headerToken;
+    }
+    // Если токен не найден в заголовках и есть query параметры, проверяем их
+    else if (query && query.authorization) {
+      token = query.authorization;
+    }
+
+    if (!token) {
       return null;
     }
-    const [_, token] = foundBearerHeader.split(' ');
+
     const payload = this.jwtService.decode(token);
-    return payload.sub;
+    return payload?.sub || null;
   }
 
   private telegramValidateUser(telegramAuthRequestDto: TelegramAuthRequestDto) {

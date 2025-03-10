@@ -79,6 +79,7 @@ export class RecipeController {
   ): Promise<Observable<MessageEvent>> {
     const userId = await this.authService.getUserIdFromHeader(
       request.rawHeaders,
+      request.query,
     );
     return this.recipeService.streamChatMessage(requestChatResponseDto, userId);
   }

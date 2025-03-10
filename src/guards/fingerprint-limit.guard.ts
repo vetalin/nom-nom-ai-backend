@@ -45,13 +45,26 @@ export class FingerprintLimitGuard implements CanActivate {
     let user = request.user;
 
     // Если user отсутствует, пробуем извлечь из токена
-    if (!user && request.headers.authorization) {
-      try {
-        // Получаем токен из заголовка
-        const authHeader = request.headers.authorization;
-        const [type, token] = authHeader.split(' ');
+    // Проверяем сначала заголовок, затем query параметры
+    const authHeader = request.headers.authorization;
+    const authQuery = request.query.authorization;
 
-        if (type === 'Bearer' && token) {
+    if (!user && (authHeader || authQuery)) {
+      try {
+        // Получаем токен из заголовка или query
+        let token;
+
+        if (authHeader) {
+          const [type, headerToken] = authHeader.split(' ');
+          if (type === 'Bearer' && headerToken) {
+            token = headerToken;
+          }
+        } else if (authQuery) {
+          // Для query параметра предполагаем, что это уже сам токен без префикса 'Bearer'
+          token = authQuery;
+        }
+
+        if (token) {
           // Получаем сервисы из статического хранилища
           const jwtService = AppContextService.getJwtService();
           const userService = AppContextService.getUserService();
