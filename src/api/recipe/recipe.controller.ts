@@ -17,11 +17,7 @@ import { RecipeEntity } from './recipe.entity';
 import { ResponseRecipeForDishDto } from './types/responseRecipeForDish.dto';
 import { RequestChatResponseDto } from './types/requestChatResponse.dto';
 import { ResponseChatMessageDto } from './types/responseChatMessage.dto';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard';
-import { AddToFavoritesRequestDto } from './types/addToFavoritesRequest.dto';
-import { FavoritesService } from '../favorites/favorites.service';
 import { AuthService } from '../auth/auth.service';
-import { returnResult } from '../../utils/returnResult';
 import { Observable } from 'rxjs';
 import { MessageEvent } from '@nestjs/common';
 import { LimitType } from '@app/services/fingerprint.service';
@@ -33,7 +29,6 @@ import { FingerprintSource } from '@app/decorators/fingerprint-source.decorator'
 export class RecipeController {
   constructor(
     private recipeService: RecipeService,
-    private favoritesService: FavoritesService,
     private authService: AuthService,
   ) {}
 
@@ -58,10 +53,6 @@ export class RecipeController {
       return recipeResponse;
     }
 
-    recipeResponse.isFavorite = await this.favoritesService.isFavoriteExists(
-      userId,
-      recipe.id,
-    );
     return recipeResponse;
   }
 
@@ -90,26 +81,6 @@ export class RecipeController {
       request.rawHeaders,
     );
     return this.recipeService.streamChatMessage(requestChatResponseDto, userId);
-  }
-
-  @UseGuards(JwtAuthGuard)
-  @Put('add-to-favorites')
-  async addToFavorites(
-    @Request() req,
-    @Body(new ValidationPipe()) { recipeId }: AddToFavoritesRequestDto,
-  ) {
-    await this.favoritesService.addFavorite(req.user.userId, recipeId);
-    return returnResult();
-  }
-
-  @UseGuards(JwtAuthGuard)
-  @Delete('remove-from-favorites')
-  async removeFromFavorites(
-    @Request() req,
-    @Body(new ValidationPipe()) { recipeId }: AddToFavoritesRequestDto,
-  ) {
-    await this.favoritesService.removeFavorite(req.user.userId, recipeId);
-    return returnResult();
   }
 
   @UseGuards(FingerprintLimitGuard)

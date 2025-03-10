@@ -59,7 +59,7 @@ export class DishController {
   @UseGuards(JwtAuthGuard)
   async removeFromFavorites(@Param('id') id: string, @Request() req) {
     await this.favoritesService.removeFavorite(req.user.userId, id);
-    return { message: 'Блюдо успешно удалено из избранного' };
+    return { message: 'Блюдо удалено из избранного' };
   }
 
   @UseGuards(FingerprintLimitGuard)
