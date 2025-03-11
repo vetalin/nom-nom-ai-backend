@@ -23,7 +23,7 @@ export class PaymentController {
   @Post()
   @UseGuards(JwtAuthGuard)
   async createPayment(
-    @User('id') userId: string,
+    @User('userId') userId: string,
     @Body() createPaymentDto: CreatePaymentDto,
   ): Promise<PaymentEntity> {
     return this.paymentService.createPayment(userId, createPaymentDto);
@@ -34,7 +34,9 @@ export class PaymentController {
    */
   @Get('user')
   @UseGuards(JwtAuthGuard)
-  async getUserPayments(@User('id') userId: string): Promise<PaymentEntity[]> {
+  async getUserPayments(
+    @User('userId') userId: string,
+  ): Promise<PaymentEntity[]> {
     return this.paymentService.getUserPayments(userId);
   }
 

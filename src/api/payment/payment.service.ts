@@ -26,7 +26,7 @@ export class PaymentService {
     const shopId = this.configService.get<string>('YOOMONEY_SHOP_ID');
     const secretKey = this.configService.get<string>('YOOMONEY_SECRET_KEY');
 
-    this.yooCheckout = new YooCheckout({ shopId, secretKey });
+    this.yooCheckout = new YooCheckout({ shopId, secretKey, debug: true });
 
     // Получение цены на ежемесячную подписку из конфигурации
     this.premiumMonthlyPrice = parseFloat(
@@ -59,9 +59,6 @@ export class PaymentService {
       amount: {
         value: amount.toFixed(2),
         currency: 'RUB',
-      },
-      payment_method_data: {
-        type: 'bank_card',
       },
       confirmation: {
         type: 'redirect',
