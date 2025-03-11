@@ -87,6 +87,10 @@ jobs:
           SMTP_FROM_EMAIL: ${{ secrets.SMTP_FROM_EMAIL }}
           FRONTEND_URL: ${{ secrets.FRONTEND_URL }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          YOOMONEY_SHOP_ID: ${{ secrets.YOOMONEY_SHOP_ID }}
+          YOOMONEY_SECRET_KEY: ${{ secrets.YOOMONEY_SECRET_KEY }}
+          YOOMONEY_RETURN_URL: ${{ secrets.YOOMONEY_RETURN_URL }}
+          PREMIUM_MONTHLY_PRICE: ${{ secrets.PREMIUM_MONTHLY_PRICE }}
         with:
           host: ${{ secrets.HOST }}
           username: ${{ secrets.USERNAME }}
@@ -148,6 +152,12 @@ jobs:
 
             # OpenRouter
             OPENROUTER_API_KEY=$OPENROUTER_API_KEY
+
+            # YooMoney
+            YOOMONEY_SHOP_ID=$YOOMONEY_SHOP_ID
+            YOOMONEY_SECRET_KEY=$YOOMONEY_SECRET_KEY
+            YOOMONEY_RETURN_URL=$YOOMONEY_RETURN_URL
+            PREMIUM_MONTHLY_PRICE=$PREMIUM_MONTHLY_PRICE
             EOL
 
             # Устанавливаем права на .env файл
