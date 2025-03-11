@@ -1,0 +1,76 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import { PaymentService } from './payment.service';
+import { CreatePaymentDto } from './dto/create-payment.dto';
+import { PaymentEntity, PaymentType } from './payment.entity';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { User } from '../../decorators/user/user.decorator';
+
+@Controller('payment')
+export class PaymentController {
+  constructor(private readonly paymentService: PaymentService) {}
+
+  /**
+   * Создание нового платежа
+   */
+  @Post()
+  @UseGuards(JwtAuthGuard)
+  async createPayment(
+    @User('id') userId: string,
+    @Body() createPaymentDto: CreatePaymentDto,
+  ): Promise<PaymentEntity> {
+    return this.paymentService.createPayment(userId, createPaymentDto);
+  }
+
+  /**
+   * Получение всех платежей пользователя
+   */
+  @Get('user')
+  @UseGuards(JwtAuthGuard)
+  async getUserPayments(@User('id') userId: string): Promise<PaymentEntity[]> {
+    return this.paymentService.getUserPayments(userId);
+  }
+
+  /**
+   * Получение информации о платеже по ID
+   */
+  @Get(':id')
+  @UseGuards(JwtAuthGuard)
+  async getPaymentById(@Param('id') id: string): Promise<PaymentEntity> {
+    return this.paymentService.getPaymentById(id);
+  }
+
+  /**
+   * Обработка уведомлений от YooMoney
+   */
+  @Post('webhook')
+  @HttpCode(200)
+  async handlePaymentWebhook(
+    @Body() notification: any,
+  ): Promise<{ success: boolean }> {
+    await this.paymentService.processPaymentNotification(notification);
+    return { success: true };
+  }
+
+  /**
+   * Тестовый эндпоинт для создания платежа (для отладки)
+   */
+  @Post('test')
+  async createTestPayment(): Promise<PaymentEntity> {
+    const userId = 'test-user-id'; // Заменить на реальный ID пользователя при тестировании
+    const createPaymentDto: CreatePaymentDto = {
+      type: PaymentType.PREMIUM_MONTHLY,
+      description: 'Тестовый платеж',
+      returnUrl: 'https://nom-nom-ai.ru/payment/success',
+    };
+
+    return this.paymentService.createPayment(userId, createPaymentDto);
+  }
+}

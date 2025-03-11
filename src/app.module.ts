@@ -16,6 +16,7 @@ import { EmailModule } from './services/email.module';
 import { RedisModule } from './modules/redis.module';
 import { SitemapModule } from './api/sitemap/sitemap.module';
 import { UserDecoratorModule } from './decorators/user/user-decorator.module';
+import { PaymentModule } from './api/payment/payment.module';
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { UserDecoratorModule } from './decorators/user/user-decorator.module';
     AuthModule,
     EmailModule,
     SitemapModule,
+    PaymentModule,
     ConfigModule.forRoot({
       isGlobal: true,
     }),
