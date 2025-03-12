@@ -98,10 +98,9 @@ export class PaymentService {
 
       return this.paymentRepository.save(paymentEntity);
     } catch (error) {
-      this.logger.error(
-        `Ошибка при создании платежа: ${error.message}`,
-        error.stack,
-      );
+      this.logger.error(`Ошибка при создании платежа: ${error.message}`, {
+        error,
+      });
       throw error;
     }
   }
@@ -176,7 +175,7 @@ export class PaymentService {
     } catch (error) {
       this.logger.error(
         `Ошибка при обработке уведомления о платеже: ${error.message}`,
-        error.stack,
+        { error },
       );
       throw error;
     }
@@ -229,7 +228,7 @@ export class PaymentService {
     } catch (error) {
       this.logger.error(
         `Ошибка при подтверждении платежа ${paymentId}: ${error.message}`,
-        error.stack,
+        { error },
       );
       throw error;
     }
@@ -346,7 +345,7 @@ export class PaymentService {
     } catch (error) {
       this.logger.error(
         `Ошибка при проверке статуса платежа ${paymentId}: ${error.message}`,
-        error.stack,
+        { error },
       );
       throw error;
     }
