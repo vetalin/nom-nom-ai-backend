@@ -33,8 +33,14 @@ export class PaymentService {
     this.yooCheckout = new YooCheckout({ shopId, secretKey, debug: true });
 
     // Получение цены на ежемесячную подписку из конфигурации
-    this.premiumMonthlyPrice = parseFloat(
-      this.configService.get<string>('PREMIUM_MONTHLY_PRICE', '299'),
+    const priceFromConfig = this.configService.get<string>(
+      'PREMIUM_MONTHLY_PRICE',
+      '59',
+    );
+    const parsedPrice = parseFloat(priceFromConfig);
+    this.premiumMonthlyPrice = isNaN(parsedPrice) ? 59 : parsedPrice;
+    this.logger.log(
+      `Установлена цена подписки: ${this.premiumMonthlyPrice} руб.`,
     );
   }
 
