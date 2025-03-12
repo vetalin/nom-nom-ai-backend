@@ -54,6 +54,18 @@ export class UserEntity {
   subscriptionExpiresAt?: Date;
 
   @Column({ nullable: true })
+  paymentMethodId?: string;
+
+  @Column({ nullable: true })
+  paymentMethodInfo?: string;
+
+  @Column({ default: false })
+  autoRenewalEnabled: boolean;
+
+  @Column({ nullable: true })
+  nextPaymentDate?: Date;
+
+  @Column({ nullable: true })
   verificationCode?: string;
 
   @Column({ nullable: true })

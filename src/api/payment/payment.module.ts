@@ -8,6 +8,7 @@ import { ConfigModule } from '@nestjs/config';
 import { SubscriptionService } from './subscription.service';
 import { UserEntity } from '../user/user.entity';
 import { ScheduleModule } from '@nestjs/schedule';
+import { SubscriptionController } from './subscription.controller';
 
 @Module({
   imports: [
@@ -16,7 +17,7 @@ import { ScheduleModule } from '@nestjs/schedule';
     ConfigModule,
     ScheduleModule.forRoot(),
   ],
-  controllers: [PaymentController],
+  controllers: [PaymentController, SubscriptionController],
   providers: [
     {
       provide: PaymentService,

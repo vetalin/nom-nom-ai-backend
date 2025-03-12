@@ -1,10 +1,12 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, LessThan } from 'typeorm';
+import { Repository, LessThan, Not, IsNull } from 'typeorm';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { UserEntity, UserRole } from '../user/user.entity';
-import { PaymentEntity, PaymentStatus } from './payment.entity';
+import { PaymentEntity, PaymentStatus, PaymentType } from './payment.entity';
 import { PaymentService } from './payment.service';
+import { SubscriptionInfoDto } from './dto/subscription-info.dto';
+import { addDays, addMonths } from 'date-fns';
 
 @Injectable()
 export class SubscriptionService {
@@ -94,5 +96,168 @@ export class SubscriptionService {
     }
 
     this.logger.log('Проверка платежей в статусе pending завершена');
+  }
+
+  /**
+   * Получение информации о подписке пользователя
+   */
+  async getSubscriptionInfo(userId: string): Promise<SubscriptionInfoDto> {
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+
+    if (!user) {
+      throw new NotFoundException('Пользователь не найден');
+    }
+
+    const isPremium = user.role === UserRole.PREMIUM;
+    const premiumMonthlyPrice = this.paymentService.getPremiumMonthlyPrice();
+
+    // Определяем дату следующего платежа
+    let nextPaymentDate = user.nextPaymentDate;
+    if (!nextPaymentDate && isPremium && user.subscriptionExpiresAt) {
+      // Если дата следующего платежа не установлена, но есть дата окончания подписки,
+      // устанавливаем дату следующего платежа за 3 дня до окончания подписки
+      nextPaymentDate = addDays(user.subscriptionExpiresAt, -3);
+
+      // Сохраняем дату следующего платежа
+      user.nextPaymentDate = nextPaymentDate;
+      await this.userRepository.save(user);
+    }
+
+    return {
+      isActive: isPremium,
+      type: PaymentType.PREMIUM_MONTHLY,
+      expiresAt: user.subscriptionExpiresAt || null,
+      nextPaymentDate: user.autoRenewalEnabled ? nextPaymentDate : null,
+      nextPaymentAmount: premiumMonthlyPrice,
+      hasPaymentMethod: !!user.paymentMethodId,
+      paymentMethodInfo: user.paymentMethodInfo || undefined,
+    };
+  }
+
+  /**
+   * Отключение автопродления подписки
+   */
+  async disableAutoRenewal(userId: string): Promise<void> {
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+
+    if (!user) {
+      throw new NotFoundException('Пользователь не найден');
+    }
+
+    user.autoRenewalEnabled = false;
+    await this.userRepository.save(user);
+    this.logger.log(`Автопродление отключено для пользователя ${userId}`);
+  }
+
+  /**
+   * Включение автопродления подписки
+   */
+  async enableAutoRenewal(userId: string): Promise<void> {
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+
+    if (!user) {
+      throw new NotFoundException('Пользователь не найден');
+    }
+
+    if (!user.paymentMethodId) {
+      throw new Error('Нет сохраненного метода оплаты для автопродления');
+    }
+
+    user.autoRenewalEnabled = true;
+
+    // Если у пользователя есть активная подписка, устанавливаем дату следующего платежа
+    if (user.role === UserRole.PREMIUM && user.subscriptionExpiresAt) {
+      user.nextPaymentDate = addDays(user.subscriptionExpiresAt, -3);
+    }
+
+    await this.userRepository.save(user);
+    this.logger.log(`Автопродление включено для пользователя ${userId}`);
+  }
+
+  /**
+   * Отмена подписки (деактивация премиум-статуса)
+   */
+  async cancelSubscription(userId: string): Promise<void> {
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+
+    if (!user) {
+      throw new NotFoundException('Пользователь не найден');
+    }
+
+    // Отключаем автопродление и сбрасываем премиум-статус
+    user.autoRenewalEnabled = false;
+    user.role = UserRole.FREE;
+    user.subscriptionExpiresAt = null;
+    user.nextPaymentDate = null;
+
+    await this.userRepository.save(user);
+    this.logger.log(`Подписка отменена для пользователя ${userId}`);
+  }
+
+  /**
+   * Задание для автоматического продления подписок
+   * Запускается каждый день в 01:00
+   */
+  @Cron(CronExpression.EVERY_DAY_AT_1AM)
+  async processAutoRenewals(): Promise<void> {
+    this.logger.log('Запуск автоматического продления подписок...');
+
+    // Находим пользователей с включенным автопродлением, у которых дата следующего платежа наступила
+    const usersToRenew = await this.userRepository.find({
+      where: {
+        autoRenewalEnabled: true,
+        paymentMethodId: Not(IsNull()),
+        nextPaymentDate: LessThan(new Date()),
+      },
+    });
+
+    if (usersToRenew.length === 0) {
+      this.logger.log('Нет подписок для автоматического продления');
+      return;
+    }
+
+    this.logger.log(`Найдено ${usersToRenew.length} подписок для продления`);
+
+    for (const user of usersToRenew) {
+      try {
+        await this.createRecurringPayment(user.id);
+        this.logger.log(
+          `Автоматическое продление для пользователя ${user.id} запущено`,
+        );
+      } catch (error) {
+        this.logger.error(
+          `Ошибка при автоматическом продлении для пользователя ${user.id}: ${error.message}`,
+        );
+      }
+    }
+
+    this.logger.log('Обработка автоматических продлений завершена');
+  }
+
+  /**
+   * Создание повторяющегося платежа для автопродления
+   */
+  private async createRecurringPayment(userId: string): Promise<void> {
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+
+    if (!user || !user.paymentMethodId) {
+      throw new Error(
+        'Пользователь не найден или нет сохраненного метода оплаты',
+      );
+    }
+
+    // Создаем платеж с использованием сохраненного метода оплаты
+    await this.paymentService.createRecurringPayment(
+      userId,
+      PaymentType.PREMIUM_MONTHLY,
+      user.paymentMethodId,
+    );
+
+    // Обновляем дату следующего платежа
+    if (user.subscriptionExpiresAt) {
+      const newExpiryDate = addMonths(user.subscriptionExpiresAt, 1);
+      user.nextPaymentDate = addDays(newExpiryDate, -3);
+      await this.userRepository.save(user);
+    }
   }
 }

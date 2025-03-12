@@ -1,4 +1,4 @@
-import { IsEnum, IsOptional, IsString } from 'class-validator';
+import { IsBoolean, IsEnum, IsOptional, IsString } from 'class-validator';
 import { PaymentType } from '../payment.entity';
 
 export class CreatePaymentDto {
@@ -12,4 +12,8 @@ export class CreatePaymentDto {
   @IsString()
   @IsOptional()
   returnUrl?: string;
+
+  @IsBoolean()
+  @IsOptional()
+  savePaymentMethod?: boolean;
 }

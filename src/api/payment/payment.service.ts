@@ -7,7 +7,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { PaymentEntity, PaymentStatus, PaymentType } from './payment.entity';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { UserEntity, UserRole } from '../user/user.entity';
-import { addMonths } from 'date-fns';
+import { addMonths, addDays } from 'date-fns';
 import {
   YooMoneyNotificationDto,
   YooMoneyEventType,
@@ -77,9 +77,11 @@ export class PaymentService {
           this.configService.get<string>('PAYMENT_RETURN_URL'),
       },
       description,
+      save_payment_method: createPaymentDto.savePaymentMethod || false,
       metadata: {
         userId,
         paymentType: createPaymentDto.type,
+        savePaymentMethod: createPaymentDto.savePaymentMethod || false,
       },
     };
 
@@ -166,6 +168,20 @@ export class PaymentService {
 
         // Активируем премиум-подписку для пользователя
         await this.activatePremiumSubscription(payment.userId, payment.type);
+
+        // Если был запрос на сохранение метода оплаты и метод оплаты доступен
+        if (
+          payment.metadata?.savePaymentMethod === true &&
+          object.payment_method?.id
+        ) {
+          await this.savePaymentMethod(
+            payment.userId,
+            object.payment_method.id,
+            object.payment_method.card
+              ? `${object.payment_method.card.card_type} *${object.payment_method.card.last4}`
+              : 'Сохраненный метод оплаты',
+          );
+        }
       }
 
       // Если платеж ожидает подтверждения и требуется автоматическое подтверждение
@@ -184,6 +200,45 @@ export class PaymentService {
         { error },
       );
       throw error;
+    }
+  }
+
+  /**
+   * Сохранение метода оплаты для пользователя
+   */
+  private async savePaymentMethod(
+    userId: string,
+    paymentMethodId: string,
+    paymentMethodInfo: string,
+  ): Promise<void> {
+    try {
+      const user = await this.userRepository.findOne({ where: { id: userId } });
+
+      if (!user) {
+        this.logger.error(
+          `Пользователь с ID ${userId} не найден при сохранении метода оплаты`,
+        );
+        return;
+      }
+
+      user.paymentMethodId = paymentMethodId;
+      user.paymentMethodInfo = paymentMethodInfo;
+      user.autoRenewalEnabled = true;
+
+      // Если у пользователя есть активная подписка, устанавливаем дату следующего платежа
+      if (user.role === UserRole.PREMIUM && user.subscriptionExpiresAt) {
+        user.nextPaymentDate = addDays(user.subscriptionExpiresAt, -3);
+      }
+
+      await this.userRepository.save(user);
+      this.logger.log(
+        `Метод оплаты сохранен для пользователя ${userId}: ${paymentMethodInfo}`,
+      );
+    } catch (error) {
+      this.logger.error(
+        `Ошибка при сохранении метода оплаты: ${error.message}`,
+        { error },
+      );
     }
   }
 
@@ -369,5 +424,77 @@ export class PaymentService {
    */
   getPaymentRepository(): Repository<PaymentEntity> {
     return this.paymentRepository;
+  }
+
+  /**
+   * Получение цены подписки
+   */
+  getPremiumMonthlyPrice(): number {
+    return this.premiumMonthlyPrice;
+  }
+
+  /**
+   * Создание повторяющегося платежа с использованием сохраненного метода оплаты
+   */
+  async createRecurringPayment(
+    userId: string,
+    type: PaymentType,
+    paymentMethodId: string,
+  ): Promise<PaymentEntity> {
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+
+    if (!user) {
+      throw new NotFoundException('Пользователь не найден');
+    }
+
+    // Сборка параметров для создания платежа
+    const amount = this.getPriceByType(type);
+    const idempotenceKey = uuidv4();
+    const description = `Автоматическое продление подписки на премиум-тариф`;
+
+    // Создание платежа в YooMoney с использованием сохраненного метода оплаты
+    const createPaymentPayload: ICreatePayment = {
+      amount: {
+        value: amount.toFixed(2),
+        currency: 'RUB',
+      },
+      payment_method_id: paymentMethodId,
+      description,
+      metadata: {
+        userId,
+        paymentType: type,
+        isRecurring: true,
+      },
+    };
+
+    try {
+      // Создание платежа в YooMoney
+      const payment = await this.yooCheckout.createPayment(
+        createPaymentPayload,
+        idempotenceKey,
+      );
+
+      // Создание записи о платеже в нашей БД
+      const paymentEntity = this.paymentRepository.create({
+        userId,
+        paymentId: payment.id,
+        status: payment.status as PaymentStatus,
+        amount,
+        type,
+        description,
+        metadata: {
+          ...payment.metadata,
+          isRecurring: true,
+        },
+      });
+
+      return this.paymentRepository.save(paymentEntity);
+    } catch (error) {
+      this.logger.error(
+        `Ошибка при создании повторяющегося платежа: ${error.message}`,
+        { error },
+      );
+      throw error;
+    }
   }
 }

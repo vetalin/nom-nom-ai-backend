@@ -146,3 +146,84 @@ PREMIUM_MONTHLY_PRICE=299
 
 Подробная документация по YooMoney API доступна по адресу:
 https://github.com/a2seven/yoocheckout/blob/dev/README.ru.md
+
+## API управления подпиской
+
+### Получение информации о подписке
+
+```
+GET /subscription
+```
+
+#### Требования
+
+- Авторизация (JWT токен)
+
+#### Ответ
+
+```json
+{
+  "isActive": true,
+  "type": "premium_monthly",
+  "expiresAt": "2023-08-10T12:00:00Z",
+  "nextPaymentDate": "2023-08-07T12:00:00Z",
+  "nextPaymentAmount": 59,
+  "hasPaymentMethod": true,
+  "paymentMethodInfo": "MasterCard *4444"
+}
+```
+
+### Включение автопродления подписки
+
+```
+POST /subscription/enable-auto-renewal
+```
+
+#### Требования
+
+- Авторизация (JWT токен)
+- Наличие сохраненного метода оплаты
+
+#### Ответ
+
+```json
+{
+  "success": true
+}
+```
+
+### Отключение автопродления подписки
+
+```
+POST /subscription/disable-auto-renewal
+```
+
+#### Требования
+
+- Авторизация (JWT токен)
+
+#### Ответ
+
+```json
+{
+  "success": true
+}
+```
+
+### Отмена подписки
+
+```
+POST /subscription/cancel
+```
+
+#### Требования
+
+- Авторизация (JWT токен)
+
+#### Ответ
+
+```json
+{
+  "success": true
+}
+```
