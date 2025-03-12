@@ -104,7 +104,28 @@ export class PaymentService {
         metadata: payment.metadata,
       });
 
-      return this.paymentRepository.save(paymentEntity);
+      const savedPayment = await this.paymentRepository.save(paymentEntity);
+
+      // Если мы в режиме разработки и включена опция автоматического подтверждения платежей,
+      // имитируем успешный платеж без необходимости webhook
+      if (
+        this.configService.get<string>('NODE_ENV') === 'development' &&
+        createPaymentDto.autoConfirmInDev
+      ) {
+        this.logger.log(
+          `Режим разработки: автоматическое подтверждение платежа ${payment.id}`,
+        );
+        // Запускаем имитацию webhook асинхронно, чтобы не блокировать ответ
+        setTimeout(() => {
+          this.simulatePaymentNotification(payment.id).catch((error) => {
+            this.logger.error(
+              `Ошибка при автоматическом подтверждении платежа: ${error.message}`,
+            );
+          });
+        }, 2000); // Имитируем задержку в 2 секунды
+      }
+
+      return savedPayment;
     } catch (error) {
       this.logger.error(`Ошибка при создании платежа: ${error.message}`, {
         error,
@@ -496,5 +517,58 @@ export class PaymentService {
       );
       throw error;
     }
+  }
+
+  /**
+   * Имитация уведомления от YooMoney для тестирования в dev-режиме
+   */
+  async simulatePaymentNotification(paymentId: string): Promise<void> {
+    // Проверяем, что мы в режиме разработки
+    if (this.configService.get<string>('NODE_ENV') !== 'development') {
+      this.logger.warn(
+        'Попытка имитации webhook в не-dev окружении. Операция отменена.',
+      );
+      return;
+    }
+
+    this.logger.log(`Имитация webhook для платежа ${paymentId}`);
+
+    // Получаем платеж из БД
+    const payment = await this.paymentRepository.findOne({
+      where: { paymentId },
+    });
+
+    if (!payment) {
+      throw new NotFoundException(`Платеж с ID ${paymentId} не найден`);
+    }
+
+    // Создаем имитацию уведомления от YooMoney
+    const mockNotification: YooMoneyNotificationDto = {
+      event: YooMoneyEventType.PAYMENT_SUCCEEDED,
+      object: {
+        id: paymentId,
+        status: PaymentStatus.SUCCEEDED,
+        amount: {
+          value: payment.amount.toString(),
+          currency: 'RUB',
+        },
+        payment_method: payment.metadata?.savePaymentMethod
+          ? {
+              id: `pm_${uuidv4().substring(0, 8)}`,
+              saved: true,
+              card: {
+                first6: '555555',
+                last4: '4444',
+                card_type: 'MasterCard',
+              },
+            }
+          : undefined,
+        metadata: payment.metadata,
+      },
+    };
+
+    // Обрабатываем имитированное уведомление
+    await this.processPaymentNotification(mockNotification);
+    this.logger.log(`Имитация webhook для платежа ${paymentId} завершена`);
   }
 }

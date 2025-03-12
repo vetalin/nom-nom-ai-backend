@@ -20,9 +20,13 @@ POST /payment
 {
   "type": "premium_monthly",
   "description": "Оплата ежемесячной подписки на премиум-тариф",
-  "returnUrl": "https://nom-nom-ai.ru/payment/success"
+  "returnUrl": "https://nom-nom-ai.ru/payment/success",
+  "savePaymentMethod": true,
+  "autoConfirmInDev": true
 }
 ```
+
+> Примечание: параметр `autoConfirmInDev` используется только в режиме разработки для автоматического подтверждения платежа без необходимости получения webhook от YooMoney.
 
 #### Ответ
 
@@ -131,6 +135,29 @@ POST /payment/webhook
 }
 ```
 
+### Имитация webhook для тестирования (только для dev-режима)
+
+```
+POST /payment/dev-webhook/:paymentId
+```
+
+#### Требования
+
+- Авторизация (JWT токен)
+- Режим разработки (NODE_ENV=development)
+
+#### Параметры
+
+- `paymentId` - ID платежа в системе YooMoney
+
+#### Ответ
+
+```json
+{
+  "success": true
+}
+```
+
 ## Настройка
 
 Для работы с модулем необходимо указать следующие переменные окружения:
@@ -140,7 +167,31 @@ YOOMONEY_SHOP_ID=your_shop_id
 YOOMONEY_SECRET_KEY=your_secret_key
 PAYMENT_RETURN_URL=https://nom-nom-ai.ru/payment/success
 PREMIUM_MONTHLY_PRICE=299
+NODE_ENV=development # для локальной разработки
 ```
+
+## Тестирование платежей в режиме разработки
+
+В режиме разработки (NODE_ENV=development) доступны два способа тестирования платежей без необходимости получения реальных webhook от YooMoney:
+
+1. **Автоматическое подтверждение при создании платежа**:
+   При создании платежа укажите параметр `autoConfirmInDev: true`. Платеж будет автоматически подтвержден через 2 секунды после создания.
+
+   ```json
+   {
+     "type": "premium_monthly",
+     "autoConfirmInDev": true
+   }
+   ```
+
+2. **Ручная имитация webhook**:
+   Вызовите эндпоинт `/payment/dev-webhook/:paymentId` для имитации webhook от YooMoney.
+
+   ```
+   POST /payment/dev-webhook/22e12f66-000f-5000-8000-18db351245c7
+   ```
+
+> **Важно**: Эти методы работают только в режиме разработки (NODE_ENV=development) и предназначены исключительно для тестирования.
 
 ## Документация YooMoney API
 

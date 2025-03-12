@@ -16,4 +16,12 @@ export class CreatePaymentDto {
   @IsBoolean()
   @IsOptional()
   savePaymentMethod?: boolean;
+
+  /**
+   * Флаг для автоматического подтверждения платежа в dev-режиме
+   * Используется только в режиме разработки для тестирования без webhook
+   */
+  @IsBoolean()
+  @IsOptional()
+  autoConfirmInDev?: boolean;
 }

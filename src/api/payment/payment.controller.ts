@@ -63,6 +63,20 @@ export class PaymentController {
   }
 
   /**
+   * Эндпоинт для имитации webhook от YooMoney в dev-режиме
+   * Используется только в режиме разработки для тестирования
+   */
+  @Post('dev-webhook/:paymentId')
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(200)
+  async simulateWebhook(
+    @Param('paymentId') paymentId: string,
+  ): Promise<{ success: boolean }> {
+    await this.paymentService.simulatePaymentNotification(paymentId);
+    return { success: true };
+  }
+
+  /**
    * Тестовый эндпоинт для создания платежа (для отладки)
    */
   @Post('test')
