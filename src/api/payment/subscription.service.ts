@@ -184,14 +184,14 @@ export class SubscriptionService {
       throw new NotFoundException('Пользователь не найден');
     }
 
-    // Отключаем автопродление и сбрасываем премиум-статус
+    // Отключаем только автопродление, но сохраняем премиум-статус до окончания оплаченного периода
     user.autoRenewalEnabled = false;
-    user.role = UserRole.FREE;
-    user.subscriptionExpiresAt = null;
     user.nextPaymentDate = null;
 
     await this.userRepository.save(user);
-    this.logger.log(`Подписка отменена для пользователя ${userId}`);
+    this.logger.log(
+      `Автопродление отключено для пользователя ${userId}. Премиум-статус сохранится до ${user.subscriptionExpiresAt}`,
+    );
   }
 
   /**
