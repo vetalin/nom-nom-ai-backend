@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, forwardRef } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { PaymentEntity } from './payment.entity';
 import { PaymentService } from './payment.service';
@@ -17,7 +17,23 @@ import { ScheduleModule } from '@nestjs/schedule';
     ScheduleModule.forRoot(),
   ],
   controllers: [PaymentController],
-  providers: [PaymentService, SubscriptionService],
+  providers: [
+    {
+      provide: PaymentService,
+      useClass: PaymentService,
+    },
+    {
+      provide: SubscriptionService,
+      useFactory: (paymentService: PaymentService) => {
+        return new SubscriptionService(
+          paymentService.getUserRepository(),
+          paymentService.getPaymentRepository(),
+          paymentService,
+        );
+      },
+      inject: [PaymentService],
+    },
+  ],
   exports: [PaymentService, SubscriptionService],
 })
 export class PaymentModule {}

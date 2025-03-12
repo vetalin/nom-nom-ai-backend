@@ -8,6 +8,10 @@ import { PaymentEntity, PaymentStatus, PaymentType } from './payment.entity';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { UserEntity, UserRole } from '../user/user.entity';
 import { addMonths } from 'date-fns';
+import {
+  YooMoneyNotificationDto,
+  YooMoneyEventType,
+} from './dto/yoomoney-notification.dto';
 
 @Injectable()
 export class PaymentService {
@@ -128,19 +132,17 @@ export class PaymentService {
   /**
    * Обработка уведомления от YooMoney
    */
-  async processPaymentNotification(notification: any): Promise<void> {
-    const { object } = notification;
+  async processPaymentNotification(
+    notification: YooMoneyNotificationDto,
+  ): Promise<void> {
+    const { object, event } = notification;
 
-    if (!object || !object.id) {
-      this.logger.error('Некорректное уведомление о платеже');
-      return;
-    }
+    this.logger.log(
+      `Получено уведомление от YooMoney: ${event}, ID платежа: ${object.id}`,
+    );
 
     try {
-      // Получаем информацию о платеже из YooMoney
-      const paymentInfo = await this.yooCheckout.getPayment(object.id);
-
-      // Находим платеж в нашей БД
+      // Проверяем, есть ли платеж в нашей БД
       const payment = await this.paymentRepository.findOne({
         where: { paymentId: object.id },
       });
@@ -151,7 +153,7 @@ export class PaymentService {
       }
 
       // Обновляем статус платежа
-      payment.status = paymentInfo.status as PaymentStatus;
+      payment.status = object.status as PaymentStatus;
 
       // Если платеж успешно оплачен, устанавливаем дату оплаты
       if (payment.status === PaymentStatus.SUCCEEDED) {
@@ -161,11 +163,72 @@ export class PaymentService {
         await this.activatePremiumSubscription(payment.userId, payment.type);
       }
 
+      // Если платеж ожидает подтверждения и требуется автоматическое подтверждение
+      if (event === YooMoneyEventType.PAYMENT_WAITING_FOR_CAPTURE) {
+        await this.capturePayment(object.id);
+      }
+
       // Сохраняем обновленный платеж
       await this.paymentRepository.save(payment);
+      this.logger.log(
+        `Платеж ${object.id} обновлен, статус: ${payment.status}`,
+      );
     } catch (error) {
       this.logger.error(
         `Ошибка при обработке уведомления о платеже: ${error.message}`,
+        error.stack,
+      );
+      throw error;
+    }
+  }
+
+  /**
+   * Подтверждение платежа
+   */
+  private async capturePayment(paymentId: string): Promise<void> {
+    try {
+      const idempotenceKey = uuidv4();
+
+      const payment = await this.paymentRepository.findOne({
+        where: { paymentId },
+      });
+
+      if (!payment) {
+        this.logger.error(
+          `Платеж с ID ${paymentId} не найден в базе данных при попытке подтверждения`,
+        );
+        return;
+      }
+
+      const capturePayload = {
+        amount: {
+          value: payment.amount.toString(),
+          currency: 'RUB',
+        },
+      };
+
+      this.logger.log(`Подтверждение платежа ${paymentId}...`);
+      const capturedPayment = await this.yooCheckout.capturePayment(
+        paymentId,
+        capturePayload,
+        idempotenceKey,
+      );
+
+      // Обновляем статус платежа
+      payment.status = capturedPayment.status as PaymentStatus;
+
+      if (payment.status === PaymentStatus.SUCCEEDED) {
+        payment.paidAt = new Date();
+        await this.activatePremiumSubscription(payment.userId, payment.type);
+      }
+
+      await this.paymentRepository.save(payment);
+      this.logger.log(
+        `Платеж ${paymentId} успешно подтвержден, статус: ${payment.status}`,
+      );
+    } catch (error) {
+      this.logger.error(
+        `Ошибка при подтверждении платежа ${paymentId}: ${error.message}`,
         error.stack,
       );
       throw error;
@@ -230,5 +293,76 @@ export class PaymentService {
       default:
         return 'Оплата в сервисе NomNom';
     }
+  }
+
+  /**
+   * Проверка статуса платежа через API YooMoney
+   */
+  async checkPaymentStatus(paymentId: string): Promise<void> {
+    try {
+      // Получаем текущий платеж из нашей БД
+      const payment = await this.paymentRepository.findOne({
+        where: { paymentId },
+      });
+
+      if (!payment) {
+        this.logger.error(`Платеж с ID ${paymentId} не найден в базе данных`);
+        return;
+      }
+
+      // Запрашиваем актуальную информацию о платеже из YooMoney
+      const paymentInfo = await this.yooCheckout.getPayment(paymentId);
+
+      // Если статус не изменился, выходим
+      if (payment.status === paymentInfo.status) {
+        this.logger.log(
+          `Статус платежа ${paymentId} не изменился: ${payment.status}`,
+        );
+        return;
+      }
+
+      // Обновляем статус платежа
+      payment.status = paymentInfo.status as PaymentStatus;
+      this.logger.log(
+        `Статус платежа ${paymentId} обновлен на ${payment.status}`,
+      );
+
+      // Если платеж успешно оплачен, устанавливаем дату оплаты
+      if (payment.status === PaymentStatus.SUCCEEDED) {
+        payment.paidAt = new Date();
+
+        // Активируем премиум-подписку для пользователя
+        await this.activatePremiumSubscription(payment.userId, payment.type);
+      }
+
+      // Если платеж ожидает подтверждения, подтверждаем его
+      if (payment.status === PaymentStatus.WAITING_FOR_CAPTURE) {
+        await this.capturePayment(paymentId);
+        return; // Возвращаемся, так как capturePayment сам сохраняет обновленный платеж
+      }
+
+      // Сохраняем обновленный платеж
+      await this.paymentRepository.save(payment);
+    } catch (error) {
+      this.logger.error(
+        `Ошибка при проверке статуса платежа ${paymentId}: ${error.message}`,
+        error.stack,
+      );
+      throw error;
+    }
+  }
+
+  /**
+   * Возвращает репозиторий пользователей
+   */
+  getUserRepository(): Repository<UserEntity> {
+    return this.userRepository;
+  }
+
+  /**
+   * Возвращает репозиторий платежей
+   */
+  getPaymentRepository(): Repository<PaymentEntity> {
+    return this.paymentRepository;
   }
 }

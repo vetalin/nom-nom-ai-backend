@@ -12,6 +12,7 @@ import { CreatePaymentDto } from './dto/create-payment.dto';
 import { PaymentEntity, PaymentType } from './payment.entity';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { User } from '../../decorators/user/user.decorator';
+import { YooMoneyNotificationDto } from './dto/yoomoney-notification.dto';
 
 @Controller('payment')
 export class PaymentController {
@@ -55,7 +56,7 @@ export class PaymentController {
   @Post('webhook')
   @HttpCode(200)
   async handlePaymentWebhook(
-    @Body() notification: any,
+    @Body() notification: YooMoneyNotificationDto,
   ): Promise<{ success: boolean }> {
     await this.paymentService.processPaymentNotification(notification);
     return { success: true };
