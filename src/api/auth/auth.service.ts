@@ -89,6 +89,10 @@ export class AuthService {
     const verificationCodeExpires = new Date();
     verificationCodeExpires.setHours(verificationCodeExpires.getHours() + 1);
 
+    if (process.env.NODE_ENV === 'development') {
+      console.log({ verificationCode });
+    }
+
     // Сохраняем код верификации
     await this.userService.updateUser(createdUser.id, {
       verificationCode,
