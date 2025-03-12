@@ -89,7 +89,7 @@ export class AuthService {
     const verificationCodeExpires = new Date();
     verificationCodeExpires.setHours(verificationCodeExpires.getHours() + 1);
 
-    if (process.env.NODE_ENV === 'development') {
+    if (process.env.NODE_ENV !== 'production') {
       console.log({ verificationCode });
     }
 

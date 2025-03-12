@@ -109,7 +109,7 @@ export class PaymentService {
       // Если мы в режиме разработки и включена опция автоматического подтверждения платежей,
       // имитируем успешный платеж без необходимости webhook
       if (
-        this.configService.get<string>('NODE_ENV') === 'development' &&
+        process.env.NODE_ENV !== 'production' &&
         createPaymentDto.autoConfirmInDev
       ) {
         this.logger.log(
@@ -191,10 +191,7 @@ export class PaymentService {
         await this.activatePremiumSubscription(payment.userId, payment.type);
 
         // Если был запрос на сохранение метода оплаты и метод оплаты доступен
-        if (
-          payment.metadata?.savePaymentMethod === true &&
-          object.payment_method?.id
-        ) {
+        if (payment.metadata?.savePaymentMethod && object.payment_method?.id) {
           await this.savePaymentMethod(
             payment.userId,
             object.payment_method.id,
@@ -524,7 +521,7 @@ export class PaymentService {
    */
   async simulatePaymentNotification(paymentId: string): Promise<void> {
     // Проверяем, что мы в режиме разработки
-    if (this.configService.get<string>('NODE_ENV') !== 'development') {
+    if (process.env.NODE_ENV === 'production') {
       this.logger.warn(
         'Попытка имитации webhook в не-dev окружении. Операция отменена.',
       );
@@ -545,6 +542,7 @@ export class PaymentService {
     // Создаем имитацию уведомления от YooMoney
     const mockNotification: YooMoneyNotificationDto = {
       event: YooMoneyEventType.PAYMENT_SUCCEEDED,
+      type: 'notification',
       object: {
         id: paymentId,
         status: PaymentStatus.SUCCEEDED,
@@ -556,6 +554,7 @@ export class PaymentService {
           ? {
               id: `pm_${uuidv4().substring(0, 8)}`,
               saved: true,
+              type: 'bank_card',
               card: {
                 first6: '555555',
                 last4: '4444',
@@ -564,6 +563,10 @@ export class PaymentService {
             }
           : undefined,
         metadata: payment.metadata,
+        paid: true,
+        created_at: new Date().toISOString(),
+        refundable: false,
+        test: false,
       },
     };
 
