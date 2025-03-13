@@ -12,6 +12,8 @@ import {
   YooMoneyNotificationDto,
   YooMoneyEventType,
 } from './dto/yoomoney-notification.dto';
+import { TelegramService } from '../../services/telegram.service';
+import { OpenAiService } from '../../services/openai.service';
 
 @Injectable()
 export class PaymentService {
@@ -25,6 +27,8 @@ export class PaymentService {
     @InjectRepository(UserEntity)
     private readonly userRepository: Repository<UserEntity>,
     private readonly configService: ConfigService,
+    private readonly telegramService: TelegramService,
+    private readonly openAiService: OpenAiService,
   ) {
     // Инициализация YooCheckout клиента
     const shopId = this.configService.get<string>('YOOMONEY_SHOP_ID');
@@ -212,6 +216,9 @@ export class PaymentService {
       this.logger.log(
         `Платеж ${object.id} обновлен, статус: ${payment.status}`,
       );
+
+      // Отправка уведомления в Telegram о статусе платежа
+      await this.sendPaymentNotificationToTelegram(payment, payment.status);
     } catch (error) {
       this.logger.error(
         `Ошибка при обработке уведомления о платеже: ${error.message}`,
@@ -304,6 +311,9 @@ export class PaymentService {
       this.logger.log(
         `Платеж ${paymentId} успешно подтвержден, статус: ${payment.status}`,
       );
+
+      // Отправка уведомления в Telegram о статусе платежа
+      await this.sendPaymentNotificationToTelegram(payment, payment.status);
     } catch (error) {
       this.logger.error(
         `Ошибка при подтверждении платежа ${paymentId}: ${error.message}`,
@@ -421,6 +431,9 @@ export class PaymentService {
 
       // Сохраняем обновленный платеж
       await this.paymentRepository.save(payment);
+
+      // Отправка уведомления в Telegram о статусе платежа
+      await this.sendPaymentNotificationToTelegram(payment, payment.status);
     } catch (error) {
       this.logger.error(
         `Ошибка при проверке статуса платежа ${paymentId}: ${error.message}`,
@@ -573,5 +586,71 @@ export class PaymentService {
     // Обрабатываем имитированное уведомление
     await this.processPaymentNotification(mockNotification);
     this.logger.log(`Имитация webhook для платежа ${paymentId} завершена`);
+  }
+
+  /**
+   * Отправка уведомления в Telegram о статусе платежа
+   */
+  private async sendPaymentNotificationToTelegram(
+    payment: PaymentEntity,
+    status: PaymentStatus,
+  ): Promise<void> {
+    try {
+      const user = await this.userRepository.findOne({
+        where: { id: payment.userId },
+      });
+
+      if (!user) {
+        this.logger.error(`Пользователь с ID ${payment.userId} не найден`);
+        return;
+      }
+
+      let message = '';
+
+      if (status === PaymentStatus.SUCCEEDED) {
+        // Генерируем поздравительный тост с помощью OpenAI
+        const toast = await this.openAiService.createCompletion(
+          'Сгенерируй короткий и оригинальный поздравительный тост на русском языке для человека, который только что получил уведомление о том, что кто-то оплатил премиум-подписку на сервис рецептов. Тост должен быть не более 3-4 предложений.',
+        );
+
+        message =
+          `🎉 *Успешная оплата!*\n\n` +
+          `Пользователь: ${user.email}\n` +
+          `Сумма: ${payment.amount} руб.\n` +
+          `Тип: ${this.getDescriptionByType(payment.type)}\n` +
+          `ID платежа: ${payment.paymentId}\n\n` +
+          `*Тост в честь нового премиум-пользователя:*\n${toast}`;
+      } else if (
+        status === PaymentStatus.FAILED ||
+        status === PaymentStatus.CANCELED
+      ) {
+        message =
+          `❌ *Неудачная оплата*\n\n` +
+          `Пользователь: ${user.email}\n` +
+          `Сумма: ${payment.amount} руб.\n` +
+          `Тип: ${this.getDescriptionByType(payment.type)}\n` +
+          `ID платежа: ${payment.paymentId}\n` +
+          `Статус: ${status}`;
+      } else {
+        // Для других статусов просто информационное сообщение
+        message =
+          `ℹ️ *Обновление статуса платежа*\n\n` +
+          `Пользователь: ${user.email}\n` +
+          `Сумма: ${payment.amount} руб.\n` +
+          `Тип: ${this.getDescriptionByType(payment.type)}\n` +
+          `ID платежа: ${payment.paymentId}\n` +
+          `Статус: ${status}`;
+      }
+
+      // Используем ID чата для платежей из конфигурации
+      const paymentsChatId = this.configService.get('PAYMENTS_CHAT_ID');
+      await this.telegramService.createMessage(message, paymentsChatId);
+      this.logger.log(`Уведомление о платеже отправлено в Telegram`);
+    } catch (error) {
+      this.logger.error(
+        `Ошибка при отправке уведомления в Telegram: ${error.message}`,
+        { error },
+      );
+    }
   }
 }

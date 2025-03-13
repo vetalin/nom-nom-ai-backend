@@ -9,6 +9,8 @@ import { SubscriptionService } from './subscription.service';
 import { UserEntity } from '../user/user.entity';
 import { ScheduleModule } from '@nestjs/schedule';
 import { SubscriptionController } from './subscription.controller';
+import { TelegramService } from '../../services/telegram.service';
+import { OpenAiService } from '../../services/openai.service';
 
 @Module({
   imports: [
@@ -34,6 +36,8 @@ import { SubscriptionController } from './subscription.controller';
       },
       inject: [PaymentService],
     },
+    TelegramService,
+    OpenAiService,
   ],
   exports: [PaymentService, SubscriptionService],
 })

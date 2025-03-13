@@ -10,8 +10,9 @@ export class TelegramService {
     this.bot = new Telegraf(this.configService.get('TELEGRAM_BOT_TOKEN'));
   }
 
-  async createMessage(text: string): Promise<void> {
-    const feedbackChatId = this.configService.get('FEEDBACK_CHAT_ID');
+  async createMessage(text: string, chatId?: string): Promise<void> {
+    const feedbackChatId =
+      chatId || this.configService.get('FEEDBACK_CHAT_ID') || '-1002184471615';
     await this.bot.telegram.sendMessage(feedbackChatId, text, {
       parse_mode: 'Markdown',
     });
