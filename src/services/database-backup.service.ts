@@ -24,6 +24,8 @@ export class DatabaseBackupService {
   private readonly dbPort: string;
   private readonly retentionDays: number;
   private readonly backupBucketName: string;
+  private readonly postgresContainerName: string;
+  private readonly useDockerForBackup: boolean;
 
   constructor(private configService: ConfigService) {
     // Инициализация S3 с отдельными учетными данными для бэкапов
@@ -50,10 +52,49 @@ export class DatabaseBackupService {
       'BACKUP_RETENTION_DAYS',
       7,
     );
+    this.postgresContainerName = this.configService.get<string>(
+      'POSTGRES_CONTAINER_NAME',
+      'postgres_container',
+    );
+    this.useDockerForBackup = this.configService.get<boolean>(
+      'USE_DOCKER_FOR_BACKUP',
+      true,
+    );
 
     // Создаем директорию для бэкапов, если она не существует
     if (!fs.existsSync(this.backupDir)) {
       fs.mkdirSync(this.backupDir, { recursive: true });
+    }
+  }
+
+  // Проверка наличия необходимых утилит
+  private async checkRequiredTools(): Promise<boolean> {
+    try {
+      if (this.useDockerForBackup) {
+        // Проверяем наличие Docker
+        await execPromise('which docker');
+        // Проверяем доступность контейнера PostgreSQL
+        await execPromise(`docker ps | grep ${this.postgresContainerName}`);
+      } else {
+        // Проверяем наличие pg_dump
+        await execPromise('which pg_dump');
+      }
+      // Проверяем наличие gzip
+      await execPromise('which gzip');
+      return true;
+    } catch (error) {
+      if (this.useDockerForBackup) {
+        this.logger.error(
+          'Не найдены необходимые утилиты (docker) или контейнер PostgreSQL недоступен.',
+          error.message,
+        );
+      } else {
+        this.logger.error(
+          'Не найдены необходимые утилиты (pg_dump или gzip).',
+          error.message,
+        );
+      }
+      return false;
     }
   }
 
@@ -63,12 +104,29 @@ export class DatabaseBackupService {
     try {
       this.logger.log('Начало резервного копирования базы данных...');
 
+      // Проверяем наличие необходимых утилит
+      const toolsAvailable = await this.checkRequiredTools();
+      if (!toolsAvailable) {
+        this.logger.error(
+          'Резервное копирование отменено из-за отсутствия необходимых утилит.',
+        );
+        return;
+      }
+
       const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
       const backupFileName = `backup_${this.dbName}_${timestamp}.dump`;
       const backupFilePath = path.join(this.backupDir, backupFileName);
 
       // Создание дампа базы данных
-      const pgDumpCmd = `PGPASSWORD="${this.dbPass}" pg_dump -h ${this.dbHost} -p ${this.dbPort} -U ${this.dbUser} -d ${this.dbName} -F c -f ${backupFilePath}`;
+      let pgDumpCmd: string;
+
+      if (this.useDockerForBackup) {
+        // Используем Docker для выполнения pg_dump внутри контейнера PostgreSQL
+        pgDumpCmd = `docker exec ${this.postgresContainerName} pg_dump -U ${this.dbUser} -d ${this.dbName} -F c -f /tmp/${backupFileName} && docker cp ${this.postgresContainerName}:/tmp/${backupFileName} ${backupFilePath} && docker exec ${this.postgresContainerName} rm /tmp/${backupFileName}`;
+      } else {
+        // Используем локальную установку pg_dump
+        pgDumpCmd = `PGPASSWORD="${this.dbPass}" pg_dump -h ${this.dbHost} -p ${this.dbPort} -U ${this.dbUser} -d ${this.dbName} -F c -f ${backupFilePath}`;
+      }
 
       await execPromise(pgDumpCmd);
       this.logger.log(`Дамп базы данных создан: ${backupFilePath}`);

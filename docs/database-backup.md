@@ -4,6 +4,38 @@
 
 Система автоматически создает резервные копии базы данных PostgreSQL и загружает их в отдельное облачное хранилище S3 с использованием выделенного сервисного пользователя. Резервные копии создаются ежедневно в 2:00 ночи и хранятся в течение указанного периода времени (по умолчанию 7 дней).
 
+## Предварительные требования
+
+### Вариант 1: Использование Docker (рекомендуется)
+
+Если PostgreSQL запущен в Docker-контейнере, система может использовать этот контейнер для создания резервных копий. Для этого требуется:
+
+1. Доступ к Docker API с хост-машины
+2. Доступ к контейнеру PostgreSQL
+
+### Вариант 2: Локальная установка PostgreSQL клиента
+
+Если вы не используете Docker или предпочитаете использовать локальную установку pg_dump:
+
+#### Ubuntu/Debian
+
+```bash
+sudo apt-get update
+sudo apt-get install -y postgresql-client
+```
+
+#### CentOS/RHEL
+
+```bash
+sudo yum install -y postgresql
+```
+
+#### macOS
+
+```bash
+brew install postgresql
+```
+
 ## Настройка
 
 1. Добавьте следующие переменные окружения в файл `.env`:
@@ -12,6 +44,10 @@
 # Настройки для резервного копирования базы данных
 BACKUP_DIR=/path/to/backup/directory  # Директория для временного хранения резервных копий
 BACKUP_RETENTION_DAYS=7               # Количество дней хранения резервных копий
+
+# Настройки Docker для резервного копирования
+USE_DOCKER_FOR_BACKUP=true            # Использовать Docker для резервного копирования
+POSTGRES_CONTAINER_NAME=postgres_container  # Имя контейнера PostgreSQL
 ```
 
 2. Настройте переменные окружения для доступа к отдельному S3 bucket для резервных копий:
@@ -34,6 +70,23 @@ DATABASE_USER=postgres
 DATABASE_PASSWORD=your-password
 DATABASE_DB=your-database
 ```
+
+## Как это работает
+
+### При использовании Docker (USE_DOCKER_FOR_BACKUP=true)
+
+1. Система выполняет команду `pg_dump` внутри контейнера PostgreSQL
+2. Копирует созданный дамп из контейнера на хост-машину
+3. Сжимает дамп с помощью gzip
+4. Загружает сжатый дамп в S3
+5. Удаляет временные файлы
+
+### При использовании локальной установки (USE_DOCKER_FOR_BACKUP=false)
+
+1. Система использует локально установленный `pg_dump` для создания дампа
+2. Сжимает дамп с помощью gzip
+3. Загружает сжатый дамп в S3
+4. Удаляет временные файлы
 
 ## Использование
 
@@ -71,7 +124,21 @@ curl -X POST http://your-api-url/admin/backups/trigger -H "Authorization: Bearer
 
 1. Скачайте резервную копию из S3 (потребуются учетные данные для доступа к bucket с резервными копиями)
 2. Распакуйте файл: `gunzip backup_file.dump.gz`
-3. Восстановите базу данных: `pg_restore -h hostname -U username -d database_name -c backup_file.dump`
+3. Восстановите базу данных:
+
+   **С использованием Docker:**
+
+   ```bash
+   docker cp backup_file.dump postgres_container:/tmp/
+   docker exec postgres_container pg_restore -U postgres_user -d postgres_db -c /tmp/backup_file.dump
+   docker exec postgres_container rm /tmp/backup_file.dump
+   ```
+
+   **С использованием локальной установки:**
+
+   ```bash
+   pg_restore -h hostname -U username -d database_name -c backup_file.dump
+   ```
 
 ## Мониторинг
 
