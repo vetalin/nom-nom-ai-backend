@@ -139,9 +139,15 @@ export class AuthController {
 
   @Get('vkontakte/callback')
   @UseGuards(AuthGuard('vkontakte'))
-  async vkAuthCallback(@Request() req) {
+  async vkAuthCallback(@Request() req, @Response() res) {
     const { user, tokens } = await this.authService.handleSocialAuth(req.user);
-    return this.getRegisterResponseDto(user, tokens);
+    this.getRegisterResponseDto(user, tokens);
+
+    // Перенаправляем пользователя на фронтенд с токенами
+    const frontendUrl = this.configService.get('FRONTEND_URL');
+    return res.redirect(
+      `${frontendUrl}/oauth?access_token=${tokens.access_token}&refresh_token=${tokens.refresh_token}`,
+    );
   }
 
   @Get('yandex')
@@ -152,9 +158,16 @@ export class AuthController {
 
   @Get('yandex/callback')
   @UseGuards(AuthGuard('yandex'))
-  async yandexAuthCallback(@Request() req) {
+  async yandexAuthCallback(@Request() req, @Response() res) {
     const { user, tokens } = await this.authService.handleSocialAuth(req.user);
-    return this.getRegisterResponseDto(user, tokens);
+
+    this.getRegisterResponseDto(user, tokens);
+
+    // Перенаправляем пользователя на фронтенд с токенами
+    const frontendUrl = this.configService.get('FRONTEND_URL');
+    return res.redirect(
+      `${frontendUrl}/oauth?access_token=${tokens.access_token}&refresh_token=${tokens.refresh_token}`,
+    );
   }
 
   @Post('resend-verification-code')
