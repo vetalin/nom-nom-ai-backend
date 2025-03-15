@@ -5,6 +5,7 @@ import {
   Get,
   Request,
   UseGuards,
+  Response,
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { ValidationPipe } from '@pipes/validation.pipe';
@@ -21,10 +22,13 @@ import { ChangePasswordDto } from './types/ChangePassword.dto';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { AuthGuard } from '@nestjs/passport';
 import { ResendVerificationCodeDto } from './types/ResendVerificationCode.dto';
-
+import { ConfigService } from '@nestjs/config';
 @Controller('auth')
 export class AuthController {
-  constructor(private authService: AuthService) {}
+  constructor(
+    private authService: AuthService,
+    private configService: ConfigService,
+  ) {}
 
   @Post('login')
   async login(@Body(new ValidationPipe()) body: LoginRequestDto) {
@@ -116,9 +120,15 @@ export class AuthController {
 
   @Get('google/callback')
   @UseGuards(AuthGuard('google'))
-  async googleAuthCallback(@Request() req) {
+  async googleAuthCallback(@Request() req, @Response() res) {
     const { user, tokens } = await this.authService.handleSocialAuth(req.user);
-    return this.getRegisterResponseDto(user, tokens);
+    const responseData = this.getRegisterResponseDto(user, tokens);
+
+    // Перенаправляем пользователя на фронтенд с токенами
+    const frontendUrl = this.configService.get('FRONTEND_URL');
+    return res.redirect(
+      `${frontendUrl}/oauth?access_token=${tokens.access_token}&refresh_token=${tokens.refresh_token}`,
+    );
   }
 
   @Get('vkontakte')

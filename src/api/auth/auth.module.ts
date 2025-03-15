@@ -33,7 +33,7 @@ import { YandexStrategy } from './strategies/yandex.strategy';
     AuthService,
     JwtStrategy,
     LocalStrategy,
-    // GoogleStrategy,
+    GoogleStrategy,
     // VkStrategy,
     // YandexStrategy,
   ],
