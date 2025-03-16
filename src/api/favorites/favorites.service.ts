@@ -54,13 +54,14 @@ export class FavoritesService {
     });
   }
 
-  isFavoriteExists(userId: string, dishId: string): Promise<boolean> {
-    return this.favoritesRepository.exists({
+  async isFavoriteExists(userId: string, dishId: string): Promise<boolean> {
+    const favorite = await this.favoritesRepository.findOne({
       where: {
         user: { id: userId },
         dish: { id: dishId },
       },
     });
+    return !!favorite;
   }
 
   async getAllFavoriteDishes(userId: string): Promise<DishEntity[]> {
