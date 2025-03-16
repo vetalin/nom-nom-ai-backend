@@ -3,6 +3,9 @@ FROM node:20.17.0 AS build
 # Устанавливаем рабочую директорию
 WORKDIR /app
 
+# Устанавливаем PostgreSQL клиент для команды pg_dump
+RUN apk update && apk add postgresql-client
+
 # Install app dependencies
 # A wildcard (*) is used to ensure both package.json and package-lock.json are copied
 COPY package*.json ./

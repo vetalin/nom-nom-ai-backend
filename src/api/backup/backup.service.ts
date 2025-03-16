@@ -46,20 +46,31 @@ export class BackupService {
     this.dbUser = this.configService.get<string>('DATABASE_USER');
     this.dbPass = this.configService.get<string>('DATABASE_PASSWORD');
     this.dbName = this.configService.get<string>('DATABASE_DB');
-    this.dbHost = this.configService.get<string>('DATABASE_HOST', 'localhost');
+
+    // Используем имя контейнера PostgreSQL как хост, если мы в Docker-сети
+    this.postgresContainerName = this.configService.get<string>(
+      'POSTGRES_CONTAINER_NAME',
+      'postgres_container',
+    );
+
+    // Если мы в Docker-сети, используем имя контейнера как хост
+    const useDockerNetwork = this.configService.get<boolean>(
+      'USE_DOCKER_NETWORK',
+      true,
+    );
+
+    this.dbHost = useDockerNetwork
+      ? this.postgresContainerName
+      : this.configService.get<string>('DATABASE_HOST', 'localhost');
+
     this.dbPort = this.configService.get<string>('DATABASE_PORT', '5432');
     this.retentionDays = this.configService.get<number>(
       'BACKUP_RETENTION_DAYS',
       7,
     );
-    this.postgresContainerName = this.configService.get<string>(
-      'POSTGRES_CONTAINER_NAME',
-      'postgres_container',
-    );
-    this.useDockerForBackup = this.configService.get<boolean>(
-      'USE_DOCKER_FOR_BACKUP',
-      false,
-    );
+
+    // Этот флаг больше не используется, так как мы не используем Docker CLI
+    this.useDockerForBackup = false;
 
     // Создаем директорию для бэкапов, если она не существует
     if (!fs.existsSync(this.backupDir)) {
@@ -70,30 +81,16 @@ export class BackupService {
   // Проверка наличия необходимых утилит
   private async checkRequiredTools(): Promise<boolean> {
     try {
-      if (this.useDockerForBackup) {
-        // Проверяем наличие Docker
-        await execPromise('which docker');
-        // Проверяем доступность контейнера PostgreSQL
-        await execPromise(`docker ps | grep ${this.postgresContainerName}`);
-      } else {
-        // Проверяем наличие pg_dump
-        await execPromise('which pg_dump');
-      }
+      // Проверяем наличие pg_dump
+      await execPromise('which pg_dump');
       // Проверяем наличие gzip
       await execPromise('which gzip');
       return true;
     } catch (error) {
-      if (this.useDockerForBackup) {
-        this.logger.error(
-          'Не найдены необходимые утилиты (docker) или контейнер PostgreSQL недоступен.',
-          error.message,
-        );
-      } else {
-        this.logger.error(
-          'Не найдены необходимые утилиты (pg_dump или gzip).',
-          error.message,
-        );
-      }
+      this.logger.error(
+        'Не найдены необходимые утилиты (pg_dump или gzip). Пожалуйста, установите их в контейнер.',
+        error.message,
+      );
       return false;
     }
   }
@@ -117,16 +114,8 @@ export class BackupService {
       const backupFileName = `backup_${this.dbName}_${timestamp}.dump`;
       const backupFilePath = path.join(this.backupDir, backupFileName);
 
-      // Создание дампа базы данных
-      let pgDumpCmd: string;
-
-      if (this.useDockerForBackup) {
-        // Используем Docker для выполнения pg_dump внутри контейнера PostgreSQL
-        pgDumpCmd = `docker exec ${this.postgresContainerName} pg_dump -U ${this.dbUser} -d ${this.dbName} -F c -f /tmp/${backupFileName} && docker cp ${this.postgresContainerName}:/tmp/${backupFileName} ${backupFilePath} && docker exec ${this.postgresContainerName} rm /tmp/${backupFileName}`;
-      } else {
-        // Используем локальную установку pg_dump
-        pgDumpCmd = `PGPASSWORD="${this.dbPass}" pg_dump -h ${this.dbHost} -p ${this.dbPort} -U ${this.dbUser} -d ${this.dbName} -F c -f ${backupFilePath}`;
-      }
+      // Создание дампа базы данных напрямую через сеть Docker
+      const pgDumpCmd = `PGPASSWORD="${this.dbPass}" pg_dump -h ${this.dbHost} -p ${this.dbPort} -U ${this.dbUser} -d ${this.dbName} -F c -f ${backupFilePath}`;
 
       await execPromise(pgDumpCmd);
       this.logger.log(`Дамп базы данных создан: ${backupFilePath}`);

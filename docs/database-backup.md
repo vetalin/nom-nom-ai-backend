@@ -14,16 +14,22 @@
 
 ## Предварительные требования
 
-### Вариант 1: Использование Docker (рекомендуется)
+### Работа в Docker-окружении
 
-Если PostgreSQL запущен в Docker-контейнере, система может использовать этот контейнер для создания резервных копий. Для этого требуется:
+Если ваше приложение работает в Docker-контейнере, вам необходимо:
 
-1. Доступ к Docker API с хост-машины
-2. Доступ к контейнеру PostgreSQL
+1. Установить PostgreSQL клиент внутри контейнера с бэкендом:
 
-### Вариант 2: Локальная установка PostgreSQL клиента
+   ```dockerfile
+   # Добавьте в Dockerfile вашего бэкенда
+   RUN apt-get update && apt-get install -y postgresql-client gzip
+   ```
 
-Если вы не используете Docker или предпочитаете использовать локальную установку pg_dump:
+2. Убедиться, что контейнеры находятся в одной Docker-сети и могут обращаться друг к другу по имени контейнера.
+
+### Работа вне Docker
+
+Если вы запускаете приложение вне Docker, установите PostgreSQL клиент:
 
 #### Ubuntu/Debian
 
@@ -50,13 +56,13 @@ brew install postgresql
 
 ```
 # Настройки для резервного копирования базы данных
-BACKUP_DIR=/path/to/backup/directory  # Директория для временного хранения резервных копий
-BACKUP_RETENTION_DAYS=7               # Количество дней хранения резервных копий
-BACKUP_API_KEY=your-secret-api-key    # Секретный ключ для доступа к вебхуку резервного копирования
+BACKUP_DIR=/tmp/backups                # Директория для временного хранения резервных копий
+BACKUP_RETENTION_DAYS=7                # Количество дней хранения резервных копий
+BACKUP_API_KEY=your-secret-api-key     # Секретный ключ для доступа к вебхуку резервного копирования
 
 # Настройки Docker для резервного копирования
-USE_DOCKER_FOR_BACKUP=false           # Использовать Docker для резервного копирования (по умолчанию false)
-POSTGRES_CONTAINER_NAME=postgres_container  # Имя контейнера PostgreSQL (если USE_DOCKER_FOR_BACKUP=true)
+USE_DOCKER_NETWORK=true                # Использовать Docker-сеть для подключения к PostgreSQL
+POSTGRES_CONTAINER_NAME=postgres_container  # Имя контейнера PostgreSQL (используется как хост при USE_DOCKER_NETWORK=true)
 ```
 
 2. Настройте переменные окружения для доступа к отдельному S3 bucket для резервных копий:
@@ -73,7 +79,6 @@ BACKUP_AWS_BUCKET_NAME=your-backup-bucket-name
 3. Убедитесь, что у вас настроены переменные окружения для доступа к базе данных:
 
 ```
-DATABASE_HOST=localhost
 DATABASE_PORT=5432
 DATABASE_USER=postgres
 DATABASE_PASSWORD=your-password
@@ -82,20 +87,21 @@ DATABASE_DB=your-database
 
 ## Как это работает
 
-### При использовании Docker (USE_DOCKER_FOR_BACKUP=true)
+### При работе в Docker-сети (USE_DOCKER_NETWORK=true)
 
-1. Система выполняет команду `pg_dump` внутри контейнера PostgreSQL
-2. Копирует созданный дамп из контейнера на хост-машину
+1. Система подключается к PostgreSQL по имени контейнера через Docker-сеть
+2. Создает дамп базы данных с помощью pg_dump
 3. Сжимает дамп с помощью gzip
 4. Загружает сжатый дамп в S3
 5. Удаляет временные файлы
 
-### При использовании локальной установки (USE_DOCKER_FOR_BACKUP=false)
+### При работе вне Docker-сети (USE_DOCKER_NETWORK=false)
 
-1. Система использует локально установленный `pg_dump` для создания дампа
-2. Сжимает дамп с помощью gzip
-3. Загружает сжатый дамп в S3
-4. Удаляет временные файлы
+1. Система подключается к PostgreSQL по указанному хосту (DATABASE_HOST)
+2. Создает дамп базы данных с помощью pg_dump
+3. Сжимает дамп с помощью gzip
+4. Загружает сжатый дамп в S3
+5. Удаляет временные файлы
 
 ## Использование
 
@@ -161,15 +167,14 @@ curl -X GET "http://your-api-url/admin/backups/webhook?key=your-secret-api-key"
 2. Распакуйте файл: `gunzip backup_file.dump.gz`
 3. Восстановите базу данных:
 
-   **С использованием Docker:**
+   **При работе в Docker-сети:**
 
    ```bash
-   docker cp backup_file.dump postgres_container:/tmp/
-   docker exec postgres_container pg_restore -U postgres_user -d postgres_db -c /tmp/backup_file.dump
-   docker exec postgres_container rm /tmp/backup_file.dump
+   # Восстановление напрямую через сеть Docker
+   PGPASSWORD="your-password" pg_restore -h postgres_container -p 5432 -U postgres_user -d postgres_db -c backup_file.dump
    ```
 
-   **С использованием локальной установки:**
+   **При работе вне Docker:**
 
    ```bash
    pg_restore -h hostname -U username -d database_name -c backup_file.dump
