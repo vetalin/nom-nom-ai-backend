@@ -4,7 +4,7 @@ FROM node:20.17.0 AS build
 WORKDIR /app
 
 # Устанавливаем PostgreSQL клиент для команды pg_dump
-RUN apk update && apk add postgresql-client
+RUN apt-get update && apt-get install -y postgresql-client gzip
 
 # Install app dependencies
 # A wildcard (*) is used to ensure both package.json and package-lock.json are copied
@@ -21,6 +21,9 @@ RUN npm run build
 FROM node:20.17.0-slim
 
 WORKDIR /app
+
+# Устанавливаем PostgreSQL клиент и gzip в финальном образе
+RUN apt-get update && apt-get install -y postgresql-client gzip
 
 # Копируем только необходимые файлы из предыдущего этапа
 COPY --from=build /app/dist ./dist
