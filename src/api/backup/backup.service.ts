@@ -50,7 +50,7 @@ export class BackupService {
     // Используем имя контейнера PostgreSQL как хост, если мы в Docker-сети
     this.postgresContainerName = this.configService.get<string>(
       'POSTGRES_CONTAINER_NAME',
-      'postgres',
+      'postgres_container',
     );
 
     // Если мы в Docker-сети, используем имя контейнера как хост
