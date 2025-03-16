@@ -63,7 +63,7 @@ export class BackupService {
       ? this.postgresContainerName
       : this.configService.get<string>('DATABASE_HOST', 'localhost');
 
-    this.dbPort = this.configService.get<string>('DATABASE_PORT', '5432');
+    this.dbPort = this.configService.get<string>('5432');
     this.retentionDays = this.configService.get<number>(
       'BACKUP_RETENTION_DAYS',
       7,
