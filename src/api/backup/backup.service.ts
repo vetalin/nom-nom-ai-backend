@@ -13,8 +13,8 @@ const readdirPromise = promisify(fs.readdir);
 const statPromise = promisify(fs.stat);
 
 @Injectable()
-export class DatabaseBackupService {
-  private readonly logger = new Logger(DatabaseBackupService.name);
+export class BackupService {
+  private readonly logger = new Logger(BackupService.name);
   private readonly s3: S3;
   private readonly backupDir: string;
   private readonly dbUser: string;
@@ -58,7 +58,7 @@ export class DatabaseBackupService {
     );
     this.useDockerForBackup = this.configService.get<boolean>(
       'USE_DOCKER_FOR_BACKUP',
-      true,
+      false,
     );
 
     // Создаем директорию для бэкапов, если она не существует
