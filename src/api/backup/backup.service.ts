@@ -335,8 +335,21 @@ export class BackupService {
       await execPromise(dropCommand);
       this.logger.log('База данных очищена');
 
+      // Создаем необходимые расширения
+      this.logger.log('Создание необходимых расширений...');
+      const createExtensionsCommand = `PGPASSWORD=${this.dbPassword} psql -h ${this.dbHost} -p ${this.dbPort} -U ${this.dbUser} -d ${this.dbName} -c "CREATE EXTENSION IF NOT EXISTS \\"uuid-ossp\\";"`;
+
+      this.logger.log(
+        `Выполнение команды создания расширений: ${createExtensionsCommand.replace(
+          this.dbPassword,
+          '******',
+        )}`,
+      );
+      await execPromise(createExtensionsCommand);
+      this.logger.log('Расширения созданы');
+
       // Затем восстанавливаем из бэкапа
-      const pgRestoreCommand = `PGPASSWORD=${this.dbPassword} pg_restore -h ${this.dbHost} -p ${this.dbPort} -U ${this.dbUser} -d ${this.dbName} -c ${uncompressedFilePath}`;
+      const pgRestoreCommand = `PGPASSWORD=${this.dbPassword} pg_restore -h ${this.dbHost} -p ${this.dbPort} -U ${this.dbUser} -d ${this.dbName} --no-owner --no-privileges -c -v ${uncompressedFilePath} || true`;
 
       this.logger.log(
         `Выполнение команды восстановления: ${pgRestoreCommand.replace(
