@@ -67,7 +67,7 @@ export class FavoritesService {
   async getAllFavoriteDishes(userId: string): Promise<DishEntity[]> {
     const favorites = await this.favoritesRepository.find({
       where: { user: { id: userId } },
-      relations: ['dish'],
+      relations: { dish: true },
     });
 
     return favorites.map((favorite) => favorite.dish);

@@ -100,7 +100,7 @@ export class DishController {
     }
 
     // Получаем userId из запроса, если пользователь авторизован
-    const userId = user?.id;
+    const userId = user?.id || user?.userId;
 
     // Если пользователь авторизован, получаем список его избранных блюд
     let favoriteIds: string[] = [];
