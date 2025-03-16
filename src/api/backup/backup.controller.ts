@@ -4,23 +4,46 @@ import {
   Logger,
   UnauthorizedException,
   Body,
+  HttpCode,
+  HttpStatus,
+  Get,
 } from '@nestjs/common';
 import { BackupService } from './backup.service';
 
-@Controller('admin/backups')
+@Controller('backup')
 export class BackupController {
   private readonly logger = new Logger(BackupController.name);
 
-  constructor(private backupService: BackupService) {}
+  constructor(private readonly backupService: BackupService) {}
 
-  @Post('trigger')
-  async triggerBackup(@Body() body: { key: string }) {
+  @Post('create')
+  @HttpCode(HttpStatus.OK)
+  async createBackup(@Body() body: { key: string }) {
     if (body.key !== 'GLyy2w0x9S776lYb1M') {
       this.logger.warn('Неверный ключ для резервного копирования');
       throw new UnauthorizedException('Неверный ключ');
     }
-    this.logger.log('Запущено ручное резервное копирование');
-    await this.backupService.triggerBackup();
-    return { message: 'Процесс резервного копирования запущен' };
+    return this.backupService.createBackup();
+  }
+
+  @Get('list')
+  @HttpCode(HttpStatus.OK)
+  async getBackups(@Body() body: { key: string }) {
+    if (body.key !== 'GLyy2w0x9S776lYb1M') {
+      this.logger.warn('Неверный ключ для резервного копирования');
+      throw new UnauthorizedException('Неверный ключ');
+    }
+    return this.backupService.getAvailableBackups();
+  }
+
+  @Post('restore')
+  @HttpCode(HttpStatus.OK)
+  async restoreBackup(@Body() body: { backupKey: string; key: string }) {
+    if (body.key !== 'GLyy2w0x9S776lYb1M') {
+      this.logger.warn('Неверный ключ для резервного копирования');
+      throw new UnauthorizedException('Неверный ключ');
+    }
+    await this.backupService.restoreFromS3Backup(body.backupKey);
+    return { message: 'Восстановление базы данных успешно завершено' };
   }
 }

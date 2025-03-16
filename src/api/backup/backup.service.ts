@@ -6,11 +6,13 @@ import { exec } from 'child_process';
 import { promisify } from 'util';
 import * as fs from 'fs';
 import * as path from 'path';
+import { mkdir } from 'fs/promises';
 
 const execPromise = promisify(exec);
 const unlinkPromise = promisify(fs.unlink);
 const readdirPromise = promisify(fs.readdir);
 const statPromise = promisify(fs.stat);
+const mkdirPromise = mkdir;
 
 @Injectable()
 export class BackupService {
@@ -18,7 +20,7 @@ export class BackupService {
   private readonly s3: S3;
   private readonly backupDir: string;
   private readonly dbUser: string;
-  private readonly dbPass: string;
+  private readonly dbPassword: string;
   private readonly dbName: string;
   private readonly dbHost: string;
   private readonly dbPort: string;
@@ -44,7 +46,7 @@ export class BackupService {
       '/tmp/backups',
     );
     this.dbUser = this.configService.get<string>('DATABASE_USER');
-    this.dbPass = this.configService.get<string>('DATABASE_PASSWORD');
+    this.dbPassword = this.configService.get<string>('DATABASE_PASSWORD');
     this.dbName = this.configService.get<string>('DATABASE_DB');
 
     // Используем имя контейнера PostgreSQL как хост, если мы в Docker-сети
@@ -120,7 +122,7 @@ export class BackupService {
       const backupFilePath = path.join(this.backupDir, backupFileName);
 
       // Создание дампа базы данных напрямую через сеть Docker
-      const pgDumpCmd = `PGPASSWORD="${this.dbPass}" pg_dump -h ${this.dbHost} -p ${this.dbPort} -U ${this.dbUser} -d ${this.dbName} -F c -f ${backupFilePath}`;
+      const pgDumpCmd = `PGPASSWORD="${this.dbPassword}" pg_dump -h ${this.dbHost} -p ${this.dbPort} -U ${this.dbUser} -d ${this.dbName} -F c -f ${backupFilePath}`;
 
       await execPromise(pgDumpCmd);
       this.logger.log(`Дамп базы данных создан: ${backupFilePath}`);
@@ -256,6 +258,127 @@ export class BackupService {
       );
     } catch (error) {
       this.logger.error(`Ошибка при очистке старых бэкапов: ${error.message}`);
+    }
+  }
+
+  // Метод для восстановления базы данных из S3 по ключу файла
+  async restoreFromS3Backup(backupKey: string): Promise<void> {
+    this.logger.log(
+      `Начало восстановления базы данных из S3 по ключу: ${backupKey}`,
+    );
+
+    // Создаем временную директорию для восстановления, если она не существует
+    const tempRestoreDir = path.join(this.backupDir, 'temp_restore');
+    await mkdirPromise(tempRestoreDir, { recursive: true });
+
+    // Генерируем уникальное имя файла для загруженной резервной копии
+    const timestamp = new Date().toISOString().replace(/:/g, '-');
+    const downloadedFileName = `downloaded_backup_${timestamp}.dump.gz`;
+    const downloadedFilePath = path.join(tempRestoreDir, downloadedFileName);
+    const uncompressedFilePath = downloadedFilePath.replace('.gz', '');
+
+    try {
+      // Получаем файл из S3
+      this.logger.log(
+        `Загрузка файла резервной копии из S3 по ключу: ${backupKey}`,
+      );
+
+      // Проверяем, существует ли файл в S3
+      try {
+        await this.s3
+          .headObject({
+            Bucket: this.backupBucketName,
+            Key: backupKey,
+          })
+          .promise();
+      } catch (error) {
+        this.logger.error(`Файл не найден в S3: ${backupKey}`);
+        throw new Error(`Файл резервной копии не найден в S3: ${backupKey}`);
+      }
+
+      // Загружаем файл из S3
+      const s3Object = await this.s3
+        .getObject({
+          Bucket: this.backupBucketName,
+          Key: backupKey,
+        })
+        .promise();
+
+      // Сохраняем файл локально
+      fs.writeFileSync(downloadedFilePath, s3Object.Body as Buffer);
+      this.logger.log(
+        `Файл резервной копии загружен из S3: ${downloadedFilePath}`,
+      );
+
+      // Распаковываем файл
+      this.logger.log(`Распаковка файла резервной копии`);
+      await execPromise(`gunzip -f ${downloadedFilePath}`);
+      this.logger.log(
+        `Файл резервной копии распакован: ${uncompressedFilePath}`,
+      );
+
+      // Восстанавливаем базу данных
+      this.logger.log(
+        `Восстановление базы данных из файла: ${uncompressedFilePath}`,
+      );
+      const pgRestoreCommand = `PGPASSWORD=${this.dbPassword} pg_restore -h ${this.dbHost} -p ${this.dbPort} -U ${this.dbUser} -d ${this.dbName} -c ${uncompressedFilePath}`;
+
+      this.logger.log(
+        `Выполнение команды восстановления: ${pgRestoreCommand.replace(
+          this.dbPassword,
+          '******',
+        )}`,
+      );
+      await execPromise(pgRestoreCommand);
+
+      this.logger.log('База данных успешно восстановлена');
+
+      // Очищаем временные файлы
+      await unlinkPromise(uncompressedFilePath);
+      this.logger.log(`Временные файлы удалены`);
+    } catch (error) {
+      this.logger.error(
+        `Ошибка при восстановлении базы данных: ${error.message}`,
+      );
+
+      // Пытаемся очистить временные файлы даже в случае ошибки
+      try {
+        if (fs.existsSync(downloadedFilePath)) {
+          await unlinkPromise(downloadedFilePath);
+        }
+        if (fs.existsSync(uncompressedFilePath)) {
+          await unlinkPromise(uncompressedFilePath);
+        }
+      } catch (cleanupError) {
+        this.logger.error(
+          `Ошибка при очистке временных файлов: ${cleanupError.message}`,
+        );
+      }
+
+      throw error;
+    }
+  }
+
+  // Метод для получения списка доступных резервных копий
+  async getAvailableBackups(): Promise<
+    { key: string; lastModified: Date; size: number }[]
+  > {
+    try {
+      const backups = await this.listDatabaseBackups();
+
+      return backups
+        .filter((backup) => backup.Key && backup.LastModified && backup.Size)
+        .map((backup) => ({
+          key: backup.Key,
+          lastModified: backup.LastModified,
+          size: backup.Size,
+        }))
+        .sort((a, b) => b.lastModified.getTime() - a.lastModified.getTime()); // Сортировка по дате (новые сначала)
+    } catch (error) {
+      this.logger.error(
+        `Ошибка при получении списка доступных резервных копий: ${error.message}`,
+      );
+      throw error;
     }
   }
 }
