@@ -121,11 +121,32 @@ export class BackupService {
       const backupFileName = `backup_${this.dbName}_${timestamp}.dump`;
       const backupFilePath = path.join(this.backupDir, backupFileName);
 
-      // Создание дампа базы данных напрямую через сеть Docker
-      const pgDumpCmd = `PGPASSWORD="${this.dbPassword}" pg_dump -h ${this.dbHost} -p ${this.dbPort} -U ${this.dbUser} -d ${this.dbName} -F c -f ${backupFilePath}`;
+      // Создание полного дампа базы данных с данными
+      const pgDumpCmd = `PGPASSWORD="${this.dbPassword}" pg_dump -h ${this.dbHost} -p ${this.dbPort} -U ${this.dbUser} -d ${this.dbName} -F c -b -v --inserts --column-inserts --no-owner --no-privileges -f ${backupFilePath}`;
 
-      await execPromise(pgDumpCmd);
+      this.logger.log(
+        `Выполнение команды создания дампа: ${pgDumpCmd.replace(
+          this.dbPassword,
+          '******',
+        )}`,
+      );
+      const { stdout, stderr } = await execPromise(pgDumpCmd);
+
+      if (stderr) {
+        this.logger.log(`Вывод pg_dump: ${stderr}`);
+      }
+
       this.logger.log(`Дамп базы данных создан: ${backupFilePath}`);
+
+      // Проверяем размер созданного файла
+      const stats = await statPromise(backupFilePath);
+      this.logger.log(`Размер дампа: ${stats.size} байт`);
+
+      if (stats.size < 1000) {
+        this.logger.warn(
+          `Внимание: размер дампа слишком мал (${stats.size} байт), возможно, данные не были включены`,
+        );
+      }
 
       // Сжатие дампа
       const gzipCmd = `gzip ${backupFilePath}`;
