@@ -83,6 +83,11 @@ export class BackupService {
     try {
       // Проверяем наличие pg_dump
       await execPromise('which pg_dump');
+
+      // Проверяем версию pg_dump
+      const { stdout: pgDumpVersion } = await execPromise('pg_dump --version');
+      this.logger.log(`Версия pg_dump: ${pgDumpVersion.trim()}`);
+
       // Проверяем наличие gzip
       await execPromise('which gzip');
       return true;

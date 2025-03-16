@@ -14,6 +14,21 @@
 
 ## Предварительные требования
 
+### Совместимость версий PostgreSQL
+
+**Важно**: Версия PostgreSQL клиента (`pg_dump`) должна соответствовать версии сервера PostgreSQL. В текущей конфигурации используется PostgreSQL 17. Если версия вашего сервера PostgreSQL отличается, вам необходимо установить соответствующую версию клиента в Dockerfile:
+
+```dockerfile
+# Для PostgreSQL 17
+RUN apt-get install -y postgresql-client-17
+
+# Для PostgreSQL 16
+RUN apt-get install -y postgresql-client-16
+
+# Для PostgreSQL 15
+RUN apt-get install -y postgresql-client-15
+```
+
 ### Работа в Docker-окружении
 
 Если ваше приложение работает в Docker-контейнере, вам необходимо:
