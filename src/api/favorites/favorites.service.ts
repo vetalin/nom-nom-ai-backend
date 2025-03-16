@@ -50,7 +50,7 @@ export class FavoritesService {
   async getFavoritesByUser(userId: string): Promise<FavoritesEntity[]> {
     return this.favoritesRepository.find({
       where: { user: { id: userId } },
-      relations: ['dish'],
+      relations: { dish: true },
     });
   }
 
