@@ -49,6 +49,8 @@ services:
     restart: unless-stopped
     tty: true
     stdin_open: true
+    networks:
+      - nginxproxymanager_default
   redis:
     image: redis:latest
     container_name: redis_container
