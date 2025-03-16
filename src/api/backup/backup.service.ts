@@ -324,7 +324,7 @@ export class BackupService {
 
       // Сначала очищаем базу данных
       this.logger.log('Очистка базы данных перед восстановлением...');
-      const dropCommand = `PGPASSWORD=${this.dbPassword} psql -h ${this.dbHost} -p ${this.dbPort} -U ${this.dbUser} -d ${this.dbName} -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public; GRANT ALL ON SCHEMA public TO ${this.dbUser}; GRANT ALL ON SCHEMA public TO public;"`;
+      const dropCommand = `PGPASSWORD=${this.dbPassword} psql -h ${this.dbHost} -p ${this.dbPort} -U ${this.dbUser} -d ${this.dbName} -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public; GRANT ALL ON SCHEMA public TO \\"${this.dbUser}\\"; GRANT ALL ON SCHEMA public TO public;"`;
 
       this.logger.log(
         `Выполнение команды очистки: ${dropCommand.replace(
