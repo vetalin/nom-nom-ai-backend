@@ -321,6 +321,21 @@ export class BackupService {
       this.logger.log(
         `Восстановление базы данных из файла: ${uncompressedFilePath}`,
       );
+
+      // Сначала очищаем базу данных
+      this.logger.log('Очистка базы данных перед восстановлением...');
+      const dropCommand = `PGPASSWORD=${this.dbPassword} psql -h ${this.dbHost} -p ${this.dbPort} -U ${this.dbUser} -d ${this.dbName} -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public; GRANT ALL ON SCHEMA public TO ${this.dbUser}; GRANT ALL ON SCHEMA public TO public;"`;
+
+      this.logger.log(
+        `Выполнение команды очистки: ${dropCommand.replace(
+          this.dbPassword,
+          '******',
+        )}`,
+      );
+      await execPromise(dropCommand);
+      this.logger.log('База данных очищена');
+
+      // Затем восстанавливаем из бэкапа
       const pgRestoreCommand = `PGPASSWORD=${this.dbPassword} pg_restore -h ${this.dbHost} -p ${this.dbPort} -U ${this.dbUser} -d ${this.dbName} -c ${uncompressedFilePath}`;
 
       this.logger.log(
