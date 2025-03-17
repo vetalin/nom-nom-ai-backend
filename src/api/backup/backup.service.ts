@@ -121,8 +121,8 @@ export class BackupService {
       const backupFileName = `backup_${this.dbName}_${timestamp}.dump`;
       const backupFilePath = path.join(this.backupDir, backupFileName);
 
-      // Создание полного дампа базы данных с данными
-      const pgDumpCmd = `PGPASSWORD="${this.dbPassword}" pg_dump -h ${this.dbHost} -p ${this.dbPort} -U ${this.dbUser} -d ${this.dbName} -F c -b -v --inserts --column-inserts --no-owner --no-privileges -f ${backupFilePath}`;
+      // Создание полного дампа базы данных с данными в формате custom
+      const pgDumpCmd = `PGPASSWORD="${this.dbPassword}" pg_dump -h ${this.dbHost} -p ${this.dbPort} -U ${this.dbUser} -d ${this.dbName} -F c -b -v -f ${backupFilePath}`;
 
       this.logger.log(
         `Выполнение команды создания дампа: ${pgDumpCmd.replace(
@@ -369,16 +369,16 @@ export class BackupService {
       await execPromise(createExtensionsCommand);
       this.logger.log('Расширения созданы');
 
-      // Затем восстанавливаем из бэкапа
-      const pgRestoreCommand = `PGPASSWORD=${this.dbPassword} pg_restore -h ${this.dbHost} -p ${this.dbPort} -U ${this.dbUser} -d ${this.dbName} --no-owner --no-privileges -c -v ${uncompressedFilePath}`;
+      // Затем восстанавливаем из бэкапа (используем pg_restore для custom формата)
+      const restoreCommand = `PGPASSWORD=${this.dbPassword} pg_restore -h ${this.dbHost} -p ${this.dbPort} -U ${this.dbUser} -d ${this.dbName} --no-owner --no-privileges -c -v ${uncompressedFilePath}`;
 
       this.logger.log(
-        `Выполнение команды восстановления: ${pgRestoreCommand.replace(
+        `Выполнение команды восстановления: ${restoreCommand.replace(
           this.dbPassword,
           '******',
         )}`,
       );
-      await execPromise(pgRestoreCommand);
+      await execPromise(restoreCommand);
 
       this.logger.log('База данных успешно восстановлена');
 
