@@ -58,7 +58,7 @@ export class BackupService {
     // Если мы в Docker-сети, используем имя контейнера как хост
     const useDockerNetwork = this.configService.get<boolean>(
       'USE_DOCKER_NETWORK',
-      true,
+      false,
     );
 
     this.dbHost = useDockerNetwork
