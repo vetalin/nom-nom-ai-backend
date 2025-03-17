@@ -148,26 +148,21 @@ export class BackupService {
         );
       }
 
-      // Сжатие дампа
-      const gzipCmd = `gzip ${backupFilePath}`;
-      await execPromise(gzipCmd);
-      this.logger.log('Дамп базы данных сжат');
-
-      const compressedFilePath = `${backupFilePath}.gz`;
-      const fileBuffer = fs.readFileSync(compressedFilePath);
+      // Загрузка в S3 без сжатия
+      const fileBuffer = fs.readFileSync(backupFilePath);
 
       // Загрузка в S3 с использованием отдельного bucket
-      const s3Key = `${this.dbName}/${backupFileName}.gz`;
+      const s3Key = `${this.dbName}/${backupFileName}`;
       const uploadUrl = await this.uploadDatabaseBackup(
         fileBuffer,
         s3Key,
-        'application/gzip',
+        'application/octet-stream',
       );
 
       this.logger.log(`Резервная копия загружена в S3: ${uploadUrl}`);
 
       // Удаление локального файла после загрузки
-      await unlinkPromise(compressedFilePath);
+      await unlinkPromise(backupFilePath);
       this.logger.log('Локальный файл резервной копии удален');
 
       // Очистка старых бэкапов в S3
@@ -294,9 +289,8 @@ export class BackupService {
 
     // Генерируем уникальное имя файла для загруженной резервной копии
     const timestamp = new Date().toISOString().replace(/:/g, '-');
-    const downloadedFileName = `downloaded_backup_${timestamp}.dump.gz`;
+    const downloadedFileName = `downloaded_backup_${timestamp}.dump`;
     const downloadedFilePath = path.join(tempRestoreDir, downloadedFileName);
-    const uncompressedFilePath = downloadedFilePath.replace('.gz', '');
 
     try {
       // Получаем файл из S3
@@ -306,15 +300,34 @@ export class BackupService {
 
       // Проверяем, существует ли файл в S3
       try {
-        await this.s3
+        const headObject = await this.s3
           .headObject({
             Bucket: this.backupBucketName,
             Key: backupKey,
           })
           .promise();
+
+        // Проверяем размер файла в S3
+        if (headObject.ContentLength && headObject.ContentLength < 1000) {
+          this.logger.error(
+            `Файл в S3 слишком мал (${headObject.ContentLength} байт), возможно, файл поврежден`,
+          );
+          throw new Error(
+            `Файл резервной копии в S3 слишком мал (${headObject.ContentLength} байт), возможно, файл поврежден`,
+          );
+        }
+
+        this.logger.log(
+          `Файл найден в S3: ${backupKey}, размер: ${
+            headObject.ContentLength || 'неизвестен'
+          } байт`,
+        );
       } catch (error) {
-        this.logger.error(`Файл не найден в S3: ${backupKey}`);
-        throw new Error(`Файл резервной копии не найден в S3: ${backupKey}`);
+        if (error.code === 'NotFound') {
+          this.logger.error(`Файл не найден в S3: ${backupKey}`);
+          throw new Error(`Файл резервной копии не найден в S3: ${backupKey}`);
+        }
+        throw error;
       }
 
       // Загружаем файл из S3
@@ -327,20 +340,40 @@ export class BackupService {
 
       // Сохраняем файл локально
       fs.writeFileSync(downloadedFilePath, s3Object.Body as Buffer);
+
+      // Проверяем размер загруженного файла
+      const fileStats = await statPromise(downloadedFilePath);
       this.logger.log(
-        `Файл резервной копии загружен из S3: ${downloadedFilePath}`,
+        `Файл резервной копии загружен из S3: ${downloadedFilePath}, размер: ${fileStats.size} байт`,
       );
 
-      // Распаковываем файл
-      this.logger.log(`Распаковка файла резервной копии`);
-      await execPromise(`gunzip -f ${downloadedFilePath}`);
-      this.logger.log(
-        `Файл резервной копии распакован: ${uncompressedFilePath}`,
-      );
+      if (fileStats.size < 1000) {
+        this.logger.error(
+          `Файл резервной копии слишком мал (${fileStats.size} байт), возможно, файл поврежден или загружен не полностью`,
+        );
+        throw new Error(
+          `Файл резервной копии слишком мал (${fileStats.size} байт), возможно, файл поврежден или загружен не полностью`,
+        );
+      }
+
+      // Проверяем, что файл существует и доступен для чтения
+      try {
+        await fs.promises.access(downloadedFilePath, fs.constants.R_OK);
+        this.logger.log(
+          `Файл ${downloadedFilePath} существует и доступен для чтения`,
+        );
+      } catch (error) {
+        this.logger.error(
+          `Файл ${downloadedFilePath} не существует или недоступен для чтения: ${error.message}`,
+        );
+        throw new Error(
+          `Файл резервной копии не существует или недоступен для чтения: ${error.message}`,
+        );
+      }
 
       // Восстанавливаем базу данных
       this.logger.log(
-        `Восстановление базы данных из файла: ${uncompressedFilePath}`,
+        `Восстановление базы данных из файла: ${downloadedFilePath}`,
       );
 
       // Сначала очищаем базу данных
@@ -370,7 +403,7 @@ export class BackupService {
       this.logger.log('Расширения созданы');
 
       // Затем восстанавливаем из бэкапа (используем pg_restore для custom формата)
-      const restoreCommand = `PGPASSWORD=${this.dbPassword} pg_restore -h ${this.dbHost} -p ${this.dbPort} -U ${this.dbUser} -d ${this.dbName} --clean --no-owner --no-privileges --if-exists -c -v ${uncompressedFilePath}`;
+      const restoreCommand = `PGPASSWORD=${this.dbPassword} pg_restore -h ${this.dbHost} -p ${this.dbPort} -U ${this.dbUser} -d ${this.dbName} --clean --no-owner --no-privileges --if-exists -c -v ${downloadedFilePath}`;
 
       this.logger.log(
         `Выполнение команды восстановления: ${restoreCommand.replace(
@@ -418,7 +451,7 @@ export class BackupService {
       }
 
       // Очищаем временные файлы
-      await unlinkPromise(uncompressedFilePath);
+      await unlinkPromise(downloadedFilePath);
       this.logger.log(`Временные файлы удалены`);
     } catch (error) {
       this.logger.error(
@@ -429,9 +462,6 @@ export class BackupService {
       try {
         if (fs.existsSync(downloadedFilePath)) {
           await unlinkPromise(downloadedFilePath);
-        }
-        if (fs.existsSync(uncompressedFilePath)) {
-          await unlinkPromise(uncompressedFilePath);
         }
       } catch (cleanupError) {
         this.logger.error(
