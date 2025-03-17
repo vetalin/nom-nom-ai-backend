@@ -383,27 +383,35 @@ export class BackupService {
         const { stdout, stderr } = await execPromise(restoreCommand);
 
         if (stderr) {
-          // Проверяем, есть ли в выводе только предупреждения или есть критические ошибки
-          if (stderr.includes('errors ignored on restore')) {
-            this.logger.warn(`Предупреждения при восстановлении: ${stderr}`);
-          } else {
+          // Проверяем, есть ли в выводе реальные ошибки
+          if (
+            stderr.includes('error:') &&
+            !stderr.includes('errors ignored on restore')
+          ) {
             this.logger.error(`Ошибки при восстановлении: ${stderr}`);
             throw new Error(`Ошибки при восстановлении базы данных: ${stderr}`);
+          } else {
+            // Это обычный вывод pg_restore в режиме verbose или предупреждения
+            this.logger.log(`Вывод pg_restore: ${stderr}`);
           }
         }
 
         this.logger.log('База данных успешно восстановлена');
       } catch (error) {
-        // Проверяем, есть ли в выводе только предупреждения
-        if (
-          error.stderr &&
-          error.stderr.includes('errors ignored on restore') &&
-          !error.stderr.includes('fatal:')
-        ) {
-          this.logger.warn(
-            `Восстановление завершено с предупреждениями: ${error.stderr}`,
-          );
-          this.logger.log('База данных восстановлена с предупреждениями');
+        // Проверяем, есть ли в выводе только предупреждения или обычный вывод
+        if (error.stderr) {
+          if (
+            error.stderr.includes('error:') &&
+            !error.stderr.includes('errors ignored on restore')
+          ) {
+            this.logger.error(`Ошибки при восстановлении: ${error.stderr}`);
+            throw error;
+          } else {
+            this.logger.log(
+              `Восстановление завершено с выводом: ${error.stderr}`,
+            );
+            this.logger.log('База данных успешно восстановлена');
+          }
         } else {
           throw error;
         }
