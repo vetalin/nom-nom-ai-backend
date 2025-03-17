@@ -370,7 +370,7 @@ export class BackupService {
       this.logger.log('Расширения созданы');
 
       // Затем восстанавливаем из бэкапа (используем pg_restore для custom формата)
-      const restoreCommand = `PGPASSWORD=${this.dbPassword} pg_restore -h ${this.dbHost} -p ${this.dbPort} -U ${this.dbUser} -d ${this.dbName} --no-owner --no-privileges --if-exists -c -v ${uncompressedFilePath} || true`;
+      const restoreCommand = `PGPASSWORD=${this.dbPassword} pg_restore -h ${this.dbHost} -p ${this.dbPort} -U ${this.dbUser} -d ${this.dbName} --clean --no-owner --no-privileges --if-exists -c -v ${uncompressedFilePath}`;
 
       this.logger.log(
         `Выполнение команды восстановления: ${restoreCommand.replace(
