@@ -6,23 +6,6 @@ export class Migration1742117888033 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
     // Проверяем существование таблицы favorites
     if (await queryRunner.hasTable('favorites')) {
-      // Проверяем существование ограничения FK_favorites_dish
-      const dishConstraintExists = await queryRunner
-        .query(
-          `
-            SELECT 1 FROM pg_constraint 
-            WHERE conname = 'FK_favorites_dish' 
-            AND conrelid = (SELECT oid FROM pg_class WHERE relname = 'favorites')
-          `,
-        )
-        .then((result) => result.length > 0);
-
-      if (dishConstraintExists) {
-        await queryRunner.query(
-          `ALTER TABLE "favorites" DROP CONSTRAINT "FK_favorites_dish"`,
-        );
-      }
-
       // Проверяем существование колонки recipeId
       const hasRecipeIdColumn = await queryRunner
         .query(
@@ -45,27 +28,24 @@ export class Migration1742117888033 implements MigrationInterface {
 
       // Если есть recipeId, но нет dishId, добавляем dishId и копируем данные
       if (hasRecipeIdColumn && !hasDishIdColumn) {
-        // Проверяем существование ограничения FK_favorites_recipe
-        const recipeConstraintExists = await queryRunner
-          .query(
-            `
+        // Удаляем ограничения внешнего ключа для recipeId
+        // Используем точные имена ограничений из скриншота
+        await queryRunner.query(`
+          DO $$
+          BEGIN
+            IF EXISTS (
               SELECT 1 FROM pg_constraint 
-              WHERE conname = 'FK_favorites_recipe' 
-              AND conrelid = (SELECT oid FROM pg_class WHERE relname = 'favorites')
-            `,
-          )
-          .then((result) => result.length > 0);
-
-        if (recipeConstraintExists) {
-          await queryRunner.query(
-            `ALTER TABLE "favorites" DROP CONSTRAINT "FK_favorites_recipe"`,
-          );
-        }
+              WHERE conname = 'FK_1346971f425f498cae5e6faa6a8'
+            ) THEN
+              ALTER TABLE "favorites" DROP CONSTRAINT "FK_1346971f425f498cae5e6faa6a8";
+            END IF;
+          END $$;
+        `);
 
         // Добавляем колонку dishId
         await queryRunner.query(`ALTER TABLE "favorites" ADD "dishId" uuid`);
 
-        // Копируем данные из recipeId в dishId
+        // Копируем данные из recipeId в dishId через связь в таблице recipe
         await queryRunner.query(`
           UPDATE "favorites" f
           SET "dishId" = (
@@ -81,11 +61,11 @@ export class Migration1742117888033 implements MigrationInterface {
 
         // Добавляем внешний ключ для dishId
         await queryRunner.query(`
-          ALTER TABLE "favorites" ADD CONSTRAINT "FK_favorites_dish" 
+          ALTER TABLE "favorites" ADD CONSTRAINT "FK_e747534006c6e3c2f09939da60f" 
           FOREIGN KEY ("dishId") REFERENCES "dish"("id") ON DELETE CASCADE
         `);
 
-        // Удаляем колонку recipeId, если она больше не нужна
+        // Удаляем колонку recipeId
         await queryRunner.query(
           `ALTER TABLE "favorites" DROP COLUMN "recipeId"`,
         );
@@ -118,22 +98,18 @@ export class Migration1742117888033 implements MigrationInterface {
 
       // Если есть dishId, но нет recipeId, восстанавливаем recipeId
       if (hasDishIdColumn && !hasRecipeIdColumn) {
-        // Проверяем существование ограничения FK_favorites_dish
-        const dishConstraintExists = await queryRunner
-          .query(
-            `
+        // Удаляем ограничение внешнего ключа для dishId
+        await queryRunner.query(`
+          DO $$
+          BEGIN
+            IF EXISTS (
               SELECT 1 FROM pg_constraint 
-              WHERE conname = 'FK_favorites_dish' 
-              AND conrelid = (SELECT oid FROM pg_class WHERE relname = 'favorites')
-            `,
-          )
-          .then((result) => result.length > 0);
-
-        if (dishConstraintExists) {
-          await queryRunner.query(
-            `ALTER TABLE "favorites" DROP CONSTRAINT "FK_favorites_dish"`,
-          );
-        }
+              WHERE conname = 'FK_e747534006c6e3c2f09939da60f'
+            ) THEN
+              ALTER TABLE "favorites" DROP CONSTRAINT "FK_e747534006c6e3c2f09939da60f";
+            END IF;
+          END $$;
+        `);
 
         // Добавляем колонку recipeId
         await queryRunner.query(`ALTER TABLE "favorites" ADD "recipeId" uuid`);
@@ -149,7 +125,7 @@ export class Migration1742117888033 implements MigrationInterface {
 
         // Добавляем внешний ключ для recipeId
         await queryRunner.query(`
-          ALTER TABLE "favorites" ADD CONSTRAINT "FK_favorites_recipe" 
+          ALTER TABLE "favorites" ADD CONSTRAINT "FK_1346971f425f498cae5e6faa6a8" 
           FOREIGN KEY ("recipeId") REFERENCES "recipe"("id") ON DELETE CASCADE
         `);
 
