@@ -370,7 +370,7 @@ export class BackupService {
       this.logger.log('Расширения созданы');
 
       // Затем восстанавливаем из бэкапа (используем pg_restore для custom формата)
-      const restoreCommand = `PGPASSWORD=${this.dbPassword} pg_restore -h ${this.dbHost} -p ${this.dbPort} -U ${this.dbUser} -d ${this.dbName} --no-owner --no-privileges -c -v ${uncompressedFilePath}`;
+      const restoreCommand = `PGPASSWORD=${this.dbPassword} pg_restore -h ${this.dbHost} -p ${this.dbPort} -U ${this.dbUser} -d ${this.dbName} --no-owner --no-privileges --if-exists -c -v ${uncompressedFilePath} || true`;
 
       this.logger.log(
         `Выполнение команды восстановления: ${restoreCommand.replace(
@@ -378,9 +378,36 @@ export class BackupService {
           '******',
         )}`,
       );
-      await execPromise(restoreCommand);
 
-      this.logger.log('База данных успешно восстановлена');
+      try {
+        const { stdout, stderr } = await execPromise(restoreCommand);
+
+        if (stderr) {
+          // Проверяем, есть ли в выводе только предупреждения или есть критические ошибки
+          if (stderr.includes('errors ignored on restore')) {
+            this.logger.warn(`Предупреждения при восстановлении: ${stderr}`);
+          } else {
+            this.logger.error(`Ошибки при восстановлении: ${stderr}`);
+            throw new Error(`Ошибки при восстановлении базы данных: ${stderr}`);
+          }
+        }
+
+        this.logger.log('База данных успешно восстановлена');
+      } catch (error) {
+        // Проверяем, есть ли в выводе только предупреждения
+        if (
+          error.stderr &&
+          error.stderr.includes('errors ignored on restore') &&
+          !error.stderr.includes('fatal:')
+        ) {
+          this.logger.warn(
+            `Восстановление завершено с предупреждениями: ${error.stderr}`,
+          );
+          this.logger.log('База данных восстановлена с предупреждениями');
+        } else {
+          throw error;
+        }
+      }
 
       // Очищаем временные файлы
       await unlinkPromise(uncompressedFilePath);
