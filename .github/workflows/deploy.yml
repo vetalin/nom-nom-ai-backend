@@ -56,6 +56,15 @@ jobs:
           source: 'docker-compose.yml'
           target: ${{ secrets.REMOTE_PATH }}
 
+      - name: Copy loki-config.yaml to server
+        uses: appleboy/scp-action@v0.1.4
+        with:
+          host: ${{ secrets.HOST }}
+          username: ${{ secrets.USERNAME }}
+          key: ${{ secrets.DEPLOY_KEY }}
+          source: 'loki-config.yaml'
+          target: ${{ secrets.REMOTE_PATH }}
+
       - name: Create .env file
         uses: appleboy/ssh-action@v1.1.0
         env:
