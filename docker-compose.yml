@@ -82,8 +82,14 @@ services:
       - "3100:3100"
     volumes:
       - loki_data:/loki
-      - ./loki-config.yaml:/tmp/loki-config.yaml:ro
-    command: -config.file=/tmp/loki-config.yaml
+    environment:
+      - LOKI_AUTH_ENABLED=false
+      - LOKI_SERVER_HTTP_LISTEN_PORT=3100
+      - LOKI_SCHEMA_CONFIG_CONFIGS_0_FROM=2020-10-24
+      - LOKI_SCHEMA_CONFIG_CONFIGS_0_STORE=boltdb-shipper
+      - LOKI_SCHEMA_CONFIG_CONFIGS_0_OBJECT_STORE=filesystem
+      - LOKI_SCHEMA_CONFIG_CONFIGS_0_SCHEMA=v11
+      - LOKI_STORAGE_FILESYSTEM_DIRECTORY=/loki/chunks
     networks:
       - nginxproxymanager_default
     restart: unless-stopped
