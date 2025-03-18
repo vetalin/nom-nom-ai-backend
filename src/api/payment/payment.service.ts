@@ -14,6 +14,7 @@ import {
 } from './dto/yoomoney-notification.dto';
 import { TelegramService } from '../../services/telegram.service';
 import { OpenAiService } from '../../services/openai.service';
+import { EmailService } from '../../services/email.service';
 
 @Injectable()
 export class PaymentService {
@@ -29,6 +30,7 @@ export class PaymentService {
     private readonly configService: ConfigService,
     private readonly telegramService: TelegramService,
     private readonly openAiService: OpenAiService,
+    private readonly emailService: EmailService,
   ) {
     // Инициализация YooCheckout клиента
     const shopId = this.configService.get<string>('YOOMONEY_SHOP_ID');
@@ -204,6 +206,9 @@ export class PaymentService {
               : 'Сохраненный метод оплаты',
           );
         }
+
+        // Отправляем письмо об успешной оплате подписки
+        await this.sendSubscriptionConfirmationEmail(payment.userId);
       }
 
       // Если платеж ожидает подтверждения и требуется автоматическое подтверждение
@@ -649,6 +654,49 @@ export class PaymentService {
     } catch (error) {
       this.logger.error(
         `Ошибка при отправке уведомления в Telegram: ${error.message}`,
+        { error },
+      );
+    }
+  }
+
+  /**
+   * Отправка письма об успешной оплате подписки
+   */
+  private async sendSubscriptionConfirmationEmail(
+    userId: string,
+  ): Promise<void> {
+    try {
+      const user = await this.userRepository.findOne({ where: { id: userId } });
+
+      if (!user) {
+        this.logger.error(`Пользователь с ID ${userId} не найден`);
+        return;
+      }
+
+      // Получаем креативный текст благодарности от OpenAI
+      const thankYouText = await this.openAiService.createCompletion(
+        'Сгенерируй короткое и душевное сообщение благодарности (1 предложение) для пользователя, который только что оформил премиум-подписку на сервис рецептов. Текст должен быть на русском языке, дружелюбным и мотивирующим.',
+      );
+
+      // Отправляем письмо с использованием специального метода для подписок
+      const result = await this.emailService.sendSubscriptionEmail(
+        user.email,
+        user.subscriptionExpiresAt.toLocaleDateString(),
+        thankYouText,
+      );
+
+      if (result) {
+        this.logger.log(
+          `Письмо об успешной оплате подписки отправлено пользователю ${userId}`,
+        );
+      } else {
+        this.logger.error(
+          `Не удалось отправить письмо о подписке пользователю ${userId}`,
+        );
+      }
+    } catch (error) {
+      this.logger.error(
+        `Ошибка при отправке письма о подписке: ${error.message}`,
         { error },
       );
     }

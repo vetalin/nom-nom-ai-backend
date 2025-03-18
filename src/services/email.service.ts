@@ -83,6 +83,31 @@ export class EmailService {
     });
   }
 
+  async sendSubscriptionEmail(
+    email: string,
+    expiryDate: string,
+    thankYouText: string,
+  ): Promise<boolean> {
+    const profileLink = `${this.configService.get<string>(
+      'FRONTEND_URL',
+    )}/profile`;
+
+    const templateData: EmailTemplateData = {
+      title: 'Подписка оформлена - Nom-Nom AI',
+      header: 'Подписка успешно оформлена!',
+      mainText: `Благодарим за оформление премиум-подписки! Теперь вам доступны все возможности нашего сервиса.\n\nВаша подписка активна до: ${expiryDate}`,
+      buttonLink: profileLink,
+      buttonText: 'Перейти в личный кабинет',
+      additionalText: `${thankYouText}\n\nЕсли у вас возникли вопросы, вы всегда можете обратиться в нашу службу поддержки.`,
+    };
+
+    return this.sendEmail({
+      to: email,
+      subject: 'Подписка оформлена - Nom-Nom AI',
+      content: this.compileTemplate(emailTemplate, templateData),
+    });
+  }
+
   async sendPasswordResetEmail(email: string, token: string): Promise<boolean> {
     const resetLink = `${this.configService.get<string>(
       'FRONTEND_URL',

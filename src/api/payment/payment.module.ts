@@ -9,6 +9,7 @@ import { SubscriptionService } from './subscription.service';
 import { UserEntity } from '../user/user.entity';
 import { ScheduleModule } from '@nestjs/schedule';
 import { SubscriptionController } from './subscription.controller';
+import { EmailModule } from '../../services/email.module';
 import { TelegramService } from '../../services/telegram.service';
 import { OpenAiService } from '../../services/openai.service';
 
@@ -18,6 +19,7 @@ import { OpenAiService } from '../../services/openai.service';
     UserModule,
     ConfigModule,
     ScheduleModule.forRoot(),
+    EmailModule,
   ],
   controllers: [PaymentController, SubscriptionController],
   providers: [
