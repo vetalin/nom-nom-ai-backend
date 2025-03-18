@@ -86,7 +86,6 @@ export class PaymentController {
    * Только для тестирования!
    */
   @Post('test-auto-renewal')
-  @UseGuards(JwtAuthGuard)
   @HttpCode(200)
   async testAutoRenewal(): Promise<{ success: boolean }> {
     await this.subscriptionService.processAutoRenewals();
@@ -114,7 +113,6 @@ export class PaymentController {
    * Только для тестирования!
    */
   @Post('setup-auto-renewal-test/:userId')
-  @UseGuards(JwtAuthGuard)
   @HttpCode(200)
   async setupForAutoRenewalTest(
     @Param('userId') userId: string,
@@ -144,7 +142,6 @@ export class PaymentController {
    * Только для тестирования в dev-режиме!
    */
   @Post('test-renewal-for-user/:userId')
-  @UseGuards(JwtAuthGuard)
   @HttpCode(200)
   async testRenewalForUser(
     @Param('userId') userId: string,
