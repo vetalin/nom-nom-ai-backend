@@ -76,14 +76,14 @@ services:
     networks:
       - nginxproxymanager_default
   loki:
-    image: grafana/loki:latest
+    build:
+      context: .
+      dockerfile: Dockerfile.loki
     container_name: loki
     ports:
       - "3100:3100"
     volumes:
       - loki_data:/loki
-      - ./loki-config.yaml:/tmp/loki-config.yaml:ro
-    command: -config.file=/tmp/loki-config.yaml
     networks:
       - nginxproxymanager_default
     restart: unless-stopped
