@@ -211,22 +211,34 @@ export class SubscriptionService {
       },
     });
 
+    this.logger.log(
+      `Поиск пользователей с включенным автопродлением и датой следующего платежа до ${new Date().toISOString()}`,
+    );
+
     if (usersToRenew.length === 0) {
       this.logger.log('Нет подписок для автоматического продления');
       return;
     }
 
-    this.logger.log(`Найдено ${usersToRenew.length} подписок для продления`);
+    this.logger.log(`Найдено ${usersToRenew.length} подписок для продления:`);
 
     for (const user of usersToRenew) {
+      this.logger.log(
+        `- Пользователь ${user.id} (${user.email}): ` +
+          `Дата следующего платежа: ${
+            user.nextPaymentDate?.toISOString() || 'не установлена'
+          }, ` +
+          `Метод оплаты: ${user.paymentMethodId || 'не установлен'}`,
+      );
+
       try {
         await this.createRecurringPayment(user.id);
         this.logger.log(
-          `Автоматическое продление для пользователя ${user.id} запущено`,
+          `✅ Автоматическое продление для пользователя ${user.id} успешно выполнено`,
         );
       } catch (error) {
         this.logger.error(
-          `Ошибка при автоматическом продлении для пользователя ${user.id}: ${error.message}`,
+          `❌ Ошибка при автоматическом продлении для пользователя ${user.id}: ${error.message}`,
         );
       }
     }
@@ -258,6 +270,56 @@ export class SubscriptionService {
       const newExpiryDate = addMonths(user.subscriptionExpiresAt, 1);
       user.nextPaymentDate = addDays(newExpiryDate, -3);
       await this.userRepository.save(user);
+    }
+  }
+
+  /**
+   * Тестовое выполнение автопродления для конкретного пользователя
+   * Для тестирования в dev-режиме
+   */
+  async testAutoRenewalForUser(userId: string): Promise<boolean> {
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+
+    if (!user) {
+      this.logger.error(`Пользователь с ID ${userId} не найден`);
+      return false;
+    }
+
+    if (!user.paymentMethodId) {
+      this.logger.error(
+        `У пользователя ${userId} нет сохраненного метода оплаты`,
+      );
+      return false;
+    }
+
+    try {
+      // Создаем повторяющийся платеж и обрабатываем его сразу
+      const payment = await this.paymentService.createRecurringPayment(
+        userId,
+        PaymentType.PREMIUM_MONTHLY,
+        user.paymentMethodId,
+      );
+
+      // Автоматически подтверждаем платеж для тестирования
+      await this.paymentService.simulatePaymentNotification(payment.paymentId);
+
+      // Обновляем дату следующего платежа
+      if (user.subscriptionExpiresAt) {
+        const newExpiryDate = addMonths(user.subscriptionExpiresAt, 1);
+        user.nextPaymentDate = addDays(newExpiryDate, -3);
+        await this.userRepository.save(user);
+      }
+
+      this.logger.log(
+        `Тестовое автопродление для пользователя ${userId} успешно выполнено`,
+      );
+      return true;
+    } catch (error) {
+      this.logger.error(
+        `Ошибка при тестовом автопродлении для пользователя ${userId}: ${error.message}`,
+        { error },
+      );
+      return false;
     }
   }
 }
