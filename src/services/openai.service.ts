@@ -20,17 +20,21 @@ import { filter, from, map, catchError } from 'rxjs';
 import { EventEmitter } from 'events';
 import { zodToJsonSchema } from 'zod-to-json-schema';
 import { dishesResponseSchema } from '@app/api/dish/types/dishCompletionResponse.type';
+import { LoggerService } from './logger.service';
 
 @Injectable()
 export class OpenAiService {
-  private logger = new Logger('OpenAiService');
   private openRouter: OpenRouterProvider;
   private openRouterModel;
   private openAi: OpenAI;
   private model = 'google/gemini-2.0-flash-001';
   private systemMessageCompletion?: OpenAiMessage;
+  private logger: LoggerService;
 
-  constructor(private configService: ConfigService) {
+  constructor(private configService: ConfigService, logger: LoggerService) {
+    this.logger = logger;
+    this.logger.addContext('OpenAiService');
+
     this.openRouter = createOpenRouter({
       baseURL: 'https://openrouter.ai/api/v1',
       apiKey: this.configService.get('OPENROUTER_API_KEY'),
@@ -152,7 +156,7 @@ export class OpenAiService {
           ),
           map((chunk) => chunk.object),
           catchError((error) => {
-            this.logger.error('Error while streaming: ', error);
+            this.logger.error('Error while streaming:', error);
             stream.emit('refusal.done', error);
             throw error;
           }),

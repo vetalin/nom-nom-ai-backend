@@ -15,12 +15,13 @@ import {
 import { TelegramService } from '../../services/telegram.service';
 import { OpenAiService } from '../../services/openai.service';
 import { EmailService } from '../../services/email.service';
+import { LoggerService } from '../../services/logger.service';
 
 @Injectable()
 export class PaymentService {
-  private readonly logger = new Logger(PaymentService.name);
   private readonly yooCheckout: YooCheckout;
   private readonly premiumMonthlyPrice: number;
+  private readonly logger: LoggerService;
 
   constructor(
     @InjectRepository(PaymentEntity)
@@ -31,7 +32,11 @@ export class PaymentService {
     private readonly telegramService: TelegramService,
     private readonly openAiService: OpenAiService,
     private readonly emailService: EmailService,
+    logger: LoggerService,
   ) {
+    this.logger = logger;
+    this.logger.addContext('PaymentService');
+
     // Инициализация YooCheckout клиента
     const shopId = this.configService.get<string>('YOOMONEY_SHOP_ID');
     const secretKey = this.configService.get<string>('YOOMONEY_SECRET_KEY');
@@ -133,9 +138,7 @@ export class PaymentService {
 
       return savedPayment;
     } catch (error) {
-      this.logger.error(`Ошибка при создании платежа: ${error.message}`, {
-        error,
-      });
+      this.logger.error(`Ошибка при создании платежа: ${error.message}`);
       throw error;
     }
   }
@@ -227,7 +230,6 @@ export class PaymentService {
     } catch (error) {
       this.logger.error(
         `Ошибка при обработке уведомления о платеже: ${error.message}`,
-        { error },
       );
       throw error;
     }
@@ -267,7 +269,6 @@ export class PaymentService {
     } catch (error) {
       this.logger.error(
         `Ошибка при сохранении метода оплаты: ${error.message}`,
-        { error },
       );
     }
   }
@@ -322,7 +323,6 @@ export class PaymentService {
     } catch (error) {
       this.logger.error(
         `Ошибка при подтверждении платежа ${paymentId}: ${error.message}`,
-        { error },
       );
       throw error;
     }
@@ -442,7 +442,6 @@ export class PaymentService {
     } catch (error) {
       this.logger.error(
         `Ошибка при проверке статуса платежа ${paymentId}: ${error.message}`,
-        { error },
       );
       throw error;
     }
@@ -528,7 +527,6 @@ export class PaymentService {
     } catch (error) {
       this.logger.error(
         `Ошибка при создании повторяющегося платежа: ${error.message}`,
-        { error },
       );
       throw error;
     }
@@ -654,7 +652,6 @@ export class PaymentService {
     } catch (error) {
       this.logger.error(
         `Ошибка при отправке уведомления в Telegram: ${error.message}`,
-        { error },
       );
     }
   }
@@ -697,7 +694,6 @@ export class PaymentService {
     } catch (error) {
       this.logger.error(
         `Ошибка при отправке письма о подписке: ${error.message}`,
-        { error },
       );
     }
   }

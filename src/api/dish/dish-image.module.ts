@@ -7,6 +7,8 @@ import { RunwareService } from '@services/runware.service';
 import { S3Service } from '@services/s3.service';
 import { TranslateService } from '@app/services/translate.service';
 import { OpenAiService } from '@app/services/openai.service';
+import { ConfigModule } from '@nestjs/config';
+import { LoggerModule } from '../../services/logger.module';
 
 @Module({
   imports: [
@@ -14,6 +16,8 @@ import { OpenAiService } from '@app/services/openai.service';
       name: 'dish-image-generation',
     }),
     TypeOrmModule.forFeature([DishEntity]),
+    ConfigModule,
+    LoggerModule,
   ],
   providers: [
     DishImageProcessor,

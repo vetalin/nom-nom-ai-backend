@@ -7,10 +7,11 @@ import { PaymentEntity, PaymentStatus, PaymentType } from './payment.entity';
 import { PaymentService } from './payment.service';
 import { SubscriptionInfoDto } from './dto/subscription-info.dto';
 import { addDays, addMonths } from 'date-fns';
+import { LoggerService } from '../../services/logger.service';
 
 @Injectable()
 export class SubscriptionService {
-  private readonly logger = new Logger(SubscriptionService.name);
+  private readonly logger: LoggerService;
 
   constructor(
     @InjectRepository(UserEntity)
@@ -18,7 +19,11 @@ export class SubscriptionService {
     @InjectRepository(PaymentEntity)
     private readonly paymentRepository: Repository<PaymentEntity>,
     private readonly paymentService: PaymentService,
-  ) {}
+    logger: LoggerService,
+  ) {
+    this.logger = logger;
+    this.logger.addContext('SubscriptionService');
+  }
 
   /**
    * Задание для проверки и обновления истекших подписок
@@ -317,7 +322,7 @@ export class SubscriptionService {
     } catch (error) {
       this.logger.error(
         `Ошибка при тестовом автопродлении для пользователя ${userId}: ${error.message}`,
-        { error },
+        error,
       );
       return false;
     }

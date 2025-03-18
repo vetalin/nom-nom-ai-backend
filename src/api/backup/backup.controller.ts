@@ -9,12 +9,19 @@ import {
   Get,
 } from '@nestjs/common';
 import { BackupService } from './backup.service';
+import { LoggerService } from '../../services/logger.service';
 
 @Controller('backup')
 export class BackupController {
-  private readonly logger = new Logger(BackupController.name);
+  private readonly logger: LoggerService;
 
-  constructor(private readonly backupService: BackupService) {}
+  constructor(
+    private readonly backupService: BackupService,
+    logger: LoggerService,
+  ) {
+    this.logger = logger;
+    this.logger.addContext('BackupController');
+  }
 
   @Post('create')
   @HttpCode(HttpStatus.OK)

@@ -17,14 +17,22 @@ import { UserEntity } from '../user/user.entity';
 import { OpenAiService } from '@services/openai.service';
 import { FingerprintService } from '@services/fingerprint.service';
 import { FingerprintLimitGuard } from '@guards/fingerprint-limit.guard';
+import { RecipeEntity } from '../recipe/recipe.entity';
+import { LoggerModule } from '../../services/logger.module';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([DishEntity, FavoritesEntity, UserEntity]),
+    TypeOrmModule.forFeature([
+      DishEntity,
+      FavoritesEntity,
+      UserEntity,
+      RecipeEntity,
+    ]),
     BullModule.registerQueue({
       name: 'dish-image-generation',
     }),
     MainSearchModule,
+    LoggerModule,
   ],
   providers: [
     createRepositoryProvider(DishEntity, DishRepositoryProvider),

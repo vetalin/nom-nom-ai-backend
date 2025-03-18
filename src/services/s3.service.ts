@@ -1,15 +1,21 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { S3 } from 'aws-sdk';
 import { ConfigService } from '@nestjs/config';
+import * as AWS from 'aws-sdk';
+import { LoggerService } from './logger.service';
 
 @Injectable()
 export class S3Service {
-  private readonly s3: S3;
-  private readonly logger = new Logger(S3Service.name);
+  private readonly s3: AWS.S3;
+  private readonly logger: LoggerService;
   private readonly bucketName: string;
 
-  constructor(private configService: ConfigService) {
-    this.s3 = new S3({
+  constructor(
+    private readonly configService: ConfigService,
+    logger: LoggerService,
+  ) {
+    this.logger = logger;
+
+    this.s3 = new AWS.S3({
       region: this.configService.get('AWS_REGION'),
       endpoint: this.configService.get('AWS_ENDPOINT'),
       credentials: {
@@ -88,7 +94,7 @@ export class S3Service {
   // Метод для получения списка бэкапов
   async listDatabaseBackups(
     prefix: string = 'backups/',
-  ): Promise<S3.ObjectList> {
+  ): Promise<AWS.S3.ObjectList> {
     try {
       const listResult = await this.s3
         .listObjects({

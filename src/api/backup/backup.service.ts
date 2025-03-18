@@ -7,6 +7,8 @@ import { promisify } from 'util';
 import * as fs from 'fs';
 import * as path from 'path';
 import { mkdir } from 'fs/promises';
+import { S3Service } from '../../services/s3.service';
+import { LoggerService } from '../../services/logger.service';
 
 const execPromise = promisify(exec);
 const unlinkPromise = promisify(fs.unlink);
@@ -16,7 +18,6 @@ const mkdirPromise = mkdir;
 
 @Injectable()
 export class BackupService {
-  private readonly logger = new Logger(BackupService.name);
   private readonly s3: S3;
   private readonly backupDir: string;
   private readonly dbUser: string;
@@ -28,8 +29,16 @@ export class BackupService {
   private readonly backupBucketName: string;
   private readonly postgresContainerName: string;
   private readonly useDockerForBackup: boolean;
+  private readonly dateFormat: string;
+  private readonly logger: LoggerService;
 
-  constructor(private configService: ConfigService) {
+  constructor(
+    private configService: ConfigService,
+    private s3Service: S3Service,
+    logger: LoggerService,
+  ) {
+    this.logger = logger;
+
     // Инициализация S3 с отдельными учетными данными для бэкапов
     this.s3 = new S3({
       region: this.configService.get('BACKUP_AWS_REGION'),
@@ -78,6 +87,8 @@ export class BackupService {
     if (!fs.existsSync(this.backupDir)) {
       fs.mkdirSync(this.backupDir, { recursive: true });
     }
+
+    this.dateFormat = 'YYYY-MM-DD HH:mm:ss';
   }
 
   // Проверка наличия необходимых утилит

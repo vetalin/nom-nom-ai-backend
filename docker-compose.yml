@@ -12,7 +12,12 @@ services:
       - .env
     environment:
       NODE_ENV: production
+      LOKI_HOST: http://loki:3100
     restart: unless-stopped
+    depends_on:
+      - postgres
+      - redis
+      - loki
   postgres:
     image: postgres:latest
     container_name: postgres_container
@@ -70,11 +75,43 @@ services:
     restart: unless-stopped
     networks:
       - nginxproxymanager_default
+  loki:
+    image: grafana/loki:latest
+    container_name: loki
+    ports:
+      - "3100:3100"
+    volumes:
+      - loki_data:/loki
+      - ./loki-config.yaml:/etc/loki/local-config.yaml
+    command: -config.file=/etc/loki/local-config.yaml
+    networks:
+      - nginxproxymanager_default
+    restart: unless-stopped
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    ports:
+      - "3010:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin}
+      - GF_USERS_ALLOW_SIGN_UP=false
+    depends_on:
+      - loki
+    networks:
+      - nginxproxymanager_default
+    restart: unless-stopped
 
 volumes:
   pgdata:
     driver: local
   redis_data:
+    driver: local
+  loki_data:
+    driver: local
+  grafana_data:
     driver: local
 
 networks:

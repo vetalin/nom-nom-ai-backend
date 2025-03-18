@@ -8,6 +8,7 @@ import { DishEntity } from './dish.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
 import { Server } from 'socket.io';
+import { LoggerService } from '../../services/logger.service';
 
 export interface GenerateDishImageJob {
   dishId: string;
@@ -21,14 +22,18 @@ export class DishImageProcessor {
   @WebSocketServer()
   server: Server;
 
-  private readonly logger = new Logger(DishImageProcessor.name);
+  private readonly logger: LoggerService;
 
   constructor(
     private readonly runwareService: RunwareService,
     private readonly s3Service: S3Service,
     @InjectRepository(DishEntity)
     private readonly dishRepository: Repository<DishEntity>,
-  ) {}
+    logger: LoggerService,
+  ) {
+    this.logger = logger;
+    this.logger.addContext('DishImageProcessor');
+  }
 
   @Process('generate')
   async generateImage(job: Job<GenerateDishImageJob>) {

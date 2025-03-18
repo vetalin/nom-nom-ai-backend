@@ -18,6 +18,8 @@ import { MessageEvent } from '@nestjs/common';
 import { z } from 'zod';
 import { RecipeChatService } from './recipe-chat.service';
 import { OpenAiService } from '../../services/openai.service';
+import { InjectRepository } from '@nestjs/typeorm';
+import { LoggerService } from '../../services/logger.service';
 
 const RecipeSchema = z.object({
   content: z.string(),
@@ -25,16 +27,20 @@ const RecipeSchema = z.object({
 
 @Injectable()
 export class RecipeService {
-  private logger = new Logger('RecipeService');
+  private logger: LoggerService;
 
   constructor(
-    @Inject(RecipeRepositoryProvider)
+    @InjectRepository(RecipeEntity)
     private recipeRepository: Repository<RecipeEntity>,
-    @Inject(DishRepositoryProvider)
+    @InjectRepository(DishEntity)
     private dishRepository: Repository<DishEntity>,
     private recipeChatService: RecipeChatService,
     private openAiService: OpenAiService,
-  ) {}
+    logger: LoggerService,
+  ) {
+    this.logger = logger;
+    this.logger.addContext('RecipeService');
+  }
 
   async ensureRecipeForDish(dishId: string): Promise<RecipeEntity> {
     const dish = await this.dishRepository.findOneBy({ id: dishId });

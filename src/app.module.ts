@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, MiddlewareConsumer, NestModule } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { FeedbackModule } from './api/feedback/feedback.module';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
@@ -18,9 +18,15 @@ import { SitemapModule } from './api/sitemap/sitemap.module';
 import { UserDecoratorModule } from './decorators/user/user-decorator.module';
 import { PaymentModule } from './api/payment/payment.module';
 import { BackupModule } from './api/backup/backup.module';
+import { LoggerModule } from './services/logger.module';
+import { LoggerMiddleware } from './middleware/logger.middleware';
 
 @Module({
   imports: [
+    LoggerModule,
+    ConfigModule.forRoot({
+      isGlobal: true,
+    }),
     MainSearchModule,
     FeedbackModule,
     DishModule,
@@ -33,9 +39,6 @@ import { BackupModule } from './api/backup/backup.module';
     SitemapModule,
     PaymentModule,
     BackupModule,
-    ConfigModule.forRoot({
-      isGlobal: true,
-    }),
     BullModule.forRootAsync({
       imports: [ConfigModule],
       useFactory: async (configService: ConfigService) => ({
@@ -96,4 +99,9 @@ import { BackupModule } from './api/backup/backup.module';
     },
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    // Применяем middleware для всех маршрутов
+    consumer.apply(LoggerMiddleware).forRoutes('*');
+  }
+}

@@ -19,9 +19,21 @@ import { UserRepositoryProvider } from '../../constants/repositoriesProviders';
 import { OpenAiService } from '../../services/openai.service';
 import { FingerprintService } from '@services/fingerprint.service';
 import { FingerprintLimitGuard } from '@guards/fingerprint-limit.guard';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { LoggerModule } from '../../services/logger.module';
 
 @Module({
-  imports: [FavoritesModule, AuthModule],
+  imports: [
+    FavoritesModule,
+    AuthModule,
+    TypeOrmModule.forFeature([
+      RecipeEntity,
+      DishEntity,
+      RecipeChatEntity,
+      UserEntity,
+    ]),
+    LoggerModule,
+  ],
   controllers: [RecipeController, RecipeChatController],
   providers: [
     createRepositoryProvider(RecipeEntity, RecipeRepositoryProvider),
@@ -34,6 +46,6 @@ import { FingerprintLimitGuard } from '@guards/fingerprint-limit.guard';
     FingerprintService,
     FingerprintLimitGuard,
   ],
-  exports: [RecipeService],
+  exports: [RecipeService, RecipeChatService],
 })
 export class RecipeModule {}

@@ -12,6 +12,7 @@ import { SubscriptionController } from './subscription.controller';
 import { EmailModule } from '../../services/email.module';
 import { TelegramService } from '../../services/telegram.service';
 import { OpenAiService } from '../../services/openai.service';
+import { LoggerService } from '../../services/logger.service';
 
 @Module({
   imports: [
@@ -29,14 +30,18 @@ import { OpenAiService } from '../../services/openai.service';
     },
     {
       provide: SubscriptionService,
-      useFactory: (paymentService: PaymentService) => {
+      useFactory: (
+        paymentService: PaymentService,
+        loggerService: LoggerService,
+      ) => {
         return new SubscriptionService(
           paymentService.getUserRepository(),
           paymentService.getPaymentRepository(),
           paymentService,
+          loggerService,
         );
       },
-      inject: [PaymentService],
+      inject: [PaymentService, LoggerService],
     },
     TelegramService,
     OpenAiService,

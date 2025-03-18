@@ -3,30 +3,40 @@ import {
   CanActivate,
   ExecutionContext,
   UnauthorizedException,
-  Logger,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Request } from 'express';
+import { LoggerService } from '../../../services/logger.service';
 
 @Injectable()
 export class ApiKeyGuard implements CanActivate {
-  private readonly logger = new Logger(ApiKeyGuard.name);
-  private readonly apiKey: string;
+  private readonly validApiKeys: string[];
+  private readonly logger: LoggerService;
 
-  constructor(private configService: ConfigService) {
-    this.apiKey = this.configService.get<string>('API_KEY');
-    if (!this.apiKey) {
-      this.logger.warn('API_KEY не настроен в переменных окружения');
+  constructor(
+    private readonly configService: ConfigService,
+    logger: LoggerService,
+  ) {
+    this.logger = logger;
+    this.logger.addContext('ApiKeyGuard');
+
+    const apiKeysEnv = this.configService.get<string>('API_KEYS', '');
+    this.validApiKeys = apiKeysEnv.split(',').map((key) => key.trim());
+
+    if (!this.validApiKeys.length || this.validApiKeys[0] === '') {
+      this.logger.warn(
+        'No API keys configured. API key authentication may not work as expected.',
+        ApiKeyGuard.name,
+      );
     }
   }
 
   canActivate(context: ExecutionContext): boolean {
-    const request = context.switchToHttp().getRequest<Request>();
+    const request = context.switchToHttp().getRequest();
     const providedApiKey = request.headers['x-api-key'] as string;
 
-    if (!this.apiKey) {
-      this.logger.error('API_KEY не настроен в переменных окружения');
-      throw new UnauthorizedException('API ключ не настроен на сервере');
+    if (!this.validApiKeys.length) {
+      this.logger.error('No API keys configured');
+      throw new UnauthorizedException('API ключи не настроены на сервере');
     }
 
     if (!providedApiKey) {
@@ -34,7 +44,7 @@ export class ApiKeyGuard implements CanActivate {
       throw new UnauthorizedException('Требуется API ключ');
     }
 
-    if (providedApiKey !== this.apiKey) {
+    if (!this.validApiKeys.includes(providedApiKey)) {
       this.logger.warn('Предоставлен неверный API ключ');
       throw new UnauthorizedException('Неверный API ключ');
     }

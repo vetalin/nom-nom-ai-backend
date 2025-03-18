@@ -11,23 +11,31 @@ import { EmailModule } from '../../services/email.module';
 import { GoogleStrategy } from './strategies/google.strategy';
 import { VkStrategy } from './strategies/vk.strategy';
 import { YandexStrategy } from './strategies/yandex.strategy';
+import { LoggerModule } from '../../services/logger.module';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { UserEntity } from '../user/user.entity';
+import { UserService } from '../user/user.service';
+import { createRepositoryProvider } from '../../utils/createRepositoryProvider';
+import { UserRepositoryProvider } from '../../constants/repositoriesProviders';
 
 @Module({
   controllers: [AuthController],
   imports: [
+    TypeOrmModule.forFeature([UserEntity]),
     PassportModule,
     UserModule,
     EmailModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
-      useFactory: (configService: ConfigService) => ({
-        secret: configService.get<string>('JWT_SECRET'),
+      useFactory: async (configService: ConfigService) => ({
+        secret: configService.get('JWT_SECRET'),
         signOptions: {
-          expiresIn: '15m',
+          expiresIn: configService.get('JWT_EXPIRES_IN', '15m'),
         },
       }),
     }),
+    LoggerModule,
   ],
   providers: [
     AuthService,
@@ -36,6 +44,8 @@ import { YandexStrategy } from './strategies/yandex.strategy';
     GoogleStrategy,
     VkStrategy,
     YandexStrategy,
+    UserService,
+    createRepositoryProvider(UserEntity, UserRepositoryProvider),
   ],
   exports: [AuthService],
 })

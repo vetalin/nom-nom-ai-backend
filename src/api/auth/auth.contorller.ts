@@ -23,29 +23,72 @@ import { JwtAuthGuard } from './jwt-auth.guard';
 import { AuthGuard } from '@nestjs/passport';
 import { ResendVerificationCodeDto } from './types/ResendVerificationCode.dto';
 import { ConfigService } from '@nestjs/config';
+import { LoggerService } from '../../services/logger.service';
+
 @Controller('auth')
 export class AuthController {
   constructor(
     private authService: AuthService,
     private configService: ConfigService,
+    private logger: LoggerService,
   ) {}
 
   @Post('login')
   async login(@Body(new ValidationPipe()) body: LoginRequestDto) {
-    const { user, tokens } = await this.authService.login(body);
-    return {
-      result: true,
-      ...this.getRegisterResponseDto(user, tokens),
-    };
+    this.logger.log(
+      `Попытка входа пользователя: ${body.email}`,
+      'AuthController',
+    );
+
+    try {
+      const { user, tokens } = await this.authService.login(body);
+
+      this.logger.log(
+        `Успешный вход пользователя: ${user.email}`,
+        'AuthController',
+      );
+
+      return {
+        result: true,
+        ...this.getRegisterResponseDto(user, tokens),
+      };
+    } catch (error) {
+      this.logger.error(
+        `Ошибка входа пользователя: ${body.email}`,
+        error.stack,
+        'AuthController',
+      );
+      throw error;
+    }
   }
 
   @Post('register')
   async register(@Body(new ValidationPipe()) body: RegisterRequestDto) {
-    const result = await this.authService.register(body);
-    return {
-      result: true,
-      ...result,
-    };
+    this.logger.log(
+      `Попытка регистрации пользователя: ${body.email}`,
+      'AuthController',
+    );
+
+    try {
+      const result = await this.authService.register(body);
+
+      this.logger.log(
+        `Успешная регистрация пользователя: ${body.email}`,
+        'AuthController',
+      );
+
+      return {
+        result: true,
+        ...result,
+      };
+    } catch (error) {
+      this.logger.error(
+        `Ошибка регистрации пользователя: ${body.email}`,
+        error.stack,
+        'AuthController',
+      );
+      throw error;
+    }
   }
 
   @Post('email-verification')

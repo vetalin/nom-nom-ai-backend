@@ -17,18 +17,26 @@ import { GenerateDishImageJob } from './dish-image.processor';
 import { Search } from '../mainSearch/entities/search.entity';
 import { OpenAiService } from '@services/openai.service';
 import { DishIdDto } from './types/dishId.dto';
+import { InjectRepository } from '@nestjs/typeorm';
+import { RecipeEntity } from '../recipe/recipe.entity';
+import { LoggerService } from '../../services/logger.service';
 
 @Injectable()
 export class DishService {
-  private logger = new Logger('DishService');
+  private logger: LoggerService;
 
   constructor(
-    @Inject(DishRepositoryProvider)
+    @InjectRepository(DishEntity)
     private dishRepository: Repository<DishEntity>,
+    @InjectRepository(RecipeEntity)
+    private recipeRepository: Repository<RecipeEntity>,
+    logger: LoggerService,
     @InjectQueue('dish-image-generation')
     private readonly imageGenerationQueue: Queue<GenerateDishImageJob>,
     private openAiService: OpenAiService,
   ) {
+    this.logger = logger;
+    this.logger.addContext('DishService');
     this.openAiService.setSystemPrompt(dishSystemPrompt);
   }
 
@@ -180,7 +188,7 @@ export class DishService {
           });
         } catch (error) {
           this.logger.error('Error processing dish data:', error);
-          this.logger.error('Problematic dish data:', dishData);
+          this.logger.error('Problematic dish data:', { dishData });
         }
       });
     });
