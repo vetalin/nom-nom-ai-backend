@@ -328,7 +328,6 @@ export class PaymentService {
 
       if (payment.status === PaymentStatus.SUCCEEDED) {
         payment.paidAt = new Date();
-        await this.activatePremiumSubscription(payment.userId, payment.type);
 
         // Если есть метод оплаты, сохраняем его для будущих автоматических платежей
         if (capturedPayment.payment_method) {
