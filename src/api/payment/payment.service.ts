@@ -69,7 +69,7 @@ export class PaymentService {
     }
 
     // Сборка параметров для создания платежа
-    const amount = this.getPriceByType(createPaymentDto.type);
+    const amount = await this.getPriceByType(createPaymentDto.type, userId);
     const idempotenceKey = uuidv4();
     const description =
       createPaymentDto.description ||
@@ -344,6 +344,14 @@ export class PaymentService {
 
     user.role = UserRole.PREMIUM;
 
+    // Если у пользователя ещё нет фиксированной цены подписки, устанавливаем её
+    if (!user.fixedSubscriptionPrice) {
+      user.fixedSubscriptionPrice = this.premiumMonthlyPrice;
+      this.logger.log(
+        `Установлена фиксированная цена подписки для пользователя ${userId}: ${user.fixedSubscriptionPrice} руб.`,
+      );
+    }
+
     // Устанавливаем срок подписки в зависимости от типа платежа
     if (paymentType === PaymentType.PREMIUM_MONTHLY) {
       // Если у пользователя уже есть активная подписка, продлеваем её
@@ -367,12 +375,42 @@ export class PaymentService {
   /**
    * Получение цены по типу платежа
    */
-  private getPriceByType(type: PaymentType): number {
-    switch (type) {
-      case PaymentType.PREMIUM_MONTHLY:
-        return this.premiumMonthlyPrice;
-      default:
-        return this.premiumMonthlyPrice;
+  private async getPriceByType(
+    type: PaymentType,
+    userId?: string,
+  ): Promise<number> {
+    // Если userId не предоставлен, возвращаем стандартную цену
+    if (!userId) {
+      switch (type) {
+        case PaymentType.PREMIUM_MONTHLY:
+          return this.premiumMonthlyPrice;
+        default:
+          return this.premiumMonthlyPrice;
+      }
+    }
+
+    try {
+      // Проверяем, есть ли у пользователя фиксированная цена подписки
+      const user = await this.userRepository.findOne({ where: { id: userId } });
+
+      if (user && user.fixedSubscriptionPrice) {
+        this.logger.log(
+          `Используется фиксированная цена для пользователя ${userId}: ${user.fixedSubscriptionPrice} руб.`,
+        );
+        return user.fixedSubscriptionPrice;
+      }
+
+      switch (type) {
+        case PaymentType.PREMIUM_MONTHLY:
+          return this.premiumMonthlyPrice;
+        default:
+          return this.premiumMonthlyPrice;
+      }
+    } catch (error) {
+      this.logger.error(
+        `Ошибка при получении фиксированной цены для пользователя ${userId}: ${error.message}`,
+      );
+      return this.premiumMonthlyPrice;
     }
   }
 
@@ -483,7 +521,7 @@ export class PaymentService {
     }
 
     // Сборка параметров для создания платежа
-    const amount = this.getPriceByType(type);
+    const amount = await this.getPriceByType(type, userId);
     const idempotenceKey = uuidv4();
     const description = `Автоматическое продление подписки на премиум-тариф`;
 

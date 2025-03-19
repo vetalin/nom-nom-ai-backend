@@ -65,6 +65,9 @@ export class UserEntity {
   @Column({ nullable: true })
   nextPaymentDate?: Date;
 
+  @Column({ type: 'decimal', precision: 10, scale: 2, nullable: true })
+  fixedSubscriptionPrice?: number;
+
   @Column({ nullable: true })
   verificationCode?: string;
 
