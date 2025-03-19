@@ -306,7 +306,7 @@ export class SubscriptionService {
       );
 
       // Автоматически подтверждаем платеж для тестирования
-      await this.paymentService.simulatePaymentNotification(payment.paymentId);
+      // await this.paymentService.simulatePaymentNotification(payment.paymentId);
 
       // Обновляем дату следующего платежа
       if (user.subscriptionExpiresAt) {
