@@ -41,7 +41,7 @@ export class PaymentService {
     const shopId = this.configService.get<string>('YOOMONEY_SHOP_ID');
     const secretKey = this.configService.get<string>('YOOMONEY_SECRET_KEY');
 
-    this.yooCheckout = new YooCheckout({ shopId, secretKey, debug: true });
+    this.yooCheckout = new YooCheckout({ shopId, secretKey });
 
     // Получение цены на ежемесячную подписку из конфигурации
     const priceFromConfig = this.configService.get<string>(
