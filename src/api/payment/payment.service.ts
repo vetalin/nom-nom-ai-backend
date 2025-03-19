@@ -199,15 +199,21 @@ export class PaymentService {
         // Активируем премиум-подписку для пользователя
         await this.activatePremiumSubscription(payment.userId, payment.type);
 
-        // Если был запрос на сохранение метода оплаты и метод оплаты доступен
-        if (payment.metadata?.savePaymentMethod && object.payment_method?.id) {
-          await this.savePaymentMethod(
-            payment.userId,
-            object.payment_method.id,
-            object.payment_method.card
-              ? `${object.payment_method.card.card_type} *${object.payment_method.card.last4}`
-              : 'Сохраненный метод оплаты',
-          );
+        // Если есть метод оплаты, сохраняем его для будущих автоматических платежей
+        if (object.payment_method) {
+          // Если был запрос на сохранение метода оплаты или метод оплаты уже сохранён
+          if (
+            payment.metadata?.savePaymentMethod ||
+            object.payment_method?.saved
+          ) {
+            await this.savePaymentMethod(
+              payment.userId,
+              object.payment_method.id,
+              object.payment_method.card
+                ? `${object.payment_method.card.card_type} *${object.payment_method.card.last4}`
+                : 'Сохраненный метод оплаты',
+            );
+          }
         }
 
         // Отправляем письмо об успешной оплате подписки
@@ -311,6 +317,23 @@ export class PaymentService {
       if (payment.status === PaymentStatus.SUCCEEDED) {
         payment.paidAt = new Date();
         await this.activatePremiumSubscription(payment.userId, payment.type);
+
+        // Если есть метод оплаты, сохраняем его для будущих автоматических платежей
+        if (capturedPayment.payment_method) {
+          // Если был запрос на сохранение метода оплаты или метод оплаты уже сохранён
+          if (
+            payment.metadata?.savePaymentMethod ||
+            capturedPayment.payment_method?.saved
+          ) {
+            await this.savePaymentMethod(
+              payment.userId,
+              capturedPayment.payment_method.id,
+              capturedPayment.payment_method.card
+                ? `${capturedPayment.payment_method.card.card_type} *${capturedPayment.payment_method.card.last4}`
+                : 'Сохраненный метод оплаты',
+            );
+          }
+        }
       }
 
       await this.paymentRepository.save(payment);
@@ -593,6 +616,9 @@ export class PaymentService {
       throw new NotFoundException(`Платеж с ID ${paymentId} не найден`);
     }
 
+    // Генерируем уникальный ID для метода оплаты
+    const paymentMethodId = `pm_${uuidv4().substring(0, 8)}`;
+
     // Создаем имитацию уведомления от YooMoney
     const mockNotification: YooMoneyNotificationDto = {
       event: YooMoneyEventType.PAYMENT_SUCCEEDED,
@@ -604,23 +630,23 @@ export class PaymentService {
           value: payment.amount.toString(),
           currency: 'RUB',
         },
-        payment_method: payment.metadata?.savePaymentMethod
-          ? {
-              id: `pm_${uuidv4().substring(0, 8)}`,
-              saved: true,
-              type: 'bank_card',
-              card: {
-                first6: '555555',
-                last4: '4444',
-                card_type: 'MasterCard',
-              },
-            }
-          : undefined,
+        payment_method: {
+          id: paymentMethodId,
+          saved: payment.metadata?.savePaymentMethod || false,
+          type: 'bank_card',
+          card: {
+            first6: '555555',
+            last4: '4444',
+            card_type: 'MasterCard',
+            expiry_month: '12',
+            expiry_year: '2025',
+          },
+        },
         metadata: payment.metadata,
         paid: true,
         created_at: new Date().toISOString(),
         refundable: false,
-        test: false,
+        test: true,
       },
     };
 
