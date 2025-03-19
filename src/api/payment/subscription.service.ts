@@ -6,7 +6,7 @@ import { UserEntity, UserRole } from '../user/user.entity';
 import { PaymentEntity, PaymentStatus, PaymentType } from './payment.entity';
 import { PaymentService } from './payment.service';
 import { SubscriptionInfoDto } from './dto/subscription-info.dto';
-import { addDays, addMonths } from 'date-fns';
+import { addDays } from 'date-fns';
 import { LoggerService } from '../../services/logger.service';
 
 @Injectable()
@@ -269,13 +269,6 @@ export class SubscriptionService {
       PaymentType.PREMIUM_MONTHLY,
       user.paymentMethodId,
     );
-
-    // Обновляем дату следующего платежа
-    if (user.subscriptionExpiresAt) {
-      const newExpiryDate = addMonths(user.subscriptionExpiresAt, 1);
-      user.nextPaymentDate = addDays(newExpiryDate, -3);
-      await this.userRepository.save(user);
-    }
   }
 
   /**
@@ -304,16 +297,6 @@ export class SubscriptionService {
         PaymentType.PREMIUM_MONTHLY,
         user.paymentMethodId,
       );
-
-      // Автоматически подтверждаем платеж для тестирования
-      // await this.paymentService.simulatePaymentNotification(payment.paymentId);
-
-      // Обновляем дату следующего платежа
-      if (user.subscriptionExpiresAt) {
-        const newExpiryDate = addMonths(user.subscriptionExpiresAt, 1);
-        user.nextPaymentDate = addDays(newExpiryDate, -3);
-        await this.userRepository.save(user);
-      }
 
       this.logger.log(
         `Тестовое автопродление для пользователя ${userId} успешно выполнено`,
