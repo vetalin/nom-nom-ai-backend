@@ -678,7 +678,7 @@ export class PaymentService {
       // Отправляем письмо с использованием специального метода для подписок
       const result = await this.emailService.sendSubscriptionEmail(
         user.email,
-        user.subscriptionExpiresAt.toLocaleDateString(),
+        user.subscriptionExpiresAt.toLocaleDateString('ru-RU'),
         thankYouText,
       );
 
