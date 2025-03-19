@@ -19,7 +19,8 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
     bufferLogs: true, // Буферизуем логи до инициализации логгера
     cors: {
-      origin: '*',
+      origin:
+        process.env.NODE_ENV === 'production' ? 'https://nom-nom-ai.ru' : '*',
       methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
       credentials: true,
     },
