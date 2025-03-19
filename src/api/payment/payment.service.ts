@@ -189,6 +189,9 @@ export class PaymentService {
         return;
       }
 
+      this.logger.log(`Платеж ${object.id} найден в базе данных`);
+      this.logger.log(`Notification: ${JSON.stringify(notification)}`);
+
       // Обновляем статус платежа
       payment.status = object.status as PaymentStatus;
 
