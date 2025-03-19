@@ -68,35 +68,44 @@ export class PaymentService {
       throw new NotFoundException('Пользователь не найден');
     }
 
-    // Сборка параметров для создания платежа
-    const amount = await this.getPriceByType(createPaymentDto.type, userId);
-    const idempotenceKey = uuidv4();
-    const description =
-      createPaymentDto.description ||
-      this.getDescriptionByType(createPaymentDto.type);
-
-    // Создание платежа в YooMoney
-    const createPaymentPayload: ICreatePayment = {
-      amount: {
-        value: amount.toFixed(2),
-        currency: 'RUB',
-      },
-      confirmation: {
-        type: 'redirect',
-        return_url:
-          createPaymentDto.returnUrl ||
-          this.configService.get<string>('PAYMENT_RETURN_URL'),
-      },
-      description,
-      save_payment_method: createPaymentDto.savePaymentMethod || false,
-      metadata: {
-        userId,
-        paymentType: createPaymentDto.type,
-        savePaymentMethod: createPaymentDto.savePaymentMethod || false,
-      },
-    };
-
     try {
+      // Сборка параметров для создания платежа
+      const amount = await this.getPriceByType(createPaymentDto.type, userId);
+      this.logger.log(
+        `Получена цена для пользователя ${userId}: ${amount} (тип: ${typeof amount})`,
+      );
+
+      // Проверка, что amount является числом
+      if (typeof amount !== 'number' || isNaN(amount)) {
+        throw new Error(`Некорректная цена: ${amount}, тип: ${typeof amount}`);
+      }
+
+      const idempotenceKey = uuidv4();
+      const description =
+        createPaymentDto.description ||
+        this.getDescriptionByType(createPaymentDto.type);
+
+      // Создание платежа в YooMoney
+      const createPaymentPayload: ICreatePayment = {
+        amount: {
+          value: amount.toFixed(2),
+          currency: 'RUB',
+        },
+        confirmation: {
+          type: 'redirect',
+          return_url:
+            createPaymentDto.returnUrl ||
+            this.configService.get<string>('PAYMENT_RETURN_URL'),
+        },
+        description,
+        save_payment_method: createPaymentDto.savePaymentMethod || false,
+        metadata: {
+          userId,
+          paymentType: createPaymentDto.type,
+          savePaymentMethod: createPaymentDto.savePaymentMethod || false,
+        },
+      };
+
       // Создание платежа в YooMoney
       const payment = await this.yooCheckout.createPayment(
         createPaymentPayload,
@@ -423,7 +432,9 @@ export class PaymentService {
         this.logger.log(
           `Используется фиксированная цена для пользователя ${userId}: ${user.fixedSubscriptionPrice} руб.`,
         );
-        return user.fixedSubscriptionPrice;
+        // Преобразуем значение к числовому типу
+        const price = Number(user.fixedSubscriptionPrice);
+        return isNaN(price) ? this.premiumMonthlyPrice : price;
       }
 
       switch (type) {
@@ -546,27 +557,36 @@ export class PaymentService {
       throw new NotFoundException('Пользователь не найден');
     }
 
-    // Сборка параметров для создания платежа
-    const amount = await this.getPriceByType(type, userId);
-    const idempotenceKey = uuidv4();
-    const description = `Автоматическое продление подписки на премиум-тариф`;
-
-    // Создание платежа в YooMoney с использованием сохраненного метода оплаты
-    const createPaymentPayload: ICreatePayment = {
-      amount: {
-        value: amount.toFixed(2),
-        currency: 'RUB',
-      },
-      payment_method_id: paymentMethodId,
-      description,
-      metadata: {
-        userId,
-        paymentType: type,
-        isRecurring: true,
-      },
-    };
-
     try {
+      // Сборка параметров для создания платежа
+      const amount = await this.getPriceByType(type, userId);
+      this.logger.log(
+        `Полученная цена для пользователя ${userId}: ${amount} (тип: ${typeof amount})`,
+      );
+
+      // Проверка, что amount является числом
+      if (typeof amount !== 'number' || isNaN(amount)) {
+        throw new Error(`Некорректная цена: ${amount}, тип: ${typeof amount}`);
+      }
+
+      const idempotenceKey = uuidv4();
+      const description = `Автоматическое продление подписки на премиум-тариф`;
+
+      // Создание платежа в YooMoney с использованием сохраненного метода оплаты
+      const createPaymentPayload: ICreatePayment = {
+        amount: {
+          value: amount.toFixed(2),
+          currency: 'RUB',
+        },
+        payment_method_id: paymentMethodId,
+        description,
+        metadata: {
+          userId,
+          paymentType: type,
+          isRecurring: true,
+        },
+      };
+
       // Создание платежа в YooMoney
       const payment = await this.yooCheckout.createPayment(
         createPaymentPayload,
@@ -590,7 +610,7 @@ export class PaymentService {
       return this.paymentRepository.save(paymentEntity);
     } catch (error) {
       this.logger.error(
-        `Ошибка при создании повторяющегося платежа: ${error.message}`,
+        `Ошибка при создании повторяющегося платежа для пользователя ${userId}: ${error.message}`,
       );
       throw error;
     }
