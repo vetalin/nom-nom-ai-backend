@@ -270,44 +270,4 @@ export class SubscriptionService {
       user.paymentMethodId,
     );
   }
-
-  /**
-   * Тестовое выполнение автопродления для конкретного пользователя
-   * Для тестирования в dev-режиме
-   */
-  async testAutoRenewalForUser(userId: string): Promise<boolean> {
-    const user = await this.userRepository.findOne({ where: { id: userId } });
-
-    if (!user) {
-      this.logger.error(`Пользователь с ID ${userId} не найден`);
-      return false;
-    }
-
-    if (!user.paymentMethodId) {
-      this.logger.error(
-        `У пользователя ${userId} нет сохраненного метода оплаты`,
-      );
-      return false;
-    }
-
-    try {
-      // Создаем повторяющийся платеж и обрабатываем его сразу
-      const payment = await this.paymentService.createRecurringPayment(
-        userId,
-        PaymentType.PREMIUM_MONTHLY,
-        user.paymentMethodId,
-      );
-
-      this.logger.log(
-        `Тестовое автопродление для пользователя ${userId} успешно выполнено`,
-      );
-      return true;
-    } catch (error) {
-      this.logger.error(
-        `Ошибка при тестовом автопродлении для пользователя ${userId}: ${error.message}`,
-        error,
-      );
-      return false;
-    }
-  }
 }
