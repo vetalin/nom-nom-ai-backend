@@ -97,6 +97,9 @@ export class PaymentService {
             createPaymentDto.returnUrl ||
             this.configService.get<string>('PAYMENT_RETURN_URL'),
         },
+        payment_method_data: {
+          type: 'bank_card',
+        },
         description,
         save_payment_method: createPaymentDto.savePaymentMethod || false,
         metadata: {
