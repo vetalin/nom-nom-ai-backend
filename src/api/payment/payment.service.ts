@@ -228,8 +228,13 @@ export class PaymentService {
           }
         }
 
-        // Отправляем письмо об успешной оплате подписки
-        await this.sendSubscriptionConfirmationEmail(payment.userId);
+        // Отправляем письмо об успешной оплате подписки только если это не автопродление
+        if (!payment.metadata?.isRecurring) {
+          this.logger.log(
+            `Отправка письма о подписке пользователю ${payment.userId}`,
+          );
+          await this.sendSubscriptionConfirmationEmail(payment.userId);
+        }
       }
 
       // Если платеж ожидает подтверждения и требуется автоматическое подтверждение
@@ -344,6 +349,14 @@ export class PaymentService {
                 : 'Сохраненный метод оплаты',
             );
           }
+        }
+
+        // Отправляем письмо об успешной оплате подписки только если это не автопродление
+        if (!payment.metadata?.isRecurring) {
+          this.logger.log(
+            `Отправка письма о подписке пользователю ${payment.userId}`,
+          );
+          await this.sendSubscriptionConfirmationEmail(payment.userId);
         }
       }
 
