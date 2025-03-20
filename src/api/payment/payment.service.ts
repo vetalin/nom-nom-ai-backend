@@ -236,6 +236,42 @@ export class PaymentService {
           await this.sendSubscriptionConfirmationEmail(payment.userId);
         }
       }
+      // Если платеж был отменен или не удался, и это было автопродление, нужно обработать эту ситуацию
+      else if (
+        (payment.status === PaymentStatus.CANCELED ||
+          payment.status === PaymentStatus.FAILED) &&
+        payment.metadata?.isRecurring
+      ) {
+        const statusText =
+          payment.status === PaymentStatus.CANCELED ? 'отменен' : 'не удался';
+        this.logger.log(`Автоматический платеж ${object.id} ${statusText}`);
+
+        // Получаем пользователя
+        const user = await this.userRepository.findOne({
+          where: { id: payment.userId },
+        });
+        if (user) {
+          // Можно запланировать повторную попытку списания через некоторое время
+          // или отправить уведомление пользователю о проблеме с оплатой
+
+          this.logger.log(
+            `Отправка уведомления пользователю ${payment.userId} о проблеме с автопродлением`,
+          );
+          await this.sendPaymentFailureEmail(payment.userId);
+
+          // Временная метка для отслеживания неудачных попыток
+          const retryInfo = {
+            lastFailedAttempt: new Date().toISOString(),
+            reason: payment.status.toLowerCase(),
+          };
+
+          // Обновляем метаданные с информацией о неудачной попытке
+          payment.metadata = {
+            ...payment.metadata,
+            paymentFailure: retryInfo,
+          };
+        }
+      }
 
       // Если платеж ожидает подтверждения и требуется автоматическое подтверждение
       if (event === YooMoneyEventType.PAYMENT_WAITING_FOR_CAPTURE) {
@@ -793,6 +829,45 @@ export class PaymentService {
     } catch (error) {
       this.logger.error(
         `Ошибка при отправке письма о подписке: ${error.message}`,
+      );
+    }
+  }
+
+  /**
+   * Отправка письма о неудачной попытке автопродления подписки
+   */
+  private async sendPaymentFailureEmail(userId: string): Promise<void> {
+    try {
+      const user = await this.userRepository.findOne({ where: { id: userId } });
+
+      if (!user) {
+        this.logger.error(`Пользователь с ID ${userId} не найден`);
+        return;
+      }
+
+      // Получаем текст сообщения от OpenAI
+      const failureText = await this.openAiService.createCompletion(
+        'Сгенерируй вежливое и краткое сообщение для уведомления пользователя о том, что произошла ошибка при попытке автоматического продления подписки. Укажи, что, пользователю нужно проверить свой платежный метод. Текст должен быть на русском языке.',
+      );
+
+      // Отправляем письмо с использованием нового метода в EmailService
+      const result = await this.emailService.sendPaymentFailureEmail(
+        user.email,
+        failureText,
+      );
+
+      if (result) {
+        this.logger.log(
+          `Письмо о проблеме с автопродлением отправлено пользователю ${userId}`,
+        );
+      } else {
+        this.logger.error(
+          `Не удалось отправить письмо о проблеме с автопродлением пользователю ${userId}`,
+        );
+      }
+    } catch (error) {
+      this.logger.error(
+        `Ошибка при отправке письма о проблеме с автопродлением: ${error.message}`,
       );
     }
   }

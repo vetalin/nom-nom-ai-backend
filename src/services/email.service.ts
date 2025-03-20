@@ -130,6 +130,31 @@ export class EmailService {
     });
   }
 
+  async sendPaymentFailureEmail(
+    email: string,
+    failureText: string,
+  ): Promise<boolean> {
+    const profileLink = `${this.configService.get<string>(
+      'FRONTEND_URL',
+    )}/profile`;
+
+    const templateData: EmailTemplateData = {
+      title: 'Информация о подписке - Nom-Nom AI',
+      header: 'Проблема с оплатой подписки',
+      mainText: failureText,
+      buttonLink: profileLink,
+      buttonText: 'Перейти в личный кабинет',
+      additionalText:
+        'Если у вас возникли вопросы или вам нужна помощь, пожалуйста, свяжитесь с нашей службой поддержки.',
+    };
+
+    return this.sendEmail({
+      to: email,
+      subject: 'Информация о подписке в сервисе Nom-Nom AI',
+      content: this.compileTemplate(emailTemplate, templateData),
+    });
+  }
+
   private async sendEmail(options: SendEmailOptions): Promise<boolean> {
     try {
       const mailOptions = {
