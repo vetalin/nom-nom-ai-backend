@@ -386,23 +386,12 @@ export class PaymentService {
             );
           }
         }
-
-        // Отправляем письмо об успешной оплате подписки только если это не автопродление
-        if (!payment.metadata?.isRecurring) {
-          this.logger.log(
-            `Отправка письма о подписке пользователю ${payment.userId}`,
-          );
-          await this.sendSubscriptionConfirmationEmail(payment.userId);
-        }
       }
 
       await this.paymentRepository.save(payment);
       this.logger.log(
         `Платеж ${paymentId} успешно подтвержден, статус: ${payment.status}`,
       );
-
-      // Отправка уведомления в Telegram о статусе платежа
-      await this.sendPaymentNotificationToTelegram(payment, payment.status);
     } catch (error) {
       this.logger.error(
         `Ошибка при подтверждении платежа ${paymentId}: ${error.message}`,
