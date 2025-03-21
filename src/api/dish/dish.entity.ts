@@ -10,12 +10,10 @@ import {
 import { RecipeEntity } from '../recipe/recipe.entity';
 import { FavoritesEntity } from '../favorites/favorites.entity';
 import { Search } from '../mainSearch/entities/search.entity';
+import { BaseEntity } from '../../common/base.entity';
 
 @Entity('dish')
-export class DishEntity {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
-
+export class DishEntity extends BaseEntity {
   @Column()
   title: string;
 

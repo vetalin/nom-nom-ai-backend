@@ -7,13 +7,11 @@ import {
 } from 'typeorm';
 import { UserEntity } from '../user/user.entity';
 import { DishEntity } from '../dish/dish.entity';
+import { BaseEntity } from '../../common/base.entity';
 
 @Entity('favorites')
 @Unique(['user', 'dish'])
-export class FavoritesEntity {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
-
+export class FavoritesEntity extends BaseEntity {
   @ManyToOne(() => UserEntity, (user) => user.favorites, {
     onDelete: 'CASCADE',
   })
@@ -23,7 +21,4 @@ export class FavoritesEntity {
     onDelete: 'CASCADE',
   })
   dish: DishEntity;
-
-  @Column({ type: 'timestamp', default: () => 'CURRENT_TIMESTAMP' })
-  createdAt: Date;
 }

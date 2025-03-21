@@ -7,6 +7,7 @@ import {
 } from 'typeorm';
 import { FavoritesEntity } from '../favorites/favorites.entity';
 import { RecipeChatEntity } from '../recipe/recipe-chat.entity';
+import { BaseEntity } from '../../common/base.entity';
 
 export enum UserRole {
   FREE = 'FREE',
@@ -14,10 +15,7 @@ export enum UserRole {
 }
 
 @Entity('user')
-export class UserEntity {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
-
+export class UserEntity extends BaseEntity {
   @Column({ nullable: true })
   @Unique(['email'])
   email?: string;

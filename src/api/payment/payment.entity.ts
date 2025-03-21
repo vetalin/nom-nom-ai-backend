@@ -7,6 +7,7 @@ import {
   CreateDateColumn,
 } from 'typeorm';
 import { UserEntity } from '../user/user.entity';
+import { BaseEntity } from '../../common/base.entity';
 
 export enum PaymentStatus {
   PENDING = 'pending',
@@ -21,10 +22,7 @@ export enum PaymentType {
 }
 
 @Entity('payment')
-export class PaymentEntity {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
-
+export class PaymentEntity extends BaseEntity {
   @Column({ nullable: false })
   userId: string;
 
@@ -57,9 +55,6 @@ export class PaymentEntity {
 
   @Column({ nullable: true })
   description?: string;
-
-  @CreateDateColumn()
-  createdAt: Date;
 
   @Column({ nullable: true })
   paidAt?: Date;

@@ -8,12 +8,10 @@ import {
 } from 'typeorm';
 import { DishEntity } from '../dish/dish.entity';
 import { RecipeChatEntity } from './recipe-chat.entity';
+import { BaseEntity } from '../../common/base.entity';
 
 @Entity('recipe')
-export class RecipeEntity {
-  @PrimaryGeneratedColumn('uuid')
-  id: string;
-
+export class RecipeEntity extends BaseEntity {
   @OneToOne(() => DishEntity, (dish) => dish.id)
   @JoinColumn({ name: 'dishId' })
   dish: DishEntity;
