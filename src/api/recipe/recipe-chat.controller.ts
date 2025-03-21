@@ -2,6 +2,7 @@ import { Controller, Get, Query, Request, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { RecipeChatService } from './recipe-chat.service';
 import { ResponseChatMessagesDto } from './types/responseChatMessages.dto';
+import { User } from '@app/decorators/user/user.decorator';
 
 @Controller('recipe-chat')
 @UseGuards(JwtAuthGuard)
@@ -12,8 +13,8 @@ export class RecipeChatController {
   async getChat(
     @Request() req,
     @Query('recipeId') recipeId: string,
+    @User('id') userId,
   ): Promise<ResponseChatMessagesDto> {
-    const userId = req.user.userId;
     const chat = await this.recipeChatService.getChatByUserAndRecipe(
       userId,
       recipeId,

@@ -41,10 +41,17 @@ export class FavoritesService {
   }
 
   async removeFavorite(userId: string, dishId: string): Promise<void> {
-    await this.favoritesRepository.delete({
-      user: { id: userId },
-      dish: { id: dishId },
+    const favoriteToRemove = await this.favoritesRepository.findOne({
+      where: {
+        user: { id: userId },
+        dish: { id: dishId },
+      },
+      relations: ['user', 'dish'],
     });
+
+    if (favoriteToRemove) {
+      await this.favoritesRepository.remove(favoriteToRemove);
+    }
   }
 
   async getFavoritesByUser(userId: string): Promise<FavoritesEntity[]> {

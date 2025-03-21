@@ -24,6 +24,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { ResendVerificationCodeDto } from './types/ResendVerificationCode.dto';
 import { ConfigService } from '@nestjs/config';
 import { LoggerService } from '../../services/logger.service';
+import { User } from '@app/decorators/user/user.decorator';
 
 @Controller('auth')
 export class AuthController {
@@ -143,9 +144,10 @@ export class AuthController {
   async changePassword(
     @Request() req,
     @Body(new ValidationPipe()) body: ChangePasswordDto,
+    @User('id') userId,
   ) {
     const result = await this.authService.changePassword(
-      req.user.userId,
+      userId,
       body.currentPassword,
       body.newPassword,
     );

@@ -17,7 +17,7 @@ export class FavoritesController {
 
   @Get()
   async getAllFavorites(@User() user): Promise<AllFavoritesResponseDto> {
-    const userId = user.userId;
+    const userId = user.id;
     const favoriteDishes = await this.favoritesService.getAllFavoriteDishes(
       userId,
     );
@@ -46,7 +46,7 @@ export class FavoritesController {
   ): Promise<FavoriteDishesResponseDto> {
     const { dishes, nextCursor } =
       await this.favoritesService.getFavoriteDishesWithPagination(
-        user.userId,
+        user.id,
         query.limit,
         query.cursor,
       );
@@ -77,7 +77,7 @@ export class FavoritesController {
   ): Promise<FavoriteDishesResponseDto> {
     const { dishes, nextCursor } =
       await this.favoritesService.searchFavoriteDishes(
-        user.userId,
+        user.id,
         query.searchTerm,
         query.limit,
         query.cursor,

@@ -16,6 +16,11 @@ export const User = createParamDecorator(
     let user = request.user;
     let token = null;
 
+    // Если пользователь уже есть в запросе, убедимся что у него есть поле id
+    if (user && user.userId && !user.id) {
+      user.id = user.userId;
+    }
+
     // Если user отсутствует, пробуем извлечь из токена
     // Сначала проверяем заголовок Authorization
     if (!user && request.headers.authorization) {
@@ -57,6 +62,9 @@ export const User = createParamDecorator(
                 id: payload.sub,
                 email: payload.email,
               };
+            } else if (user.userId && !user.id) {
+              // Если вернулся объект с userId, но без id, приводим к стандартному формату
+              user.id = user.userId;
             }
           } else if (payload) {
             // Если userService недоступен, используем базовые данные из токена

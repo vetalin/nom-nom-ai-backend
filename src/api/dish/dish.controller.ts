@@ -79,6 +79,10 @@ export class DishController {
   @Delete(':id/favorite')
   @UseGuards(JwtAuthGuard)
   async removeFromFavorites(@Param('id') id: string, @User() user) {
+    console.log(user);
+    if (!user || !user.id) {
+      throw new BadRequestException('Пользователь не найден');
+    }
     await this.favoritesService.removeFavorite(user.id, id);
     return { message: 'Блюдо удалено из избранного' };
   }
@@ -100,7 +104,7 @@ export class DishController {
     }
 
     // Получаем userId из запроса, если пользователь авторизован
-    const userId = user?.id || user?.userId;
+    const userId = user?.id;
 
     // Если пользователь авторизован, получаем список его избранных блюд
     let favoriteIds: string[] = [];
