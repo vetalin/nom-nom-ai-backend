@@ -107,6 +107,22 @@ export class PaymentService {
           paymentType: createPaymentDto.type,
           savePaymentMethod: createPaymentDto.savePaymentMethod || false,
         },
+        receipt: {
+          customer: {
+            email: user.email,
+          },
+          items: [
+            {
+              description: description,
+              amount: {
+                value: amount.toFixed(2),
+                currency: 'RUB',
+              },
+              vat_code: 1,
+              quantity: '1',
+            },
+          ],
+        },
       };
 
       // Создание платежа в YooMoney
@@ -624,6 +640,22 @@ export class PaymentService {
           userId,
           paymentType: type,
           isRecurring: true,
+        },
+        receipt: {
+          customer: {
+            email: user.email,
+          },
+          items: [
+            {
+              description: description,
+              amount: {
+                value: amount.toFixed(2),
+                currency: 'RUB',
+              },
+              vat_code: 1,
+              quantity: '1',
+            },
+          ],
         },
       };
 
