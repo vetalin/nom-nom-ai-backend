@@ -767,41 +767,72 @@ export class PaymentService {
         return;
       }
 
+      // Функция для экранирования специальных символов в Markdown
+      const escapeMarkdown = (text: string): string => {
+        if (!text) return '';
+        return text
+          .replace(/_/g, '\\_')
+          .replace(/\*/g, '\\*')
+          .replace(/\[/g, '\\[')
+          .replace(/\]/g, '\\]')
+          .replace(/\(/g, '\\(')
+          .replace(/\)/g, '\\)')
+          .replace(/~/g, '\\~')
+          .replace(/`/g, '\\`')
+          .replace(/>/g, '\\>')
+          .replace(/#/g, '\\#')
+          .replace(/\+/g, '\\+')
+          .replace(/-/g, '\\-')
+          .replace(/=/g, '\\=')
+          .replace(/\|/g, '\\|')
+          .replace(/\{/g, '\\{')
+          .replace(/\}/g, '\\}')
+          .replace(/\./g, '\\.');
+      };
+
+      const safeEmail = escapeMarkdown(user.email);
+      const safeType = escapeMarkdown(this.getDescriptionByType(payment.type));
+      const safePaymentId = escapeMarkdown(payment.paymentId);
+      const safeStatus = escapeMarkdown(status);
+
       let message = '';
 
       if (status === PaymentStatus.SUCCEEDED) {
         // Генерируем поздравительный тост с помощью OpenAI
-        const toast = await this.openAiService.createCompletion(
+        let toast = await this.openAiService.createCompletion(
           'Сгенерируй короткий и оригинальный поздравительный тост на русском языке для человека, который только что получил уведомление о том, что кто-то оплатил премиум-подписку на сервис рецептов. Тост должен быть не более 3-4 предложений.',
         );
 
+        // Экранируем специальные символы в тосте
+        toast = escapeMarkdown(toast);
+
         message =
-          `🎉 *Успешная оплата!*\n\n` +
-          `Пользователь: ${user.email}\n` +
-          `Сумма: ${payment.amount} руб.\n` +
-          `Тип: ${this.getDescriptionByType(payment.type)}\n` +
-          `ID платежа: ${payment.paymentId}\n\n` +
-          `*Тост в честь нового премиум-пользователя:*\n${toast}`;
+          `🎉 *Успешная оплата\!*\n\n` +
+          `Пользователь: ${safeEmail}\n` +
+          `Сумма: ${payment.amount} руб\\.\n` +
+          `Тип: ${safeType}\n` +
+          `ID платежа: ${safePaymentId}\n\n` +
+          `*Тост в честь нового премиум\\-пользователя:*\n${toast}`;
       } else if (
         status === PaymentStatus.FAILED ||
         status === PaymentStatus.CANCELED
       ) {
         message =
           `❌ *Неудачная оплата*\n\n` +
-          `Пользователь: ${user.email}\n` +
-          `Сумма: ${payment.amount} руб.\n` +
-          `Тип: ${this.getDescriptionByType(payment.type)}\n` +
-          `ID платежа: ${payment.paymentId}\n` +
-          `Статус: ${status}`;
+          `Пользователь: ${safeEmail}\n` +
+          `Сумма: ${payment.amount} руб\\.\n` +
+          `Тип: ${safeType}\n` +
+          `ID платежа: ${safePaymentId}\n` +
+          `Статус: ${safeStatus}`;
       } else {
         // Для других статусов просто информационное сообщение
         message =
           `ℹ️ *Обновление статуса платежа*\n\n` +
-          `Пользователь: ${user.email}\n` +
-          `Сумма: ${payment.amount} руб.\n` +
-          `Тип: ${this.getDescriptionByType(payment.type)}\n` +
-          `ID платежа: ${payment.paymentId}\n` +
-          `Статус: ${status}`;
+          `Пользователь: ${safeEmail}\n` +
+          `Сумма: ${payment.amount} руб\\.\n` +
+          `Тип: ${safeType}\n` +
+          `ID платежа: ${safePaymentId}\n` +
+          `Статус: ${safeStatus}`;
       }
 
       // Используем ID чата для платежей из конфигурации
