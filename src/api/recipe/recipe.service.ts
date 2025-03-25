@@ -137,6 +137,10 @@ export class RecipeService {
             recipeId: existingRecipe.id,
           },
         });
+        subscriber.next({
+          event: 'done',
+          data: 'complete',
+        } as unknown as MessageEvent);
         subscriber.complete();
       });
     }
