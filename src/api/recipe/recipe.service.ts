@@ -20,6 +20,8 @@ import { RecipeChatService } from './recipe-chat.service';
 import { OpenAiService } from '../../services/openai.service';
 import { InjectRepository } from '@nestjs/typeorm';
 import { LoggerService } from '../../services/logger.service';
+import { recipeCompletionResponseSchema } from './types/recipe.type';
+import { RecipeCompletionResponse } from './types/recipe.type';
 
 const RecipeSchema = z.object({
   content: z.string(),
@@ -107,10 +109,8 @@ export class RecipeService {
   }
 
   private getPrompt(dishName: string, dishIngredients: string): string {
-    const format = this.openAiService.promptMarkdown();
     return `
     Я хочу приготовить блюдо под названием "${dishName}", оно состоит из ${dishIngredients}. Напиши мне рецепт.
-    ${format}
     `;
   }
 
@@ -132,8 +132,8 @@ export class RecipeService {
       return new Observable<MessageEvent>((subscriber) => {
         subscriber.next({
           data: {
-            content: existingRecipe.recipe,
-            isComplete: true,
+            recipe: existingRecipe.recipe,
+            ingredients: existingRecipe.ingredients,
             recipeId: existingRecipe.id,
           },
         });
@@ -147,39 +147,37 @@ export class RecipeService {
 
     this.openAiService.setSystemPrompt(recipeSystemPrompt);
     const prompt = this.getPrompt(dish.title, dish.ingredients);
-    const abortController = new AbortController();
-    const stream = await this.openAiService.createCompletionStream(
-      prompt,
-      [],
-      abortController.signal,
-    );
-    let fullContent = '';
+    const { stream, finalCompletion } =
+      await this.openAiService.createCompletionStructureStream<RecipeCompletionResponse>(
+        prompt,
+        recipeCompletionResponseSchema,
+        'recipe',
+      );
 
     return new Observable<MessageEvent>((subscriber) => {
       (async () => {
         try {
-          for await (const chunk of stream as any) {
-            const content = chunk.choices[0]?.delta?.content;
-            if (content) {
-              fullContent += content;
-              subscriber.next({
-                data: {
-                  content,
-                  isComplete: false,
-                },
-              });
-            }
-          }
+          stream.on('content.delta', (chunk) => {
+            subscriber.next({
+              data: {
+                recipe: chunk.parsed.recipe,
+                ingredients: chunk.parsed.ingredients,
+              },
+            });
+          });
+
+          const { recipe, ingredients } = await finalCompletion();
 
           const savedRecipe = await this.recipeRepository.save({
             dish,
-            recipe: fullContent,
+            recipe,
+            ingredients,
           });
 
           subscriber.next({
             data: {
-              content: savedRecipe.recipe,
-              isComplete: true,
+              recipe,
+              ingredients,
               recipeId: savedRecipe.id,
             },
           });
@@ -193,10 +191,6 @@ export class RecipeService {
           subscriber.error(error);
         }
       })();
-
-      return () => {
-        abortController.abort();
-      };
     });
   }
 

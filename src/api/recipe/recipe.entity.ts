@@ -19,6 +19,9 @@ export class RecipeEntity extends BaseEntity {
   @Column()
   recipe: string;
 
+  @Column({ default: '' })
+  ingredients: string;
+
   @OneToMany(() => RecipeChatEntity, (recipeChat) => recipeChat.recipe)
   recipeChats: RecipeChatEntity[];
 }
