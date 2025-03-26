@@ -19,6 +19,7 @@ export class ResponseDishTalesDto {
   imageUrl: string | null;
   nextCursor?: string | null;
   isFavorite?: boolean;
+  createdAt?: string;
 
   public constructor(
     id: string,
@@ -31,6 +32,7 @@ export class ResponseDishTalesDto {
     imageUrl: string | null = null,
     nextCursor?: string | null,
     isFavorite?: boolean,
+    createdAt?: string,
   ) {
     this.id = id;
     this.title = title;
@@ -42,5 +44,6 @@ export class ResponseDishTalesDto {
     this.imageUrl = imageUrl;
     this.nextCursor = nextCursor;
     this.isFavorite = isFavorite;
+    this.createdAt = createdAt;
   }
 }

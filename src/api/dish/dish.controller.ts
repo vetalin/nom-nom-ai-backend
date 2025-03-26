@@ -143,6 +143,7 @@ export class DishController {
             dish.imgUrl,
             nextCursor,
             isFavorite,
+            dish.createdAt?.toISOString(),
           ),
         } as MessageEvent;
       }),

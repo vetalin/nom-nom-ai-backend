@@ -20,6 +20,7 @@ import { DishIdDto } from './types/dishId.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { RecipeEntity } from '../recipe/recipe.entity';
 import { LoggerService } from '../../services/logger.service';
+import { OpenAiMessage } from '@app/common/openAi.type';
 
 @Injectable()
 export class DishService {
@@ -48,7 +49,7 @@ export class DishService {
   ) {
     if (rewrite) {
       this.logger.log('Rewrite flag is set, creating dish tales');
-      return this.createAndSaveDishTales(query, undefined, search);
+      return this.createAndSaveDishTales(query, search);
     }
     const createdDishTales = await this.dishRepository
       .createQueryBuilder('dish')
@@ -61,12 +62,7 @@ export class DishService {
       return createdDishTales.slice(offset, offset + 4);
     }
 
-    const existingTitles = this.getExistingTitles(createdDishTales);
-    const dishTales = await this.createAndSaveDishTales(
-      query,
-      existingTitles,
-      search,
-    );
+    const dishTales = await this.createAndSaveDishTales(query, search);
     const allDishTales = [...createdDishTales, ...dishTales];
     return allDishTales.slice(offset, offset + 4);
   }
@@ -94,15 +90,51 @@ export class DishService {
     let dishesQueryBuilder = await this.dishRepository
       .createQueryBuilder('dish')
       .where('dish.search.id = :searchId', { searchId: search.id })
-      .orderBy('dish.id', 'ASC');
+      .orderBy('dish.createdAt', 'DESC');
+
+    let afterCursorQB;
+    let beforeCursorQB;
+
+    // Проверяем, является ли cursor валидной датой
+    let isValidDate = false;
+    let cursorDate: Date = null;
 
     if (cursor) {
-      dishesQueryBuilder = dishesQueryBuilder.andWhere('dish.id > :cursor', {
-        cursor,
-      });
+      try {
+        cursorDate = new Date(cursor);
+        // Проверяем, что дата действительно валидная
+        isValidDate = !isNaN(cursorDate.getTime());
+
+        if (isValidDate) {
+          this.logger.log(`Valid date cursor: ${cursorDate.toISOString()}`);
+
+          afterCursorQB = this.dishRepository
+            .createQueryBuilder('dish')
+            .where('dish.search.id = :searchId', { searchId: search.id })
+            .andWhere('dish.createdAt >= :cursor', { cursor: cursorDate })
+            .orderBy('dish.createdAt', 'DESC');
+
+          beforeCursorQB = this.dishRepository
+            .createQueryBuilder('dish')
+            .where('dish.search.id = :searchId', { searchId: search.id })
+            .andWhere('dish.createdAt < :cursor', { cursor: cursorDate })
+            .orderBy('dish.createdAt', 'DESC');
+        } else {
+          this.logger.warn(`Invalid date cursor: ${cursor}. Ignoring cursor.`);
+        }
+      } catch (error) {
+        this.logger.error(`Error parsing cursor as date: ${cursor}`, error);
+      }
     }
 
-    const existingDishes = await dishesQueryBuilder.getMany();
+    // Если cursor не валидная дата, используем обычный запрос
+    const existingDishes = isValidDate
+      ? (await afterCursorQB?.getMany()) || []
+      : await dishesQueryBuilder.getMany();
+
+    const renderedDishes = isValidDate
+      ? (await beforeCursorQB?.getMany()) || []
+      : [];
 
     if (!rewrite) {
       this.logger.log(
@@ -117,7 +149,7 @@ export class DishService {
           dish,
           nextCursor:
             index === 3 && existingDishes.length > 4
-              ? existingDishes[3].id
+              ? existingDishes[3].createdAt.toISOString()
               : null,
         });
       }
@@ -131,17 +163,33 @@ export class DishService {
     }
 
     this.logger.log('Requesting new dishes from AI');
-    const prompt = this.getPrompt(
-      search.text,
-      this.getExistingTitles(existingDishes),
-    );
+    const prompt = this.getPrompt(search.text);
+    const messages: OpenAiMessage[] =
+      renderedDishes.length > 0
+        ? [
+            {
+              role: 'user',
+              content: prompt,
+            },
+            {
+              role: 'assistant',
+              content: renderedDishes.map((dish) => dish.title).join('\n'),
+            },
+            {
+              role: 'user',
+              content: `Предложи мне другие 4 блюда`,
+            },
+          ]
+        : [];
     this.logger.log(`Sending prompt to AI: ${prompt}`);
+    this.logger.log(`Messages: ${JSON.stringify(messages)}`);
 
     const { stream, finalCompletion } =
       await this.openAiService.createCompletionStructureStream<DishesResponse>(
         prompt,
         dishesResponseSchema,
         'dishes',
+        messages,
       );
 
     let count = 0;
@@ -239,12 +287,8 @@ export class DishService {
     return null;
   }
 
-  async requestDishTales(
-    query: string,
-    existingTitles: string[] = [],
-    search: Search,
-  ): Promise<DishEntity[]> {
-    const CSVDishTales = await this.requestDishesFromGpt(query, existingTitles);
+  async requestDishTales(query: string, search: Search): Promise<DishEntity[]> {
+    const CSVDishTales = await this.requestDishesFromGpt(query);
     return this.convertObjectCompletionToDish(CSVDishTales.dishes, search);
   }
 
@@ -272,9 +316,9 @@ export class DishService {
     );
   }
 
-  requestDishesFromGpt(query: string, existingTitles: string[] = []) {
+  requestDishesFromGpt(query: string) {
     return this.openAiService.createCompletionStructure<DishesResponse>(
-      this.getPrompt(query, existingTitles),
+      this.getPrompt(query),
       dishesResponseSchema,
       'dishes',
     );
@@ -286,14 +330,9 @@ export class DishService {
 
   async createAndSaveDishTales(
     query: string,
-    existingTitles?: string[],
     search?: Search,
   ): Promise<DishEntity[]> {
-    const dishTales = await this.requestDishTales(
-      query,
-      existingTitles,
-      search,
-    );
+    const dishTales = await this.requestDishTales(query, search);
     this.logger.log('Saving dish tales to the database');
     const dishEntities = this.convertObjectCompletionToDish(dishTales, search);
     for await (const dishTale of dishEntities) {
@@ -302,21 +341,18 @@ export class DishService {
     return dishEntities;
   }
 
-  getPrompt(query: string, existingTitles: string[] = []): string {
-    const excludePrompt =
-      existingTitles.length > 0
-        ? `\nНе предлагай следующие блюда, так как они уже были предложены ранее:\n${existingTitles.join(
-            ', ',
-          )}`
-        : '';
-
+  getPrompt(query: string): string {
     return `
-    Я хочу приготовить еду, но не могу определиться с выбором.
-    ${this.openAiService.promptMaxCount(4)}
-    ${this.openAiService.promptLanguage('русский')}
-    Напиши мне варианты блюд, которые я могу приготовить, основываясь на следующих требованиях:
-    ${query}${excludePrompt}
-    `;
+    Ты — кулинарный помощник, который предлагает блюда на основе пожеланий пользователя.
+
+Твоя задача:
+- Предложить ровно 4 разнообразных блюда, максимально соответствующих пожеланиям пользователя.
+- Даже если пожелания узкие или специфические, обязательно предложи 4 варианта, проявляя креативность, но оставаясь в рамках запроса.
+- Отдавай предпочтение простым в приготовлении, но интересным и разнообразным блюдам.
+- Отвечай только на русском языке и избегай повторений.
+
+Пожелания пользователя: ${query}
+`;
   }
 
   async getDishById(id: string): Promise<DishEntity> {
