@@ -7,6 +7,7 @@ import { createRepositoryProvider } from '../../utils/createRepositoryProvider';
 import { UserRepositoryProvider } from '../../constants/repositoriesProviders';
 import { FavoritesModule } from '../favorites/favorites.module';
 import { FingerprintService } from '@app/services/fingerprint.service';
+import { LoggerService } from '@app/services/logger.service';
 
 @Module({
   imports: [TypeOrmModule.forFeature([UserEntity]), FavoritesModule],
@@ -15,6 +16,7 @@ import { FingerprintService } from '@app/services/fingerprint.service';
     UserService,
     createRepositoryProvider(UserEntity, UserRepositoryProvider),
     FingerprintService,
+    LoggerService,
   ],
   exports: [UserService],
 })

@@ -1,16 +1,24 @@
-import { BadRequestException, Inject, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { UserRepositoryProvider } from '@constants/repositoriesProviders';
-import { Repository } from 'typeorm';
+import { Repository, DataSource } from 'typeorm';
 import { UserEntity } from './user.entity';
 import { RegisterRequestDto } from './types/RegisterRequest.dto';
 import { hashPassword } from '@utils/passwords';
 import { TelegramAuthRequestDto } from '../auth/types/TelegramAuthRequest.dto';
+import { LoggerService } from '@app/services/logger.service';
 
 @Injectable()
 export class UserService {
   constructor(
     @Inject(UserRepositoryProvider)
     private userRepository: Repository<UserEntity>,
+    private logger: LoggerService,
+    private dataSource: DataSource,
   ) {}
 
   async findUser(email: string) {
@@ -88,5 +96,45 @@ export class UserService {
     return this.userRepository.findOne({
       where: { resetPasswordToken: token },
     });
+  }
+
+  async deleteUser(userId: string): Promise<void> {
+    const user = await this.userRepository.findOneBy({ id: userId });
+    if (!user) {
+      throw new NotFoundException({
+        message: 'User not found',
+        key: 'user_not_found',
+      });
+    }
+
+    const queryRunner = this.dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+    try {
+      await queryRunner.manager.query(
+        'DELETE FROM payment WHERE "userId" = $1',
+        [userId],
+      );
+
+      await queryRunner.manager.remove(user);
+
+      await queryRunner.commitTransaction();
+
+      this.logger.log(`User account deleted: ${userId}`, 'UserService', {
+        userEmail: user.email,
+        action: 'delete_account',
+      });
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      this.logger.error(
+        `Failed to delete user: ${error.message}`,
+        error.stack,
+        'UserService',
+      );
+      throw error;
+    } finally {
+      await queryRunner.release();
+    }
   }
 }

@@ -1,4 +1,12 @@
-import { Request, Controller, Get, UseGuards } from '@nestjs/common';
+import {
+  Request,
+  Controller,
+  Get,
+  UseGuards,
+  Delete,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
 import { UserService } from './user.service';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { FavoritesService } from '../favorites/favorites.service';
@@ -66,5 +74,18 @@ export class UserController {
   @Get('favorites')
   async getFavorites(@User('id') userId: string) {
     return this.favoritesService.getFavoritesByUser(userId);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Delete()
+  @HttpCode(HttpStatus.OK)
+  async deleteAccount(@User('id') userId: string) {
+    // Удаляем аккаунт пользователя
+    // Поскольку используется декоратор @User('id'), пользователь уже аутентифицирован
+    // и мы получаем ID непосредственно из JWT токена
+    await this.userService.deleteUser(userId);
+    return {
+      result: true,
+    };
   }
 }
