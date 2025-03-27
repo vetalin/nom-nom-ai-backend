@@ -114,8 +114,8 @@ export class DishController {
     }
 
     const observableDishes = await this.dishService.streamDishTales(
-      requestDishTalesDto.rewriteResults,
       search,
+      requestDishTalesDto.rewriteResults,
       requestDishTalesDto.cursor,
     );
 

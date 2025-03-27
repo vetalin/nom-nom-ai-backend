@@ -1,11 +1,9 @@
-import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { Repository } from 'typeorm';
 import { DishEntity } from './dish.entity';
-import { DishRepositoryProvider } from '@constants/repositoriesProviders';
 import { dishSystemPrompt } from './contants/dishSystemPrompt';
 import {
   DishCompletionResponse,
-  dishCompletionResponseSchema,
   DishesResponse,
   dishesResponseSchema,
 } from './types/dishCompletionResponse.type';
@@ -29,8 +27,6 @@ export class DishService {
   constructor(
     @InjectRepository(DishEntity)
     private dishRepository: Repository<DishEntity>,
-    @InjectRepository(RecipeEntity)
-    private recipeRepository: Repository<RecipeEntity>,
     logger: LoggerService,
     @InjectQueue('dish-image-generation')
     private readonly imageGenerationQueue: Queue<GenerateDishImageJob>,
@@ -68,132 +64,212 @@ export class DishService {
   }
 
   async streamDishTales(
+    search: Search,
     rewrite?: boolean,
-    search?: Search,
     cursor?: string,
   ): Promise<Observable<DishStream>> {
     this.logger.log(
       `Starting streamDishTales with query: ${search.text}, rewrite: ${rewrite}, cursor: ${cursor}`,
     );
 
+    // Проверяем, есть ли уже блюда для этого поиска
+    const existingDishesCount = await this.dishRepository
+      .createQueryBuilder('dish')
+      .where('dish.search.id = :searchId', { searchId: search.id })
+      .getCount();
+
+    // Если это новый поиск (нет блюд) или запрошен rewrite
+    if (existingDishesCount === 0 || rewrite) {
+      return new Observable<DishStream>((observer) => {
+        this.processStreamDishTales(observer, search, [], 4);
+      });
+    }
+
+    if (!this.validateCursor(cursor)) {
+      this.logger.warn(`Invalid cursor: ${cursor}. Ignoring cursor.`);
+      cursor = null;
+    }
+
+    const olderDishes = await this.getOlderDishes(search, cursor);
+    const newerDishes = await this.getNewerDishes(search, cursor);
+
     return new Observable<DishStream>((observer) => {
-      this.processDishTales(observer, rewrite, search, cursor);
+      const isEnough = this.processExistingDishes(observer, newerDishes);
+      if (isEnough) {
+        return;
+      }
+      this.processStreamDishTales(observer, search, olderDishes, 4);
     });
   }
 
-  async processDishTales(
-    observer: Observer<DishStream>,
-    rewrite?: boolean,
-    search?: Search,
-    cursor?: string,
-  ) {
-    let dishesQueryBuilder = await this.dishRepository
+  private getDishesQueryBuilder(search: Search) {
+    return this.dishRepository
       .createQueryBuilder('dish')
       .where('dish.search.id = :searchId', { searchId: search.id })
-      .orderBy('dish.createdAt', 'DESC');
+      .orderBy('dish.createdAt', 'ASC');
+  }
 
-    let afterCursorQB;
-    let beforeCursorQB;
-
-    // Проверяем, является ли cursor валидной датой
-    let isValidDate = false;
-    let cursorDate: Date = null;
-
+  private async getOlderDishes(
+    search: Search,
+    cursor: string,
+  ): Promise<DishEntity[]> {
+    const dishesQueryBuilder = this.getDishesQueryBuilder(search);
     if (cursor) {
-      try {
-        cursorDate = new Date(cursor);
-        // Проверяем, что дата действительно валидная
-        isValidDate = !isNaN(cursorDate.getTime());
+      dishesQueryBuilder.andWhere('dish.createdAt < :cursor', { cursor });
+    }
+    return dishesQueryBuilder
+      .orderBy('dish.createdAt', 'ASC')
+      .take(4)
+      .getMany();
+  }
 
-        if (isValidDate) {
-          this.logger.log(`Valid date cursor: ${cursorDate.toISOString()}`);
+  private async getNewerDishes(
+    search: Search,
+    cursor: string,
+  ): Promise<DishEntity[]> {
+    const dishesQueryBuilder = this.getDishesQueryBuilder(search);
+    if (cursor) {
+      dishesQueryBuilder.andWhere('dish.createdAt >= :cursor', { cursor });
+    }
+    return dishesQueryBuilder.orderBy('dish.createdAt', 'ASC').getMany();
+  }
 
-          afterCursorQB = this.dishRepository
-            .createQueryBuilder('dish')
-            .where('dish.search.id = :searchId', { searchId: search.id })
-            .andWhere('dish.createdAt >= :cursor', { cursor: cursorDate })
-            .orderBy('dish.createdAt', 'DESC');
+  private validateCursor(cursor: string): boolean {
+    if (!cursor) {
+      return true;
+    }
+    return !isNaN(new Date(cursor).getTime());
+  }
 
-          beforeCursorQB = this.dishRepository
-            .createQueryBuilder('dish')
-            .where('dish.search.id = :searchId', { searchId: search.id })
-            .andWhere('dish.createdAt < :cursor', { cursor: cursorDate })
-            .orderBy('dish.createdAt', 'DESC');
-        } else {
-          this.logger.warn(`Invalid date cursor: ${cursor}. Ignoring cursor.`);
-        }
-      } catch (error) {
-        this.logger.error(`Error parsing cursor as date: ${cursor}`, error);
-      }
+  private getCompletionMessages(
+    existingDishes: DishEntity[],
+    prompt: string,
+  ): OpenAiMessage[] {
+    if (existingDishes.length === 0) {
+      return [];
     }
 
-    // Если cursor не валидная дата, используем обычный запрос
-    const existingDishes = isValidDate
-      ? (await afterCursorQB?.getMany()) || []
-      : await dishesQueryBuilder.getMany();
+    return [
+      {
+        role: 'user',
+        content: prompt,
+      },
+      {
+        role: 'assistant',
+        content: existingDishes.map((dish) => dish.title).join('\n'),
+      },
+      {
+        role: 'user',
+        content: `Предложи мне другие 4 блюда`,
+      },
+    ];
+  }
 
-    const renderedDishes = isValidDate
-      ? (await beforeCursorQB?.getMany()) || []
-      : [];
-
-    if (!rewrite) {
-      this.logger.log(
-        `Found ${existingDishes.length} existing dishes after cursor`,
-      );
-
-      const dishesToReturn = existingDishes.slice(0, 4);
-      for (const [index, dish] of dishesToReturn.entries()) {
-        this.logger.log(`Yielding existing dish: ${dish.title}`);
-        observer.next({
-          index: index,
-          dish,
-          nextCursor:
-            index === 3 && existingDishes.length > 4
-              ? existingDishes[3].createdAt.toISOString()
-              : null,
-        });
-      }
-
-      if (existingDishes.length >= 4) {
-        this.logger.log('Have enough existing dishes, finishing');
-        observer.next({ dish: null, index: -1, done: true });
-        observer.complete();
-        return;
-      }
-    }
-
+  private async createDishCompletion(
+    search: Search,
+    existingDishes: DishEntity[],
+  ) {
     this.logger.log('Requesting new dishes from AI');
     const prompt = this.getPrompt(search.text);
-    const messages: OpenAiMessage[] =
-      renderedDishes.length > 0
-        ? [
-            {
-              role: 'user',
-              content: prompt,
-            },
-            {
-              role: 'assistant',
-              content: renderedDishes.map((dish) => dish.title).join('\n'),
-            },
-            {
-              role: 'user',
-              content: `Предложи мне другие 4 блюда`,
-            },
-          ]
-        : [];
+    const messages: OpenAiMessage[] = this.getCompletionMessages(
+      existingDishes,
+      prompt,
+    );
     this.logger.log(`Sending prompt to AI: ${prompt}`);
     this.logger.log(`Messages: ${JSON.stringify(messages)}`);
 
-    const { stream, finalCompletion } =
-      await this.openAiService.createCompletionStructureStream<DishesResponse>(
-        prompt,
-        dishesResponseSchema,
-        'dishes',
-        messages,
-      );
+    return this.openAiService.createCompletionStructureStream<DishesResponse>(
+      prompt,
+      dishesResponseSchema,
+      'dishes',
+      messages,
+    );
+  }
+
+  private observerNext(
+    observer: Observer<DishStream>,
+    dish: DishEntity,
+    index: number,
+    nextCursor: string | null,
+  ) {
+    observer.next({
+      index,
+      dish,
+      nextCursor,
+    });
+  }
+
+  private observerComplete(observer: Observer<DishStream>) {
+    observer.next({ dish: null, index: -1, done: true });
+    observer.complete();
+  }
+
+  private pushDoneDishes(observer: Observer<DishStream>, dishes: DishEntity[]) {
+    // Сортируем сохраненные блюда по createdAt в порядке возрастания (от старых к новым)
+    dishes.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+
+    for (const [index, dish] of dishes.entries()) {
+      const nextCursor = index === 3 ? dishes[0].createdAt.toISOString() : null;
+      this.observerNext(observer, dish, index, nextCursor);
+    }
+  }
+
+  private getDishEntityFromDishData(
+    dishData: DishCompletionResponse,
+    search: Search,
+  ) {
+    const dishTale = new DishEntity();
+    dishTale.title = dishData.title;
+    dishTale.ingredients = dishData.ingredients;
+    dishTale.calories = dishData.calories;
+    dishTale.cookingTimeSeconds = dishData.cookingTimeSeconds;
+    dishTale.difficultyLevel = dishData.difficultyLevel;
+    dishTale.search = search;
+    return dishTale;
+  }
+
+  private processExistingDishes(
+    observer: Observer<DishStream>,
+    existingDishes: DishEntity[],
+  ) {
+    if (existingDishes.length === 0) {
+      return false;
+    }
+
+    this.logger.log(
+      `Found ${existingDishes.length} existing dishes older than cursor`,
+    );
+
+    const dishesToReturn = existingDishes.slice(0, 20);
+
+    this.pushDoneDishes(observer, dishesToReturn);
+
+    if (existingDishes.length >= 20) {
+      this.logger.log('Have enough existing dishes, finishing');
+      this.observerComplete(observer);
+      return true;
+    }
+    return false;
+  }
+
+  private async processStreamDishTales(
+    observer: Observer<DishStream>,
+    search: Search,
+    olderDishes: DishEntity[],
+    neededCount: number = 4,
+  ) {
+    // Получаем все существующие блюда для этого поиска
+    const allExistingDishes = await this.dishRepository
+      .createQueryBuilder('dish')
+      .where('dish.search.id = :searchId', { searchId: search.id })
+      .getMany();
+
+    const { stream, finalCompletion } = await this.createDishCompletion(
+      search,
+      allExistingDishes,
+    );
 
     let count = 0;
-    const neededCount = rewrite ? 4 : 4 - existingDishes.length;
 
     this.logger.log(`Need ${neededCount} new dishes from AI`);
 
@@ -204,36 +280,22 @@ export class DishService {
         return;
       }
       const dishes = dishesResponse.dishes;
-      if (count >= neededCount) {
-        this.logger.log('Reached needed count of dishes');
-        observer.next({ dish: null, index: -1, done: true });
-        observer.complete();
-        return;
-      }
 
       if (!dishes || dishes.length === 0) {
         this.logger.warn('Received empty dishes array from AI');
         return;
+      }
+      if (count >= neededCount) {
+        this.logger.log('Reached needed count of dishes');
+        return this.observerComplete(observer);
       }
 
       dishes.map((dishData, index) => {
         if (count >= neededCount) return;
 
         try {
-          const dishTale = new DishEntity();
-          dishTale.title = dishData.title;
-          dishTale.ingredients = dishData.ingredients;
-          dishTale.calories = dishData.calories;
-          dishTale.cookingTimeSeconds = dishData.cookingTimeSeconds;
-          dishTale.difficultyLevel = dishData.difficultyLevel;
-          if (search) {
-            dishTale.search = search;
-          }
-          observer.next({
-            index,
-            dish: dishTale,
-            nextCursor: null,
-          });
+          const dishTale = this.getDishEntityFromDishData(dishData, search);
+          this.observerNext(observer, dishTale, index, null);
         } catch (error) {
           this.logger.error('Error processing dish data:', error);
           this.logger.error('Problematic dish data:', { dishData });
@@ -251,19 +313,14 @@ export class DishService {
     });
 
     const { dishes } = await finalCompletion();
-    for await (const [index, dishData] of dishes.entries()) {
-      const dishTale = new DishEntity();
-      dishTale.title = dishData.title;
-      dishTale.ingredients = dishData.ingredients;
-      dishTale.calories = dishData.calories;
-      dishTale.cookingTimeSeconds = dishData.cookingTimeSeconds;
-      dishTale.difficultyLevel = dishData.difficultyLevel;
+    let savedDishes = [];
+
+    for await (const [_, dishData] of dishes.entries()) {
+      const dishTale = this.getDishEntityFromDishData(dishData, search);
       dishTale.imgUrl = await this.findDishImage(dishData.title);
-      if (search) {
-        dishTale.search = search;
-      }
 
       const savedDish = await this.dishRepository.save(dishTale);
+      savedDishes.push(savedDish);
 
       if (!dishTale.imgUrl) {
         // Добавляем задачу в очередь для генерации изображения
@@ -272,11 +329,10 @@ export class DishService {
           dishTitle: savedDish.title,
         });
       }
-
-      observer.next({ index, dish: savedDish });
     }
-    observer.next({ dish: null, index: -1, done: true });
-    observer.complete();
+
+    this.pushDoneDishes(observer, savedDishes);
+    this.observerComplete(observer);
   }
 
   async findDishImage(title: string): Promise<string | null> {
