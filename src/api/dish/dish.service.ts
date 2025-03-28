@@ -81,7 +81,7 @@ export class DishService {
     // Если это новый поиск (нет блюд) или запрошен rewrite
     if (existingDishesCount === 0 || rewrite) {
       return new Observable<DishStream>((observer) => {
-        this.processStreamDishTales(observer, search, [], 4);
+        this.processStreamDishTales(observer, search, 4);
       });
     }
 
@@ -91,14 +91,13 @@ export class DishService {
     }
 
     const olderDishes = await this.getOlderDishes(search, cursor);
-    const newerDishes = await this.getNewerDishes(search, cursor);
 
     return new Observable<DishStream>((observer) => {
-      const isEnough = this.processExistingDishes(observer, newerDishes);
+      const isEnough = this.processExistingDishes(observer, olderDishes);
       if (isEnough) {
         return;
       }
-      this.processStreamDishTales(observer, search, olderDishes, 4);
+      this.processStreamDishTales(observer, search, 4);
     });
   }
 
@@ -119,7 +118,7 @@ export class DishService {
     }
     return dishesQueryBuilder
       .orderBy('dish.createdAt', 'ASC')
-      .take(4)
+      .take(20)
       .getMany();
   }
 
@@ -255,7 +254,6 @@ export class DishService {
   private async processStreamDishTales(
     observer: Observer<DishStream>,
     search: Search,
-    olderDishes: DishEntity[],
     neededCount: number = 4,
   ) {
     // Получаем все существующие блюда для этого поиска
