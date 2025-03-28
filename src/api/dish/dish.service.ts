@@ -114,7 +114,7 @@ export class DishService {
   ): Promise<DishEntity[]> {
     const dishesQueryBuilder = this.getDishesQueryBuilder(search);
     if (cursor) {
-      dishesQueryBuilder.andWhere('dish.createdAt < :cursor', { cursor });
+      dishesQueryBuilder.andWhere('dish.createdAt < :cursor', { cursor: new Date(cursor) });
     }
     return dishesQueryBuilder
       .orderBy('dish.createdAt', 'ASC')
@@ -128,7 +128,7 @@ export class DishService {
   ): Promise<DishEntity[]> {
     const dishesQueryBuilder = this.getDishesQueryBuilder(search);
     if (cursor) {
-      dishesQueryBuilder.andWhere('dish.createdAt >= :cursor', { cursor });
+      dishesQueryBuilder.andWhere('dish.createdAt >= :cursor', { cursor: new Date(cursor) });
     }
     return dishesQueryBuilder.orderBy('dish.createdAt', 'ASC').getMany();
   }
