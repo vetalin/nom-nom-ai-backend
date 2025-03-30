@@ -26,7 +26,15 @@ export class SitemapService {
     });
     const dishes = await this.dishRepository.find();
 
-    const staticUrls = [this.domain, `${this.domain}/sign-in`];
+    const staticUrls = [
+      this.domain,
+      `${this.domain}/sign-in`,
+      `${this.domain}/profile`,
+      `${this.domain}/contacts`,
+      `${this.domain}/privacy-policy`,
+      `${this.domain}/terms-of-service`,
+      `${this.domain}/public-offer`,
+    ];
 
     const searchUrls = searches.map(
       (search) => `${this.domain}/dishes/${search.id}`,
