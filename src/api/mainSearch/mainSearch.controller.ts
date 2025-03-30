@@ -19,13 +19,13 @@ export class MainSearchController {
     return new ResponseMainSearchDto(result, id, reason, uriText, view);
   }
 
-  @Get(':id')
-  async getSearchById(@Param('id') id: string): Promise<Search> {
-    return await this.mainSearchService.getSearchById(id);
-  }
-
   @Get('valid-uri-texts')
   async getValidUriTexts(): Promise<ValidSearchTextDto[]> {
     return await this.mainSearchService.getAllValidUriTexts();
+  }
+
+  @Get(':id')
+  async getSearchById(@Param('id') id: string): Promise<Search> {
+    return await this.mainSearchService.getSearchById(id);
   }
 }
