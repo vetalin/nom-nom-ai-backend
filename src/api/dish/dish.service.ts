@@ -114,23 +114,14 @@ export class DishService {
   ): Promise<DishEntity[]> {
     const dishesQueryBuilder = this.getDishesQueryBuilder(search);
     if (cursor) {
-      dishesQueryBuilder.andWhere('dish.createdAt < :cursor', { cursor: new Date(cursor) });
+      dishesQueryBuilder.andWhere('dish.createdAt < :cursor', {
+        cursor: new Date(cursor),
+      });
     }
     return dishesQueryBuilder
       .orderBy('dish.createdAt', 'ASC')
       .take(20)
       .getMany();
-  }
-
-  private async getNewerDishes(
-    search: Search,
-    cursor: string,
-  ): Promise<DishEntity[]> {
-    const dishesQueryBuilder = this.getDishesQueryBuilder(search);
-    if (cursor) {
-      dishesQueryBuilder.andWhere('dish.createdAt >= :cursor', { cursor: new Date(cursor) });
-    }
-    return dishesQueryBuilder.orderBy('dish.createdAt', 'ASC').getMany();
   }
 
   private validateCursor(cursor: string): boolean {
@@ -151,15 +142,9 @@ export class DishService {
     return [
       {
         role: 'user',
-        content: prompt,
-      },
-      {
-        role: 'assistant',
-        content: existingDishes.map((dish) => dish.title).join('\n'),
-      },
-      {
-        role: 'user',
-        content: `Предложи мне другие 4 блюда`,
+        content: `Ты уже предложил мне следующие блюда: ${existingDishes
+          .map((dish) => dish.title)
+          .join('\n')}. Не предлагай их снова, предложи другие.`,
       },
     ];
   }
