@@ -91,6 +91,9 @@ export class DishService {
     }
 
     const olderDishes = await this.getOlderDishes(search, cursor);
+    this.logger.log(`Cursor: ${cursor}`);
+    this.logger.log(`Found ${olderDishes.length} older dishes`);
+    this.logger.log(`Older dishes: ${JSON.stringify(olderDishes)}`);
 
     return new Observable<DishStream>((observer) => {
       const isEnough = this.processExistingDishes(observer, olderDishes);
@@ -114,7 +117,7 @@ export class DishService {
   ): Promise<DishEntity[]> {
     const dishesQueryBuilder = this.getDishesQueryBuilder(search);
     if (cursor) {
-      dishesQueryBuilder.andWhere('dish.createdAt < :cursor', {
+      dishesQueryBuilder.andWhere('dish.createdAt > :cursor', {
         cursor: new Date(cursor),
       });
     }
