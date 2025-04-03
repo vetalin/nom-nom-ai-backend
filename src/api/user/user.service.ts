@@ -43,6 +43,7 @@ export class UserService {
     const user = await this.createUserEntity(
       registerRequestDto.email,
       registerRequestDto.password,
+      registerRequestDto.isEmailVerified,
     );
     return this.userRepository.save(user);
   }
@@ -69,10 +70,15 @@ export class UserService {
     return this.createTelegramUser(telegramAuthRequestDto);
   }
 
-  private async createUserEntity(email: string, password: string) {
+  private async createUserEntity(
+    email: string,
+    password: string,
+    isEmailVerified: boolean,
+  ) {
     const user = new UserEntity();
     user.email = email;
     user.password = await hashPassword(password);
+    user.isEmailVerified = isEmailVerified;
     return user;
   }
 
