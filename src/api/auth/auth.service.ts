@@ -58,6 +58,13 @@ export class AuthService {
       });
     }
 
+    // Проверяем, подтвержден ли email пользователя
+    if (!user.isEmailVerified) {
+      return {
+        needEmailVerification: loginRequest.email,
+      };
+    }
+
     const payload = { email: user.email, sub: user.id };
     const tokens = {
       access_token: this.jwtService.sign(payload),

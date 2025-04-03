@@ -28,10 +28,21 @@ export class AllExceptionsFilter implements ExceptionFilter {
         ? exception.getStatus()
         : HttpStatus.INTERNAL_SERVER_ERROR;
 
+    interface CustomError {
+      response?: {
+        key?: string;
+        message?: string;
+      };
+    }
+
+    const customError = exception as CustomError;
+
     const responseBody = {
       statusCode: httpStatus,
       timestamp: new Date().toISOString(),
       path: request.url,
+      key: customError?.response?.key,
+      message: customError?.response?.message,
     };
 
     // Логируем исключение

@@ -42,7 +42,19 @@ export class AuthController {
     );
 
     try {
-      const { user, tokens } = await this.authService.login(body);
+      const { user, tokens, needEmailVerification } =
+        await this.authService.login(body);
+
+      if (needEmailVerification) {
+        this.logger.log(
+          `Пользователь ${body.email} не подтвердил email`,
+          'AuthController',
+        );
+        return {
+          result: false,
+          needEmailVerification: needEmailVerification,
+        };
+      }
 
       this.logger.log(
         `Успешный вход пользователя: ${user.email}`,
