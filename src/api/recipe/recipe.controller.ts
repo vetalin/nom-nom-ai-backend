@@ -9,6 +9,7 @@ import {
   Sse,
   Param,
   Get,
+  Query,
 } from '@nestjs/common';
 import { ValidationPipe } from '../../pipes/validation.pipe';
 import { RequestRecipeForDishDto } from './types/requestRecipeForDish.dto';
@@ -75,8 +76,16 @@ export class RecipeController {
   @Sse('stream-chat-message')
   async streamChatMessage(
     @Request() request,
-    @Body(new ValidationPipe()) requestChatResponseDto: RequestChatResponseDto,
+    @Query('recipeId') recipeId: string,
+    @Query('message') message: string,
+    @Query('messages') messages?: string,
   ): Promise<Observable<MessageEvent>> {
+    const requestChatResponseDto: RequestChatResponseDto = {
+      recipeId,
+      message,
+      messages: messages ? JSON.parse(messages) : undefined,
+    };
+
     const userId = await this.authService.getUserIdFromHeader(
       request.rawHeaders,
       request.query,
