@@ -78,6 +78,8 @@ export class DishService {
       .where('dish.search.id = :searchId', { searchId: search.id })
       .getCount();
 
+    console.log({ existingDishesCount });
+
     // Если это новый поиск (нет блюд) или запрошен rewrite
     if (existingDishesCount === 0 || rewrite) {
       return new Observable<DishStream>((observer) => {
@@ -89,11 +91,17 @@ export class DishService {
       this.logger.warn(`Invalid cursor: ${cursor}. Ignoring cursor.`);
       cursor = null;
     }
-
     const olderDishes = await this.getOlderDishes(search, cursor);
     this.logger.log(`Cursor: ${cursor}`);
     this.logger.log(`Found ${olderDishes.length} older dishes`);
     this.logger.log(`Older dishes: ${JSON.stringify(olderDishes)}`);
+
+    if (!cursor && existingDishesCount > 0) {
+      return new Observable<DishStream>((observer) => {
+        this.processExistingDishes(observer, olderDishes);
+        this.observerComplete(observer);
+      });
+    }
 
     return new Observable<DishStream>((observer) => {
       const isEnough = this.processExistingDishes(observer, olderDishes);
