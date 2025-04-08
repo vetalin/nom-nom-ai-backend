@@ -244,7 +244,7 @@ export class RecipeService {
               subscriber.next({
                 data: {
                   content,
-                  isComplete: false,
+                  role: 'assistant',
                 },
               });
             }
@@ -253,7 +253,7 @@ export class RecipeService {
           subscriber.next({
             data: {
               content: fullContent,
-              isComplete: true,
+              role: 'assistant',
             },
           });
 
