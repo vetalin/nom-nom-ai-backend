@@ -12,7 +12,7 @@ export class RecipeChatController {
   @Get()
   async getChat(
     @Request() req,
-    @Query('recipeId') recipeId: string,
+    @Query('recipe_id') recipeId: string,
     @User('id') userId,
   ): Promise<ResponseChatMessagesDto> {
     const chat = await this.recipeChatService.getChatByUserAndRecipe(
