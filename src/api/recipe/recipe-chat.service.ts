@@ -29,8 +29,15 @@ export class RecipeChatService {
       where: { id: recipeId },
     });
 
+    if (!user || !recipe) {
+      throw new Error('User or recipe not found');
+    }
+
     let chat = await this.recipeChatRepository.findOne({
-      where: { user, recipe },
+      where: {
+        user: { id: userId },
+        recipe: { id: recipeId },
+      },
       relations: ['user', 'recipe'],
     });
 
