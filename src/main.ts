@@ -20,7 +20,9 @@ async function bootstrap() {
     bufferLogs: true, // Буферизуем логи до инициализации логгера
     cors: {
       origin:
-        process.env.NODE_ENV === 'production' ? 'https://nom-nom-ai.ru' : '*',
+        process.env.NODE_ENV === 'production'
+          ? ['https://nom-nom-ai.ru', 'https://vk.com', 'https://m.vk.com']
+          : '*',
       methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
       credentials: true,
     },
