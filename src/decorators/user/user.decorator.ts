@@ -28,8 +28,15 @@ export const User = createParamDecorator(
         const authHeader = request.headers.authorization;
         const [type, headerToken] = authHeader.split(' ');
 
-        if (type === 'Bearer' && headerToken) {
+        if ((type === 'Bearer' || type === 'VK') && headerToken) {
           token = headerToken;
+
+          if (type === 'VK') {
+            const decodedToken = JSON.parse(
+              Buffer.from(token, 'base64').toString(),
+            );
+            return decodedToken ? decodedToken?.[data] : decodedToken;
+          }
         }
       } catch (error) {
         console.error('Ошибка при извлечении токена из заголовка:', error);

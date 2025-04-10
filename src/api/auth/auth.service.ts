@@ -18,6 +18,10 @@ import { ResetPasswordConfirmDto } from './types/ResetPasswordConfirm.dto';
 import { SocialAuthResponseDto } from './types/SocialAuthResponse.dto';
 import { ResendVerificationCodeDto } from './types/ResendVerificationCode.dto';
 import { Redis } from 'ioredis';
+import { createHmac } from 'crypto';
+
+type DecodedTokenJson = Record<string, string | number>;
+type EncodedSignToken = string;
 
 @Injectable()
 export class AuthService {
@@ -31,6 +35,67 @@ export class AuthService {
     private emailService: EmailService,
     private redis: Redis,
   ) {}
+
+  decodeToken(token: string): DecodedTokenJson | null {
+    try {
+      return JSON.parse(Buffer.from(token, 'base64').toString());
+    } catch (error) {
+      return null;
+    }
+  }
+
+  private encodeToken(decodedTokenJson: DecodedTokenJson): EncodedSignToken {
+    const urlWithParams = Object.entries(decodedTokenJson)
+      .filter(([key]) => key.startsWith('vk_'))
+      .sort(([key1], [key2]) => key1.localeCompare(key2))
+      .map(([key, value]) => `${key}=${value}`)
+      .join('&');
+
+    const secretKey = this.configService.get<string>('VK_APP_SECRET_KEY');
+    if (!secretKey) {
+      throw new UnauthorizedException('VK_APP_SECRET_KEY is not defined');
+    }
+
+    return createHmac('sha256', secretKey)
+      .update(urlWithParams)
+      .digest()
+      .toString('base64')
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=$/, '');
+  }
+
+  private checkTTLToken(decodedTokenJson: DecodedTokenJson): boolean {
+    // one hour
+    const ttl = 3600000;
+    const timestamp = decodedTokenJson.vk_ts as number;
+    return Date.now() - timestamp < ttl;
+  }
+
+  private checkSignature(
+    token: EncodedSignToken,
+    signFromParams: string,
+  ): boolean {
+    return token === signFromParams;
+  }
+
+  private validateVKToken(token: string): boolean {
+    const decodedTokenJson = this.decodeToken(token);
+    if (!decodedTokenJson) {
+      return false;
+    }
+
+    const isFreshToken = this.checkTTLToken(decodedTokenJson);
+    if (!isFreshToken) {
+      return false;
+    }
+
+    const encodedTokenSignature = this.encodeToken(decodedTokenJson);
+    return this.checkSignature(
+      encodedTokenSignature,
+      decodedTokenJson.sign as string,
+    );
+  }
 
   async validateUser(email: string, pass: string): Promise<any> {
     const user = await this.userService.findUser(email);
@@ -239,12 +304,21 @@ export class AuthService {
     const foundBearerHeader = headers.find((header) =>
       header.includes('Bearer'),
     );
+    const foundVKHeader = headers.find((header) => header.includes('VK'));
 
     let token = null;
 
     if (foundBearerHeader) {
       const [_, headerToken] = foundBearerHeader.split(' ');
       token = headerToken;
+    } else if (foundVKHeader) {
+      const [_, headerToken] = foundVKHeader.split(' ');
+      if (this.validateVKToken(headerToken)) {
+        const decodedToken = this.decodeToken(headerToken);
+        if (decodedToken && decodedToken.vk_user_id) {
+          return decodedToken.vk_user_id.toString();
+        }
+      }
     }
     // Если токен не найден в заголовках и есть query параметры, проверяем их
     else if (query && query.authorization) {
