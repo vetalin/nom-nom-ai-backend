@@ -25,7 +25,7 @@ export class UserController {
 
   @Get('user_info')
   async getUserInfo(@User() user, @Fingerprint() fingerprint: string) {
-    if (user.vk_id) {
+    if (user === 'vk') {
       return null;
     }
 
