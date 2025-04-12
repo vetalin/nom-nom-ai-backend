@@ -4,6 +4,7 @@ import {
   Injectable,
   HttpException,
   HttpStatus,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { FingerprintService, LimitType } from '../services/fingerprint.service';
@@ -14,6 +15,7 @@ import {
   FINGERPRINT_SOURCE_KEY,
   FingerprintSourceType,
 } from '../decorators/fingerprint-source.decorator';
+import { createHmac } from 'crypto';
 
 @Injectable()
 export class FingerprintLimitGuard implements CanActivate {
@@ -47,7 +49,8 @@ export class FingerprintLimitGuard implements CanActivate {
     // Если user отсутствует, пробуем извлечь из токена
     // Проверяем сначала заголовок, затем query параметры
     const authHeader = request.headers.authorization;
-    const authQuery = request.query.authorization;
+    const authQuery =
+      request.query.authorization || request.query['vk-authorization'];
 
     if (!user && (authHeader || authQuery)) {
       try {
@@ -65,6 +68,35 @@ export class FingerprintLimitGuard implements CanActivate {
         }
 
         if (token) {
+          if (request.query['vk-authorization']) {
+            const decodedToken = JSON.parse(
+              Buffer.from(token, 'base64').toString(),
+            );
+
+            const urlWithParams = Object.entries(decodedToken)
+              .filter(([key]) => key.startsWith('vk_'))
+              .sort(([key1], [key2]) => key1.localeCompare(key2))
+              .map(([key, value]) => `${key}=${value}`)
+              .join('&');
+
+            const encodedToken = createHmac(
+              'sha256',
+              process.env.VK_APP_SECRET_KEY,
+            )
+              .update(urlWithParams)
+              .digest()
+              .toString('base64')
+              .replace(/\+/g, '-')
+              .replace(/\//g, '_')
+              .replace(/=$/, '');
+
+            if (encodedToken === token) {
+              return true;
+            } else {
+              throw new UnauthorizedException('Invalid VK token');
+            }
+          }
+
           // Получаем сервисы из статического хранилища
           const jwtService = AppContextService.getJwtService();
           const userService = AppContextService.getUserService();
@@ -96,6 +128,10 @@ export class FingerprintLimitGuard implements CanActivate {
       } catch (error) {
         console.error('Ошибка при извлечении пользователя из токена:', error);
       }
+    }
+
+    if (user === 'vk') {
+      return true;
     }
 
     // Если пользователь с премиум-подпиской, пропускаем без проверок
