@@ -50,7 +50,7 @@ export class FingerprintLimitGuard implements CanActivate {
     // Проверяем сначала заголовок, затем query параметры
     const authHeader = request.headers.authorization;
     const authQuery =
-      request.query.authorization || request.query['vk-authorization'];
+      request.query.authorization || request.query.vk_authorization;
 
     if (!user && (authHeader || authQuery)) {
       try {
@@ -68,7 +68,7 @@ export class FingerprintLimitGuard implements CanActivate {
         }
 
         if (token) {
-          if (request.query['vk-authorization']) {
+          if (request.query.vk_authorization) {
             const decodedToken = JSON.parse(
               Buffer.from(token, 'base64').toString(),
             );
