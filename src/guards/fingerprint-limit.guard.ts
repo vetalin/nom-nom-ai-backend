@@ -43,6 +43,31 @@ export class FingerprintLimitGuard implements CanActivate {
 
     const request = context.switchToHttp().getRequest();
 
+    if (source === 'query' && request.query.vk_authorization) {
+      const token = request.query.vk_authorization;
+      const decodedToken = JSON.parse(Buffer.from(token, 'base64').toString());
+
+      const urlWithParams = Object.entries(decodedToken)
+        .filter(([key]) => key.startsWith('vk_'))
+        .sort(([key1], [key2]) => key1.localeCompare(key2))
+        .map(([key, value]) => `${key}=${value}`)
+        .join('&');
+
+      const encodedToken = createHmac('sha256', process.env.VK_APP_SECRET_KEY)
+        .update(urlWithParams)
+        .digest()
+        .toString('base64')
+        .replace(/\+/g, '-')
+        .replace(/\//g, '_')
+        .replace(/=$/, '');
+
+      if (encodedToken === token) {
+        return true;
+      } else {
+        throw new UnauthorizedException('Invalid VK token');
+      }
+    }
+
     // Получаем пользователя с использованием логики декоратора @User
     let user = request.user;
 
@@ -68,35 +93,6 @@ export class FingerprintLimitGuard implements CanActivate {
         }
 
         if (token) {
-          if (request.query.vk_authorization) {
-            const decodedToken = JSON.parse(
-              Buffer.from(token, 'base64').toString(),
-            );
-
-            const urlWithParams = Object.entries(decodedToken)
-              .filter(([key]) => key.startsWith('vk_'))
-              .sort(([key1], [key2]) => key1.localeCompare(key2))
-              .map(([key, value]) => `${key}=${value}`)
-              .join('&');
-
-            const encodedToken = createHmac(
-              'sha256',
-              process.env.VK_APP_SECRET_KEY,
-            )
-              .update(urlWithParams)
-              .digest()
-              .toString('base64')
-              .replace(/\+/g, '-')
-              .replace(/\//g, '_')
-              .replace(/=$/, '');
-
-            if (encodedToken === token) {
-              return true;
-            } else {
-              throw new UnauthorizedException('Invalid VK token');
-            }
-          }
-
           // Получаем сервисы из статического хранилища
           const jwtService = AppContextService.getJwtService();
           const userService = AppContextService.getUserService();
