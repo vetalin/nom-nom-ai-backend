@@ -26,7 +26,12 @@ export class UserController {
   @Get('user_info')
   async getUserInfo(@User() user, @Fingerprint() fingerprint: string) {
     if (user === 'vk') {
-      return null;
+      return {
+        user: null,
+        isPremium: false,
+        isAuthenticated: true,
+        limits: null,
+      };
     }
 
     const isAuthenticated = !!user;

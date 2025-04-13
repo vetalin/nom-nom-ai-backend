@@ -16,6 +16,7 @@ import {
   FingerprintSourceType,
 } from '../decorators/fingerprint-source.decorator';
 import { createHmac } from 'crypto';
+import { checkToken } from '@app/decorators/user/vk-token';
 
 @Injectable()
 export class FingerprintLimitGuard implements CanActivate {
@@ -45,23 +46,7 @@ export class FingerprintLimitGuard implements CanActivate {
 
     if (source === 'query' && request.query.vk_authorization) {
       const token = request.query.vk_authorization;
-      const decodedToken = JSON.parse(Buffer.from(token, 'base64').toString());
-
-      const urlWithParams = Object.entries(decodedToken)
-        .filter(([key]) => key.startsWith('vk_'))
-        .sort(([key1], [key2]) => key1.localeCompare(key2))
-        .map(([key, value]) => `${key}=${value}`)
-        .join('&');
-
-      const encodedToken = createHmac('sha256', process.env.VK_APP_SECRET_KEY)
-        .update(urlWithParams)
-        .digest()
-        .toString('base64')
-        .replace(/\+/g, '-')
-        .replace(/\//g, '_')
-        .replace(/=$/, '');
-
-      if (encodedToken === token) {
+      if (checkToken(token)) {
         return true;
       } else {
         throw new UnauthorizedException('Invalid VK token');
