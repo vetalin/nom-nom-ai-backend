@@ -682,7 +682,8 @@ export class PaymentService {
       return this.paymentRepository.save(paymentEntity);
     } catch (error) {
       this.logger.error(
-        `Ошибка при создании повторяющегося платежа для пользователя ${userId}: ${error.message}`,
+        `Ошибка при создании повторяющегося платежа для пользователя ${userId}`,
+        error,
       );
       throw error;
     }

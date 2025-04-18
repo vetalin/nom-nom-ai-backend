@@ -243,7 +243,8 @@ export class SubscriptionService {
         );
       } catch (error) {
         this.logger.error(
-          `❌ Ошибка при автоматическом продлении для пользователя ${user.id}: ${error.message}`,
+          `❌ Ошибка при автоматическом продлении для пользователя ${user.id}`,
+          error,
         );
       }
     }
