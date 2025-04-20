@@ -54,21 +54,16 @@ import { LoggerMiddleware } from './middleware/logger.middleware';
       {
         name: 'short',
         ttl: 1000,
-        limit: 4,
+        limit: 20,
       },
       {
         name: 'medium',
         ttl: 10000,
-        limit: 12,
+        limit: 50,
       },
       {
         name: 'long',
         ttl: 60000,
-        limit: 48,
-      },
-      {
-        name: 'very_long',
-        ttl: 3600000,
         limit: 200,
       },
     ]),
