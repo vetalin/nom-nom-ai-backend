@@ -66,6 +66,11 @@ import { LoggerMiddleware } from './middleware/logger.middleware';
         ttl: 60000,
         limit: 48,
       },
+      {
+        name: 'very_long',
+        ttl: 3600000,
+        limit: 200,
+      },
     ]),
     TypeOrmModule.forRootAsync({
       name: 'default',
