@@ -25,6 +25,7 @@ import { LimitType } from '@app/services/fingerprint.service';
 import { FingerprintLimitGuard } from '@app/guards/fingerprint-limit.guard';
 import { CheckFingerprintLimit } from '@app/decorators/check-fingerprint-limit.decorator';
 import { FingerprintSource } from '@app/decorators/fingerprint-source.decorator';
+import { User } from '@app/decorators/user';
 
 @Controller('recipe')
 export class RecipeController {
@@ -61,12 +62,15 @@ export class RecipeController {
   @CheckFingerprintLimit(LimitType.RECIPE_CHAT)
   @Post('send-chat-message')
   async sendChatMessage(
+    @User('id') userId: string,
     @Body(new ValidationPipe()) requestChatResponseDto: RequestChatResponseDto,
   ) {
     const responseChatMessageDto = new ResponseChatMessageDto();
     responseChatMessageDto.content = await this.recipeService.sendChatMessage(
       requestChatResponseDto,
+      userId,
     );
+    responseChatMessageDto.role = 'assistant';
     return responseChatMessageDto;
   }
 

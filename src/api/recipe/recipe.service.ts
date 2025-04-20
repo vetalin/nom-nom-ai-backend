@@ -65,11 +65,10 @@ export class RecipeService {
     return this.createRecipeForDish(dish);
   }
 
-  async sendChatMessage({
-    recipeId,
-    messages,
-    message,
-  }: RequestChatResponseDto) {
+  async sendChatMessage(
+    { recipeId, messages, message }: RequestChatResponseDto,
+    userId?: string,
+  ) {
     const recipe = await this.recipeRepository.findOneBy({
       id: recipeId,
     });
@@ -83,7 +82,21 @@ export class RecipeService {
       this.getSystemPromptForChatting(recipe.recipe),
     );
 
-    return this.openAiService.createCompletion(message, messages);
+    const completion = await this.openAiService.createCompletion(
+      message,
+      messages,
+    );
+
+    if (userId) {
+      await this.recipeChatService.saveMessage(
+        userId,
+        recipeId,
+        message,
+        completion,
+      );
+    }
+
+    return completion;
   }
 
   private async createRecipeForDish(dish: DishEntity): Promise<RecipeEntity> {
