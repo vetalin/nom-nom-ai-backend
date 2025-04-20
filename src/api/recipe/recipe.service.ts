@@ -87,7 +87,7 @@ export class RecipeService {
       messages,
     );
 
-    if (userId) {
+    if (userId && userId !== 'vk') {
       await this.recipeChatService.saveMessage(
         userId,
         recipeId,

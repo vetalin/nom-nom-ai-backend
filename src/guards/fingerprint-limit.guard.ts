@@ -72,6 +72,12 @@ export class FingerprintLimitGuard implements CanActivate {
           if (type === 'Bearer' && headerToken) {
             token = headerToken;
           }
+
+          if (type === 'VK' && headerToken) {
+            if (checkToken(headerToken)) {
+              return true;
+            }
+          }
         } else if (authQuery) {
           // Для query параметра предполагаем, что это уже сам токен без префикса 'Bearer'
           token = authQuery;
