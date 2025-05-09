@@ -37,13 +37,13 @@ export class PaymentService {
     this.logger = logger;
     this.logger.addContext('PaymentService');
 
-    // Инициализация YooCheckout клиента
+    // Initialization of YooCheckout client
     const shopId = this.configService.get<string>('YOOMONEY_SHOP_ID');
     const secretKey = this.configService.get<string>('YOOMONEY_SECRET_KEY');
 
     this.yooCheckout = new YooCheckout({ shopId, secretKey });
 
-    // Получение цены на ежемесячную подписку из конфигурации
+    // Getting the price for a monthly subscription from the configuration
     const priceFromConfig = this.configService.get<string>(
       'PREMIUM_MONTHLY_PRICE',
       '59',
@@ -51,12 +51,12 @@ export class PaymentService {
     const parsedPrice = parseFloat(priceFromConfig);
     this.premiumMonthlyPrice = isNaN(parsedPrice) ? 59 : parsedPrice;
     this.logger.log(
-      `Установлена цена подписки: ${this.premiumMonthlyPrice} руб.`,
+      `Subscription price set: ${this.premiumMonthlyPrice} RUB`,
     );
   }
 
   /**
-   * Создание платежа для подписки на премиум-тариф
+   * Creating a payment for a premium subscription
    */
   async createPayment(
     userId: string,
@@ -65,19 +65,19 @@ export class PaymentService {
     const user = await this.userRepository.findOne({ where: { id: userId } });
 
     if (!user) {
-      throw new NotFoundException('Пользователь не найден');
+      throw new NotFoundException('User not found');
     }
 
     try {
-      // Сборка параметров для создания платежа
+      // Building parameters for payment creation
       const amount = await this.getPriceByType(createPaymentDto.type, userId);
       this.logger.log(
-        `Получена цена для пользователя ${userId}: ${amount} (тип: ${typeof amount})`,
+        `Price received for user ${userId}: ${amount} (type: ${typeof amount})`,
       );
 
-      // Проверка, что amount является числом
+      // Check that amount is a number
       if (typeof amount !== 'number' || isNaN(amount)) {
-        throw new Error(`Некорректная цена: ${amount}, тип: ${typeof amount}`);
+        throw new Error(`Invalid price: ${amount}, type: ${typeof amount}`);
       }
 
       const idempotenceKey = uuidv4();
@@ -85,7 +85,7 @@ export class PaymentService {
         createPaymentDto.description ||
         this.getDescriptionByType(createPaymentDto.type);
 
-      // Создание платежа в YooMoney
+      // Creating payment in YooMoney
       const createPaymentPayload: ICreatePayment = {
         amount: {
           value: amount.toFixed(2),
@@ -172,20 +172,20 @@ export class PaymentService {
   }
 
   /**
-   * Получение платежа по ID
+   * Getting a payment by ID
    */
   async getPaymentById(id: string): Promise<PaymentEntity> {
     const payment = await this.paymentRepository.findOne({ where: { id } });
 
     if (!payment) {
-      throw new NotFoundException('Платеж не найден');
+      throw new NotFoundException('Payment not found');
     }
 
     return payment;
   }
 
   /**
-   * Получение всех платежей пользователя
+   * Getting all user payments
    */
   async getUserPayments(userId: string): Promise<PaymentEntity[]> {
     return this.paymentRepository.find({
@@ -195,7 +195,7 @@ export class PaymentService {
   }
 
   /**
-   * Обработка уведомления от YooMoney
+   * Processing notification from YooMoney
    */
   async processPaymentNotification(
     notification: YooMoneyNotificationDto,
@@ -203,17 +203,17 @@ export class PaymentService {
     const { object, event } = notification;
 
     this.logger.log(
-      `Получено уведомление от YooMoney: ${event}, ID платежа: ${object.id}`,
+      `Notification received from YooMoney: ${event}, Payment ID: ${object.id}`,
     );
 
     try {
-      // Проверяем, есть ли платеж в нашей БД
+      // Check if the payment exists in our database
       const payment = await this.paymentRepository.findOne({
         where: { paymentId: object.id },
       });
 
       if (!payment) {
-        this.logger.error(`Платеж с ID ${object.id} не найден в базе данных`);
+        this.logger.error(`Payment with ID ${object.id} not found in the database`);
         return;
       }
 

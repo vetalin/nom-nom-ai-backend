@@ -26,7 +26,7 @@ export class EmailService {
   constructor(private readonly configService: ConfigService) {
     const user = this.configService.get<string>('SMTP_USER');
     if (!user) {
-      throw new Error('SMTP_USER не настроен в конфигурации');
+      throw new Error('SMTP_USER is not configured');
     }
 
     this.transporter = nodemailer.createTransport({
@@ -39,12 +39,12 @@ export class EmailService {
       },
     });
 
-    // Проверяем соединение при старте
+    // Check connection at startup
     this.transporter.verify((error, success) => {
       if (error) {
-        console.error('Ошибка при проверке SMTP соединения:', error);
+        console.error('Error checking SMTP connection:', error);
       } else {
-        console.log('SMTP сервер готов к отправке писем');
+        console.log('SMTP server is ready to send emails');
       }
     });
   }
@@ -56,7 +56,7 @@ export class EmailService {
       result = result.replace(regex, value || '');
     });
 
-    // Обработка условных блоков
+    // Process conditional blocks
     ['code', 'buttonLink', 'additionalText'].forEach((key) => {
       const regex = new RegExp(`{{#if ${key}}}([\\s\\S]*?){{/if}}`, 'g');
       result = result.replace(regex, (match, content) => {
@@ -69,16 +69,16 @@ export class EmailService {
 
   async sendVerificationCode(email: string, code: string): Promise<boolean> {
     const templateData: EmailTemplateData = {
-      title: 'Подтверждение email - Nom-Nom AI',
-      header: 'Подтверждение email',
+      title: 'Email Verification - Nom-Nom AI',
+      header: 'Email Verification',
       mainText:
-        'Для подтверждения вашего email-адреса, пожалуйста, используйте следующий код:',
+        'To verify your email address, please use the following code:',
       code: code,
     };
 
     return this.sendEmail({
       to: email,
-      subject: 'Подтверждение email',
+      subject: 'Email Verification',
       content: this.compileTemplate(emailTemplate, templateData),
     });
   }
@@ -93,17 +93,17 @@ export class EmailService {
     )}/profile`;
 
     const templateData: EmailTemplateData = {
-      title: 'Подписка оформлена - Nom-Nom AI',
-      header: 'Подписка успешно оформлена!',
-      mainText: `Благодарим за оформление премиум-подписки! Теперь вам доступны все возможности нашего сервиса.\n\nВаша подписка активна до: ${expiryDate}`,
+      title: 'Subscription Confirmed - Nom-Nom AI',
+      header: 'Subscription Successfully Activated!',
+      mainText: `Thank you for subscribing to our premium service! You now have access to all features of our service.\n\nYour subscription is active until: ${expiryDate}`,
       buttonLink: profileLink,
-      buttonText: 'Перейти в личный кабинет',
-      additionalText: `${thankYouText}\n\nЕсли у вас возникли вопросы, вы всегда можете обратиться в нашу службу поддержки.`,
+      buttonText: 'Go to My Account',
+      additionalText: `${thankYouText}\n\nIf you have any questions, you can always contact our support team.`,
     };
 
     return this.sendEmail({
       to: email,
-      subject: 'Подписка оформлена - Nom-Nom AI',
+      subject: 'Subscription Confirmed - Nom-Nom AI',
       content: this.compileTemplate(emailTemplate, templateData),
     });
   }
@@ -114,18 +114,18 @@ export class EmailService {
     )}/reset-password?token=${token}`;
 
     const templateData: EmailTemplateData = {
-      title: 'Сброс пароля - Nom-Nom AI',
-      header: 'Сброс пароля',
+      title: 'Password Reset - Nom-Nom AI',
+      header: 'Password Reset',
       mainText:
-        'Вы запросили сброс пароля. Для создания нового пароля, пожалуйста, нажмите на кнопку ниже:',
+        'You have requested a password reset. To create a new password, please click the button below:',
       buttonLink: resetLink,
-      buttonText: 'Сбросить пароль',
-      additionalText: 'Ссылка действительна в течение 1 часа.',
+      buttonText: 'Reset Password',
+      additionalText: 'This link is valid for 1 hour.',
     };
 
     return this.sendEmail({
       to: email,
-      subject: 'Сброс пароля',
+      subject: 'Password Reset',
       content: this.compileTemplate(emailTemplate, templateData),
     });
   }
@@ -139,18 +139,18 @@ export class EmailService {
     )}/profile`;
 
     const templateData: EmailTemplateData = {
-      title: 'Информация о подписке - Nom-Nom AI',
-      header: 'Проблема с оплатой подписки',
+      title: 'Subscription Information - Nom-Nom AI',
+      header: 'Subscription Payment Issue',
       mainText: failureText,
       buttonLink: profileLink,
-      buttonText: 'Перейти в личный кабинет',
+      buttonText: 'Go to My Account',
       additionalText:
-        'Если у вас возникли вопросы или вам нужна помощь, пожалуйста, свяжитесь с нашей службой поддержки.',
+        'If you have any questions or need assistance, please contact our support team.',
     };
 
     return this.sendEmail({
       to: email,
-      subject: 'Информация о подписке в сервисе Nom-Nom AI',
+      subject: 'Subscription Information - Nom-Nom AI',
       content: this.compileTemplate(emailTemplate, templateData),
     });
   }
@@ -167,7 +167,7 @@ export class EmailService {
       await this.transporter.sendMail(mailOptions);
       return true;
     } catch (error) {
-      console.error('Ошибка при отправке email:', error);
+      console.error('Error sending email:', error);
       return false;
     }
   }

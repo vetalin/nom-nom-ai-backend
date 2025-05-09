@@ -25,7 +25,7 @@ type EncodedSignToken = string;
 
 @Injectable()
 export class AuthService {
-  // Префикс для ключей Redis
+  // Prefix for Redis keys
   private readonly VERIFICATION_CODE_PREFIX = 'verification_code_sent:';
 
   constructor(
@@ -123,7 +123,7 @@ export class AuthService {
       });
     }
 
-    // Проверяем, подтвержден ли email пользователя
+    // Check if the user's email is verified
     if (!user.isEmailVerified) {
       return {
         needEmailVerification: loginRequest.email,
@@ -142,19 +142,19 @@ export class AuthService {
   }
 
   async register(registerRequestDto: RegisterRequestDto) {
-    // Проверяем, существует ли пользователь с таким email
+    // Check if a user with this email already exists
     const existingUser = await this.userService.findUser(
       registerRequestDto.email,
     );
 
-    // Если пользователь существует, но email не подтвержден, отправляем код повторно
+    // If the user exists but the email is not verified, resend the verification code
     if (existingUser && !existingUser.isEmailVerified) {
       return this.resendVerificationCode({ email: existingUser.email });
     }
 
     const createdUser = await this.userService.createUser(registerRequestDto);
 
-    // Генерируем код верификации
+    // Generate verification code
     const verificationCode = Math.floor(
       100000 + Math.random() * 900000,
     ).toString();
@@ -165,26 +165,26 @@ export class AuthService {
       console.log({ verificationCode });
     }
 
-    // Сохраняем код верификации
+    // Save verification code
     await this.userService.updateUser(createdUser.id, {
       verificationCode,
       verificationCodeExpires,
     });
 
-    // Отправляем код на email
+    // Send code to email
     await this.emailService.sendVerificationCode(
       createdUser.email,
       verificationCode,
     );
 
-    // Сохраняем время отправки кода в Redis
+    // Save the code sending time in Redis
     const redisKey = this.getVerificationCodeKey(createdUser.email);
     await this.redis.set(redisKey, Date.now().toString());
 
-    // Возвращаем только сообщение об успешной регистрации
+    // Return only the message about successful registration
     return {
       message:
-        'Регистрация успешна. Проверьте вашу почту для подтверждения email.',
+        'Registration successful. Please check your email for verification.',
       email: createdUser.email,
     };
   }
@@ -194,47 +194,47 @@ export class AuthService {
 
     if (!user) {
       throw new BadRequestException({
-        message: 'Пользователь не найден',
+        message: 'User not found',
         key: 'user_not_found',
       });
     }
 
     if (user.isEmailVerified) {
       throw new BadRequestException({
-        message: 'Email уже подтвержден',
+        message: 'Email already verified',
         key: 'email_already_verified',
       });
     }
 
     if (!user.verificationCode || !user.verificationCodeExpires) {
       throw new BadRequestException({
-        message: 'Код подтверждения не найден',
+        message: 'Verification code not found',
         key: 'verification_code_not_found',
       });
     }
 
     if (new Date() > user.verificationCodeExpires) {
       throw new BadRequestException({
-        message: 'Срок действия кода истек',
+        message: 'Verification code has expired',
         key: 'verification_code_expired',
       });
     }
 
     if (user.verificationCode !== verificationDto.code) {
       throw new BadRequestException({
-        message: 'Неверный код подтверждения',
+        message: 'Invalid verification code',
         key: 'invalid_verification_code',
       });
     }
 
-    // Подтверждаем email
+    // Confirm email
     await this.userService.updateUser(user.id, {
       isEmailVerified: true,
       verificationCode: null,
       verificationCodeExpires: null,
     });
 
-    // Генерируем токены
+    // Generate tokens
     const payload = { email: user.email, sub: user.id };
     const tokens = {
       access_token: this.jwtService.sign(payload),
@@ -242,7 +242,7 @@ export class AuthService {
     };
 
     return {
-      message: 'Email успешно подтвержден',
+      message: 'Email successfully verified',
       tokens,
       user: {
         id: user.id,
@@ -300,7 +300,7 @@ export class AuthService {
   }
 
   getUserIdFromHeader(headers: string[], query?: any): string | null {
-    // Сначала проверяем заголовки
+    // First check the headers
     const foundBearerHeader = headers.find((header) =>
       header.includes('Bearer'),
     );
@@ -336,19 +336,19 @@ export class AuthService {
   private telegramValidateUser(telegramAuthRequestDto: TelegramAuthRequestDto) {
     const { hash, ...rest } = telegramAuthRequestDto;
 
-    // Сортируем данные по ключам и создаём строку
+    // Sort data by keys and create a string
     const checkString = Object.keys(rest)
       .sort()
       .map((key) => `${key}=${rest[key]}`)
       .join('\n');
 
-    // Генерируем секретный ключ
+    // Generate secret key
     const secretKey = crypto
       .createHash('sha256')
       .update(this.configService.get('TELEGRAM_BOT_TOKEN'))
       .digest();
 
-    // Считаем хэш
+    // Calculate hash
     const calculatedHash = crypto
       .createHmac('sha256', secretKey)
       .update(checkString)
@@ -361,27 +361,27 @@ export class AuthService {
     const user = await this.userService.findUser(resetPasswordDto.email);
     if (!user) {
       throw new BadRequestException({
-        message: 'Пользователь с таким email не найден',
+        message: 'User with this email not found',
         key: 'user_not_found',
       });
     }
 
-    // Генерируем токен для сброса пароля
+    // Generate token for password reset
     const token = crypto.randomBytes(32).toString('hex');
     const expires = new Date();
-    expires.setHours(expires.getHours() + 1); // Токен действителен 1 час
+    expires.setHours(expires.getHours() + 1); // Token valid for 1 hour
 
-    // Сохраняем токен в базе
+    // Save token in database
     await this.userService.updateUser(user.id, {
       resetPasswordToken: token,
       resetPasswordExpires: expires,
     });
 
-    // Отправляем письмо со ссылкой для сброса
+    // Send email with reset link
     await this.emailService.sendPasswordResetEmail(user.email, token);
 
     return {
-      message: 'Инструкции по сбросу пароля отправлены на ваш email',
+      message: 'Password reset instructions have been sent to your email',
     };
   }
 
@@ -392,19 +392,19 @@ export class AuthService {
 
     if (!user || !user.resetPasswordExpires) {
       throw new BadRequestException({
-        message: 'Неверный или устаревший токен сброса пароля',
+        message: 'Invalid or expired password reset token',
         key: 'invalid_reset_token',
       });
     }
 
     if (new Date() > user.resetPasswordExpires) {
       throw new BadRequestException({
-        message: 'Срок действия токена истек',
+        message: 'Token has expired',
         key: 'token_expired',
       });
     }
 
-    // Обновляем пароль и очищаем токен
+    // Update password and clear token
     const hashedPassword = await hashPassword(resetConfirmDto.newPassword);
     await this.userService.updateUser(user.id, {
       password: hashedPassword,
@@ -413,7 +413,7 @@ export class AuthService {
     });
 
     return {
-      message: 'Пароль успешно изменен',
+      message: 'Password successfully changed',
     };
   }
 
@@ -426,7 +426,7 @@ export class AuthService {
 
     if (!user) {
       throw new BadRequestException({
-        message: 'Пользователь не найден',
+        message: 'User not found',
         key: 'user_not_found',
       });
     }
@@ -437,7 +437,7 @@ export class AuthService {
     );
     if (!isPasswordValid) {
       throw new BadRequestException({
-        message: 'Неверный текущий пароль',
+        message: 'Invalid current password',
         key: 'invalid_current_password',
       });
     }
@@ -448,24 +448,24 @@ export class AuthService {
     });
 
     return {
-      message: 'Пароль успешно изменен',
+      message: 'Password successfully changed',
     };
   }
 
   async handleSocialAuth(socialUser: SocialAuthResponseDto) {
-    // Проверяем, существует ли пользователь с таким email
+    // Check if user with this email exists
     let user = await this.userService.findUser(socialUser.email);
 
     if (!user) {
-      // Если пользователь не существует, создаем нового
+      // If user doesn't exist, create a new one
       user = await this.userService.createUser({
         email: socialUser.email,
-        password: crypto.randomBytes(32).toString('hex'), // Генерируем случайный пароль
-        isEmailVerified: true, // Email уже подтвержден через соц. сеть
+        password: crypto.randomBytes(32).toString('hex'), // Generate random password
+        isEmailVerified: true, // Email already verified through social network
       });
     }
 
-    // Генерируем JWT токены
+    // Generate JWT tokens
     const payload = { email: user.email, sub: user.id };
     const tokens = {
       access_token: this.jwtService.sign(payload),
@@ -483,19 +483,19 @@ export class AuthService {
 
     if (!user) {
       throw new BadRequestException({
-        message: 'Пользователь не найден',
+        message: 'User not found',
         key: 'user_not_found',
       });
     }
 
     if (user.isEmailVerified) {
       throw new BadRequestException({
-        message: 'Email уже подтвержден',
+        message: 'Email already verified',
         key: 'email_already_verified',
       });
     }
 
-    // Проверяем, прошло ли достаточно времени с момента последней отправки кода
+    // Check if enough time has passed since the last code was sent
     const redisKey = this.getVerificationCodeKey(user.email);
     const lastSentTimeStr = await this.redis.get(redisKey);
 
@@ -504,46 +504,46 @@ export class AuthService {
       const currentTime = Date.now();
       const secondsPassed = Math.floor((currentTime - lastSentTime) / 1000);
 
-      // Если прошло менее 30 секунд с момента последней отправки
+      // If less than 30 seconds have passed since the last send
       if (secondsPassed < 30) {
         throw new BadRequestException({
-          message: `Пожалуйста, подождите ${
+          message: `Please wait ${
             30 - secondsPassed
-          } секунд перед повторной отправкой кода`,
+          } seconds before requesting a new code`,
           key: 'code_resend_timeout',
           remainingSeconds: 30 - secondsPassed,
         });
       }
     }
 
-    // Генерируем новый код верификации
+    // Generate new verification code
     const verificationCode = Math.floor(
       100000 + Math.random() * 900000,
     ).toString();
     const verificationCodeExpires = new Date();
     verificationCodeExpires.setHours(verificationCodeExpires.getHours() + 1);
 
-    // Сохраняем новый код верификации
+    // Save new verification code
     await this.userService.updateUser(user.id, {
       verificationCode,
       verificationCodeExpires,
     });
 
-    // Отправляем код на email
+    // Send code to email
     await this.emailService.sendVerificationCode(user.email, verificationCode);
 
-    // Обновляем время последней отправки кода в Redis
+    // Update last sent time in Redis
     await this.redis.set(redisKey, Date.now().toString());
-    // Устанавливаем TTL для ключа в Redis (например, 1 час)
+    // Set TTL for Redis key (e.g., 1 hour)
     await this.redis.expire(redisKey, 3600);
 
     return {
-      message: 'Код подтверждения отправлен повторно. Проверьте вашу почту.',
+      message: 'Verification code has been resent. Please check your email.',
       email: user.email,
     };
   }
 
-  // Вспомогательный метод для формирования ключа Redis
+  // Helper method for forming Redis key
   private getVerificationCodeKey(email: string): string {
     return `${this.VERIFICATION_CODE_PREFIX}${email}`;
   }

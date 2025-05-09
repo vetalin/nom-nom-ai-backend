@@ -37,7 +37,7 @@ export class UserController {
     const isAuthenticated = !!user;
     const isPremium = user?.role === UserRole.PREMIUM;
 
-    // Базовая информация о пользователе
+    // Basic user information
     const userInfo = isAuthenticated
       ? {
           id: user.id,
@@ -47,7 +47,7 @@ export class UserController {
         }
       : null;
 
-    // Для премиум-пользователей возвращаем безлимитный доступ
+    // For premium users, return unlimited access
     if (isPremium) {
       return {
         user: userInfo,
@@ -57,7 +57,7 @@ export class UserController {
       };
     }
 
-    // Используем ID пользователя для авторизованных пользователей
+    // Use user ID for authenticated users
     const identifier = isAuthenticated ? user.id : fingerprint;
 
     const limits = await this.fingerprintService.getAllLimits(
@@ -89,9 +89,9 @@ export class UserController {
   @Delete()
   @HttpCode(HttpStatus.OK)
   async deleteAccount(@User('id') userId: string) {
-    // Удаляем аккаунт пользователя
-    // Поскольку используется декоратор @User('id'), пользователь уже аутентифицирован
-    // и мы получаем ID непосредственно из JWT токена
+    // Delete user account
+    // Since we use the @User('id') decorator, the user is already authenticated
+    // and we get the ID directly from the JWT token
     await this.userService.deleteUser(userId);
     return {
       result: true,

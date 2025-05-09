@@ -1,6 +1,6 @@
 export const emailTemplate = `
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -86,7 +86,7 @@ export const emailTemplate = `
             <h1>{{header}}</h1>
         </div>
         <div class="content">
-            <p>Здравствуйте!</p>
+            <p>Hello!</p>
             <p>{{mainText}}</p>
             {{#if code}}
             <div class="code">{{code}}</div>
@@ -101,8 +101,8 @@ export const emailTemplate = `
             {{/if}}
         </div>
         <div class="footer">
-            <p>С уважением,<br>Команда Nom-Nom AI</p>
-            <small>Если вы не запрашивали это действие, пожалуйста, проигнорируйте это письмо.</small>
+            <p>Sincerely,<br>Nom-Nom AI Team</p>
+            <small>If you did not request this action, please ignore this email.</small>
         </div>
     </div>
 </body>
