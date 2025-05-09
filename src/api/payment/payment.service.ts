@@ -217,22 +217,22 @@ export class PaymentService {
         return;
       }
 
-      this.logger.log(`Платеж ${object.id} найден в базе данных`);
+      this.logger.log(`Payment ${object.id} found in the database`);
       this.logger.log(`Notification: ${JSON.stringify(notification)}`);
 
-      // Обновляем статус платежа
+      // Update payment status
       payment.status = object.status as PaymentStatus;
 
-      // Если платеж успешно оплачен, устанавливаем дату оплаты
+      // If the payment is successfully paid, set the payment date
       if (payment.status === PaymentStatus.SUCCEEDED) {
         payment.paidAt = new Date();
 
-        // Активируем премиум-подписку для пользователя
+        // Activate premium subscription for the user
         await this.activatePremiumSubscription(payment.userId, payment.type);
 
-        // Если есть метод оплаты, сохраняем его для будущих автоматических платежей
+        // If there is a payment method, save it for future automatic payments
         if (object.payment_method) {
-          // Если был запрос на сохранение метода оплаты или метод оплаты уже сохранён
+          // If there was a request to save the payment method or the payment method is already saved
           if (
             payment.metadata?.savePaymentMethod ||
             object.payment_method?.saved
@@ -242,49 +242,49 @@ export class PaymentService {
               object.payment_method.id,
               object.payment_method.card
                 ? `${object.payment_method.card.card_type} *${object.payment_method.card.last4}`
-                : 'Сохраненный метод оплаты',
+                : 'Saved payment method',
             );
           }
         }
 
-        // Отправляем письмо об успешной оплате подписки только если это не автопродление
+        // Send an email about successful subscription payment only if it's not auto-renewal
         if (!payment.metadata?.isRecurring) {
           this.logger.log(
-            `Отправка письма о подписке пользователю ${payment.userId}`,
+            `Sending subscription email to user ${payment.userId}`,
           );
           await this.sendSubscriptionConfirmationEmail(payment.userId);
         }
       }
-      // Если платеж был отменен или не удался, и это было автопродление, нужно обработать эту ситуацию
+      // If the payment was canceled or failed, and it was an auto-renewal, we need to handle this situation
       else if (
         (payment.status === PaymentStatus.CANCELED ||
           payment.status === PaymentStatus.FAILED) &&
         payment.metadata?.isRecurring
       ) {
         const statusText =
-          payment.status === PaymentStatus.CANCELED ? 'отменен' : 'не удался';
-        this.logger.log(`Автоматический платеж ${object.id} ${statusText}`);
+          payment.status === PaymentStatus.CANCELED ? 'canceled' : 'failed';
+        this.logger.log(`Automatic payment ${object.id} ${statusText}`);
 
-        // Получаем пользователя
+        // Get the user
         const user = await this.userRepository.findOne({
           where: { id: payment.userId },
         });
         if (user) {
-          // Можно запланировать повторную попытку списания через некоторое время
-          // или отправить уведомление пользователю о проблеме с оплатой
+          // We can schedule a retry of the charge after some time
+          // or send a notification to the user about the payment issue
 
           this.logger.log(
-            `Отправка уведомления пользователю ${payment.userId} о проблеме с автопродлением`,
+            `Sending notification to user ${payment.userId} about auto-renewal issue`,
           );
           await this.sendPaymentFailureEmail(payment.userId);
 
-          // Временная метка для отслеживания неудачных попыток
+          // Timestamp for tracking failed attempts
           const retryInfo = {
             lastFailedAttempt: new Date().toISOString(),
             reason: payment.status.toLowerCase(),
           };
 
-          // Обновляем метаданные с информацией о неудачной попытке
+          // Update metadata with information about the failed attempt
           payment.metadata = {
             ...payment.metadata,
             paymentFailure: retryInfo,
@@ -292,29 +292,29 @@ export class PaymentService {
         }
       }
 
-      // Если платеж ожидает подтверждения и требуется автоматическое подтверждение
+      // If the payment is waiting for confirmation and automatic confirmation is required
       if (event === YooMoneyEventType.PAYMENT_WAITING_FOR_CAPTURE) {
         await this.capturePayment(object.id);
       }
 
-      // Сохраняем обновленный платеж
+      // Save the updated payment
       await this.paymentRepository.save(payment);
       this.logger.log(
-        `Платеж ${object.id} обновлен, статус: ${payment.status}`,
+        `Payment ${object.id} updated, status: ${payment.status}`,
       );
 
-      // Отправка уведомления в Telegram о статусе платежа
+      // Send notification to Telegram about payment status
       await this.sendPaymentNotificationToTelegram(payment, payment.status);
     } catch (error) {
       this.logger.error(
-        `Ошибка при обработке уведомления о платеже: ${error.message}`,
+        `Error processing payment notification: ${error.message}`,
       );
       throw error;
     }
   }
 
   /**
-   * Сохранение метода оплаты для пользователя
+   * Saving payment method for the user
    */
   private async savePaymentMethod(
     userId: string,
@@ -326,7 +326,7 @@ export class PaymentService {
 
       if (!user) {
         this.logger.error(
-          `Пользователь с ID ${userId} не найден при сохранении метода оплаты`,
+          `User with ID ${userId} not found when saving payment method`,
         );
         return;
       }
@@ -335,24 +335,24 @@ export class PaymentService {
       user.paymentMethodInfo = paymentMethodInfo;
       user.autoRenewalEnabled = true;
 
-      // Если у пользователя есть активная подписка, устанавливаем дату следующего платежа
+      // If the user has an active subscription, set the date of the next payment
       if (user.role === UserRole.PREMIUM && user.subscriptionExpiresAt) {
         user.nextPaymentDate = addDays(user.subscriptionExpiresAt, -3);
       }
 
       await this.userRepository.save(user);
       this.logger.log(
-        `Метод оплаты сохранен для пользователя ${userId}: ${paymentMethodInfo}`,
+        `Payment method saved for user ${userId}: ${paymentMethodInfo}`,
       );
     } catch (error) {
       this.logger.error(
-        `Ошибка при сохранении метода оплаты: ${error.message}`,
+        `Error saving payment method: ${error.message}`,
       );
     }
   }
 
   /**
-   * Подтверждение платежа
+   * Payment confirmation
    */
   private async capturePayment(paymentId: string): Promise<void> {
     try {
@@ -364,7 +364,7 @@ export class PaymentService {
 
       if (!payment) {
         this.logger.error(
-          `Платеж с ID ${paymentId} не найден в базе данных при попытке подтверждения`,
+          `Payment with ID ${paymentId} not found in the database during confirmation attempt`,
         );
         return;
       }
@@ -376,22 +376,22 @@ export class PaymentService {
         },
       };
 
-      this.logger.log(`Подтверждение платежа ${paymentId}...`);
+      this.logger.log(`Confirming payment ${paymentId}...`);
       const capturedPayment = await this.yooCheckout.capturePayment(
         paymentId,
         capturePayload,
         idempotenceKey,
       );
 
-      // Обновляем статус платежа
+      // Update payment status
       payment.status = capturedPayment.status as PaymentStatus;
 
       if (payment.status === PaymentStatus.SUCCEEDED) {
         payment.paidAt = new Date();
 
-        // Если есть метод оплаты, сохраняем его для будущих автоматических платежей
+        // If there is a payment method, save it for future automatic payments
         if (capturedPayment.payment_method) {
-          // Если был запрос на сохранение метода оплаты или метод оплаты уже сохранён
+          // If there was a request to save the payment method or the payment method is already saved
           if (
             payment.metadata?.savePaymentMethod ||
             capturedPayment.payment_method?.saved
@@ -401,7 +401,7 @@ export class PaymentService {
               capturedPayment.payment_method.id,
               capturedPayment.payment_method.card
                 ? `${capturedPayment.payment_method.card.card_type} *${capturedPayment.payment_method.card.last4}`
-                : 'Сохраненный метод оплаты',
+                : 'Saved payment method',
             );
           }
         }
@@ -409,11 +409,11 @@ export class PaymentService {
 
       await this.paymentRepository.save(payment);
       this.logger.log(
-        `Платеж ${paymentId} успешно подтвержден, статус: ${payment.status}`,
+        `Payment ${paymentId} successfully confirmed, status: ${payment.status}`,
       );
     } catch (error) {
       this.logger.error(
-        `Ошибка при подтверждении платежа ${paymentId}: ${error.message}`,
+        `Error confirming payment ${paymentId}: ${error.message}`,
       );
       throw error;
     }
