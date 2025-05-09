@@ -50,9 +50,7 @@ export class PaymentService {
     );
     const parsedPrice = parseFloat(priceFromConfig);
     this.premiumMonthlyPrice = isNaN(parsedPrice) ? 59 : parsedPrice;
-    this.logger.log(
-      `Subscription price set: ${this.premiumMonthlyPrice} RUB`,
-    );
+    this.logger.log(`Subscription price set: ${this.premiumMonthlyPrice} RUB`);
   }
 
   /**
@@ -213,7 +211,9 @@ export class PaymentService {
       });
 
       if (!payment) {
-        this.logger.error(`Payment with ID ${object.id} not found in the database`);
+        this.logger.error(
+          `Payment with ID ${object.id} not found in the database`,
+        );
         return;
       }
 
@@ -345,9 +345,7 @@ export class PaymentService {
         `Payment method saved for user ${userId}: ${paymentMethodInfo}`,
       );
     } catch (error) {
-      this.logger.error(
-        `Error saving payment method: ${error.message}`,
-      );
+      this.logger.error(`Error saving payment method: ${error.message}`);
     }
   }
 
@@ -752,7 +750,7 @@ export class PaymentService {
   }
 
   /**
-   * Отправка уведомления в Telegram о статусе платежа
+   * Send a notification to Telegram about the payment status
    */
   private async sendPaymentNotificationToTelegram(
     payment: PaymentEntity,
@@ -764,11 +762,11 @@ export class PaymentService {
       });
 
       if (!user) {
-        this.logger.error(`Пользователь с ID ${payment.userId} не найден`);
+        this.logger.error(`User with ID ${payment.userId} not found`);
         return;
       }
 
-      // Функция для экранирования специальных символов в Markdown
+      // Function to escape special characters in Markdown
       const escapeMarkdown = (text: string): string => {
         if (!text) return '';
         return text
@@ -799,50 +797,50 @@ export class PaymentService {
       let message = '';
 
       if (status === PaymentStatus.SUCCEEDED) {
-        // Генерируем поздравительный тост с помощью OpenAI
-        let toast = await this.openAiService.createCompletion(
-          'Сгенерируй короткий и оригинальный поздравительный тост на русском языке для человека, который только что получил уведомление о том, что кто-то оплатил премиум-подписку на сервис рецептов. Тост должен быть не более 3-4 предложений.',
-        );
+        // Generate a congratulatory toast using OpenAI
+        // let toast = await this.openAiService.createCompletion(
+        //   'Generate a short and original congratulatory toast in English for a person who just received a notification that someone paid for a premium subscription to a recipe service. The toast should be no more than 3-4 sentences.',
+        // );
 
-        // Экранируем специальные символы в тосте
-        toast = escapeMarkdown(toast);
+        // Escape special characters in the toast
+        // toast = escapeMarkdown(toast);
 
         message =
-          `🎉 *Успешная оплата\!*\n\n` +
-          `Пользователь: ${safeEmail}\n` +
-          `Сумма: ${payment.amount} руб\\.\n` +
-          `Тип: ${safeType}\n` +
-          `ID платежа: ${safePaymentId}\n\n` +
-          `*Тост в честь нового премиум\\-пользователя:*\n${toast}`;
+          `🎉 *Payment Successful!*\n\n` +
+          `User: ${safeEmail}\n` +
+          `Amount: ${payment.amount} RUB\n` +
+          `Type: ${safeType}\n` +
+          `Payment ID: ${safePaymentId}\n\n`; // +
+        // `*Toast in honor of the new premium user:*\n${toast}`;
       } else if (
         status === PaymentStatus.FAILED ||
         status === PaymentStatus.CANCELED
       ) {
         message =
-          `❌ *Неудачная оплата*\n\n` +
-          `Пользователь: ${safeEmail}\n` +
-          `Сумма: ${payment.amount} руб\\.\n` +
-          `Тип: ${safeType}\n` +
-          `ID платежа: ${safePaymentId}\n` +
-          `Статус: ${safeStatus}`;
+          `❌ *Payment Failed*\n\n` +
+          `User: ${safeEmail}\n` +
+          `Amount: ${payment.amount} RUB\n` +
+          `Type: ${safeType}\n` +
+          `Payment ID: ${safePaymentId}\n` +
+          `Status: ${safeStatus}`;
       } else {
-        // Для других статусов просто информационное сообщение
+        // For other statuses, just an informational message
         message =
-          `ℹ️ *Обновление статуса платежа*\n\n` +
-          `Пользователь: ${safeEmail}\n` +
-          `Сумма: ${payment.amount} руб\\.\n` +
-          `Тип: ${safeType}\n` +
-          `ID платежа: ${safePaymentId}\n` +
-          `Статус: ${safeStatus}`;
+          `ℹ️ *Payment Status Update*\n\n` +
+          `User: ${safeEmail}\n` +
+          `Amount: ${payment.amount} RUB\n` +
+          `Type: ${safeType}\n` +
+          `Payment ID: ${safePaymentId}\n` +
+          `Status: ${safeStatus}`;
       }
 
-      // Используем ID чата для платежей из конфигурации
+      // Use the chat ID for payments from the configuration
       const paymentsChatId = this.configService.get('PAYMENTS_CHAT_ID');
       await this.telegramService.createMessage(message, paymentsChatId);
-      this.logger.log(`Уведомление о платеже отправлено в Telegram`);
+      this.logger.log(`Payment notification sent to Telegram`);
     } catch (error) {
       this.logger.error(
-        `Ошибка при отправке уведомления в Telegram: ${error.message}`,
+        `Error sending Telegram notification: ${error.message}`,
       );
     }
   }

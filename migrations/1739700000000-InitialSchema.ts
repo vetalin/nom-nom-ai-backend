@@ -2,10 +2,10 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
 
 export class InitialSchema1739700000000 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
-    // Создаем расширение для UUID
+    // Create extension for UUID
     await queryRunner.query(`CREATE EXTENSION IF NOT EXISTS "uuid-ossp"`);
 
-    // Проверяем существование enum перед созданием
+    // Check if enum exists before creating
     await queryRunner.query(`
       DO $$ 
       BEGIN
@@ -16,7 +16,7 @@ export class InitialSchema1739700000000 implements MigrationInterface {
       $$;
     `);
 
-    // Создаем таблицу user
+    // Create user table
     await queryRunner.query(`
       CREATE TABLE IF NOT EXISTS "user" (
         "id" uuid NOT NULL DEFAULT uuid_generate_v4(),
@@ -39,7 +39,7 @@ export class InitialSchema1739700000000 implements MigrationInterface {
       )
     `);
 
-    // Создаем таблицу search
+    // Create search table
     await queryRunner.query(`
       CREATE TABLE IF NOT EXISTS "search" (
         "id" uuid NOT NULL DEFAULT uuid_generate_v4(),
@@ -47,7 +47,7 @@ export class InitialSchema1739700000000 implements MigrationInterface {
       )
     `);
 
-    // Создаем таблицу dish с связью к search
+    // Create dish table with relationship to search
     await queryRunner.query(`
       CREATE TABLE IF NOT EXISTS "dish" (
         "id" uuid NOT NULL DEFAULT uuid_generate_v4(),
@@ -58,7 +58,7 @@ export class InitialSchema1739700000000 implements MigrationInterface {
       )
     `);
 
-    // Создаем таблицу favorites
+    // Create favorites table
     await queryRunner.query(`
       CREATE TABLE IF NOT EXISTS "favorites" (
         "id" uuid NOT NULL DEFAULT uuid_generate_v4(),
@@ -71,7 +71,7 @@ export class InitialSchema1739700000000 implements MigrationInterface {
       )
     `);
 
-    // Создаем таблицу recipe_chat
+    // Create recipe_chat table
     await queryRunner.query(`
       CREATE TABLE IF NOT EXISTS "recipe_chat" (
         "id" uuid NOT NULL DEFAULT uuid_generate_v4(),

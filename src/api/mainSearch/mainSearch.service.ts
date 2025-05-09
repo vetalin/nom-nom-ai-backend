@@ -81,14 +81,14 @@ export class MainSearchService {
     const booleanPrompt = this.openAiService.promptBoolean();
     return `
     ${booleanPrompt}
-    Проверь, является ли следующий текст валидным запросом для поиска блюда.
-    Если текст содержит описание еды, ингредиентов или кулинарных предпочтений - это валидный запрос.
-    Если текст связан с тем что пользователь хочет чтобы ему приготовили блюдо - это валидный запрос.
-    Если текст связан с ингридиентами - это валидный запрос.
-    Если текст связан с предпочтениями, временем приготовления, способом приготовления, количеством калорий - это валидный запрос.
-    Если в тексте явно нет ничего связанного с едой, приготовлением, пищей, рецептами или около того - это невалидный запрос.
+    Check if the following text is a valid query for finding a dish.
+    If the text contains a description of food, ingredients, or culinary preferences - it is a valid query.
+    If the text is related to the user wanting a dish to be prepared for them - it is a valid query.
+    If the text is related to ingredients - it is a valid query.
+    If the text is related to preferences, cooking time, preparation method, or calorie count - it is a valid query.
+    If the text clearly has nothing to do with food, cooking, cuisine, recipes, or anything similar - it is an invalid query.
 
-    Текст: ${searchText}
+    Text: ${searchText}
     `;
   }
 
