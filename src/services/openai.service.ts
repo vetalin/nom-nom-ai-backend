@@ -40,8 +40,8 @@ export class OpenAiService {
       apiKey: this.configService.get('OPENROUTER_API_KEY'),
       headers: {
         'HTTP-Referer':
-          this.configService.get('FRONTEND_URL') || 'https://nom-nom-ai.ru',
-        'X-Title': 'NomNom AI',
+          this.configService.get('FRONTEND_URL') || 'https://meal-muse.tech',
+        'X-Title': 'MealMuse',
       },
     });
 
@@ -52,8 +52,8 @@ export class OpenAiService {
       apiKey: this.configService.get('OPENROUTER_API_KEY'),
       defaultHeaders: {
         'HTTP-Referer':
-          this.configService.get('FRONTEND_URL') || 'https://nom-nom-ai.ru',
-        'X-Title': 'NomNom AI',
+          this.configService.get('FRONTEND_URL') || 'https://meal-muse.tech',
+        'X-Title': 'MealMuse',
       },
     });
   }

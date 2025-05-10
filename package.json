@@ -1,7 +1,7 @@
 {
-  "name": "nom-nom-ai",
+  "name": "meal-muse-backend",
   "version": "0.0.1",
-  "description": "",
+  "description": "MealMuse backend service",
   "author": "",
   "private": true,
   "license": "UNLICENSED",

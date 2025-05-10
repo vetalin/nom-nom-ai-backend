@@ -1,9 +1,9 @@
 version: '3.8'
 
 services:
-  nom-nom-ai-backend:
+  meal-muse-backend:
     image: ${DOCKER_IMAGE}
-    container_name: nom-nom-ai-backend
+    container_name: meal-muse-backend
     networks:
       - nginxproxymanager_default
     ports:
