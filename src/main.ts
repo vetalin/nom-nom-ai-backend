@@ -21,7 +21,12 @@ async function bootstrap() {
     cors: {
       origin:
         process.env.NODE_ENV === 'production'
-          ? ['https://nom-nom-ai.ru', 'https://vk.com', 'https://m.vk.com']
+          ? [
+              'https://nom-nom-ai.ru',
+              'https://meal-muse.tech',
+              'https://vk.com',
+              'https://m.vk.com',
+            ]
           : '*',
       methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
       credentials: true,
