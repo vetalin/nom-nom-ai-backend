@@ -63,29 +63,29 @@ export class OpenAiService {
   }
 
   promptCsv(example?: string): string {
-    return `Выводи результат в формате CSV.${
-      example ? ` Пример: ${example}` : ''
+    return `Output the result in CSV format.${
+      example ? ` Example: ${example}` : ''
     }`;
   }
 
   promptLanguage(language: string): string {
-    return `Выводи результат на языке ${language}`;
+    return `Output the result in ${language}`;
   }
 
   promptMaxCount(count: number): string {
-    return `Максимальное количество ответов: ${count}`;
+    return `Maximum number of answers: ${count}`;
   }
 
   promptColumns(...columns: string[]): string {
-    return `Выводи результат в формате CSV. Колонки: ${columns.join(', ')}`;
+    return `Output the result in CSV format. Columns: ${columns.join(', ')}`;
   }
 
   promptMarkdown(): string {
-    return 'Выводи результат в формате Markdown. Не пиши ```markdown';
+    return 'Output the result in Markdown format. Do not write ```markdown';
   }
 
   promptBoolean(): string {
-    return 'Выводи результат в формате boolean. Ответ только true или false.';
+    return 'Output the result in boolean format. Answer only true or false.';
   }
 
   async createCompletionStructure<T>(

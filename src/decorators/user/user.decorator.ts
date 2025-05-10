@@ -21,13 +21,13 @@ export const User = createParamDecorator(
     let user = request.user;
     let token = null;
 
-    // Если пользователь уже есть в запросе, убедимся что у него есть поле id
+    // If user already exists in request, make sure it has an id field
     if (user && user.userId && !user.id) {
       user.id = user.userId;
     }
 
-    // Если user отсутствует, пробуем извлечь из токена
-    // Сначала проверяем заголовок Authorization
+    // If user is missing, try to extract from token
+    // First check Authorization header
     if (!user && request.headers.authorization) {
       try {
         const authHeader = request.headers.authorization;
@@ -45,42 +45,42 @@ export const User = createParamDecorator(
           }
         }
       } catch (error) {
-        console.error('Ошибка при извлечении токена из заголовка:', error);
+        console.error('Error extracting token from header:', error);
       }
     }
 
-    // Если токен не найден в заголовке, проверяем query параметр authorization для SSE
+    // If token not found in header, check query param authorization for SSE
     if (!user && !token && request.query && request.query.authorization) {
       token = request.query.authorization;
     }
 
-    // Если токен найден, пытаемся получить информацию о пользователе
+    // If token found, try to get user information
     if (token) {
       try {
-        // Получаем сервисы из статического хранилища
+        // Get services from static storage
         const jwtService = AppContextService.getJwtService();
         const userService = AppContextService.getUserService();
 
         if (jwtService) {
-          // Декодируем JWT токен
+          // Decode JWT token
           const payload = jwtService.decode(token);
 
           if (payload && payload.sub && userService) {
-            // Получаем полную информацию о пользователе
+            // Get full user information
             user = await userService.findById(payload.sub);
 
-            // Если не удалось получить пользователя, используем данные из payload
+            // If unable to get user, use data from payload
             if (!user) {
               user = {
                 id: payload.sub,
                 email: payload.email,
               };
             } else if (user.userId && !user.id) {
-              // Если вернулся объект с userId, но без id, приводим к стандартному формату
+              // If returned object has userId but no id, convert to standard format
               user.id = user.userId;
             }
           } else if (payload) {
-            // Если userService недоступен, используем базовые данные из токена
+            // If userService is not available, use basic data from token
             user = {
               id: payload.sub,
               email: payload.email,
@@ -88,11 +88,11 @@ export const User = createParamDecorator(
           }
         }
       } catch (error) {
-        console.error('Ошибка при извлечении пользователя из токена:', error);
+        console.error('Error extracting user from token:', error);
       }
     }
 
-    // Возвращаем запрошенное поле или весь объект пользователя
+    // Return requested field or entire user object
     return data ? user?.[data] : user;
   },
 );

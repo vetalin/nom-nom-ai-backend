@@ -1,52 +1,54 @@
 ---
 description: backend_documentation
 globs: 
+alwaysApply: false
 ---
 # **Технологический стек**
+# **Technology Stack**
 
-- **Фреймворк:** NestJS
-- **База данных:** PostgreSQL (TypeORM)
-- **Аутентификация:** JWT-токены
-- **Очереди задач:** Redis (для генерации изображений AI)
-- **API:** REST API с использованием SSE для потоковых ответов
+- **Framework:** NestJS
+- **Database:** PostgreSQL (TypeORM)
+- **Authentication:** JWT tokens
+- **Task Queues:** Redis (for AI image generation)
+- **API:** REST API using SSE for streaming responses
 
-## **Структура API**
+## **API Structure**
 
-### **Поиск и генерация блюд**
+### **Dish Search and Generation**
 
-- `POST /main-search` – AI проводит валидацию запроса и определяет, подходит ли он или нет
-- `GET /dish/stream-dish-tales` – начинает генерацию блюд по запросу, используя **SSE**
-- `GET /recipe/get-recipe-for-dish` – генерирует рецепт для выбранного блюда через **SSE**
+- `POST /main-search` – AI validates the query and determines if it is suitable
+- `GET /dish/stream-dish-tales` – starts dish generation by request, using **SSE**
+- `GET /recipe/get-recipe-for-dish` – generates a recipe for the selected dish via **SSE**
 
-### **Чат с AI**
+### **Chat with AI**
 
-- `POST /recipe/send-chat-message` – отправляет сообщение пользователя, ответ AI возвращается через **SSE**
-- `GET /recipe/get-chat` – возвращает переписку пользователя с AI по рецепту (только для авторизованных пользователей)
+- `POST /recipe/send-chat-message` – sends a user message, AI response is returned via **SSE**
+- `GET /recipe/get-chat` – returns the user's conversation with AI for a recipe (authorized users only)
 
-### **Избранное**
+### **Favorites**
 
-- `POST /recipe/add-to-favorites` – добавляет рецепт в избранное
-- `DELETE /recipe/remove-from-favorites` – удаляет рецепт из избранного
-- `GET /favorites` – получает список избранных рецептов (доступно только авторизованным пользователям)
+- `POST /recipe/add-to-favorites` – adds a recipe to favorites
+- `DELETE /recipe/remove-from-favorites` – removes a recipe from favorites
+- `GET /favorites` – gets the list of favorite recipes (authorized users only)
 
-### **Обратная связь**
+### **Feedback**
 
-- `POST /feedback` – отправляет сообщение разработчику (сообщение уходит в Telegram)
+- `POST /feedback` – sends a message to the developer (message goes to Telegram)
 
-## **Хранилище данных (PostgreSQL)**
+## **Data Storage (PostgreSQL)**
 
-Основные таблицы:
+Main tables:
 
-- **users** – информация о пользователях
-- **recipes** – сохраненные рецепты
-- **favorites** – таблица связей избранных рецептов пользователей
-- **chat_messages** – переписка пользователей с AI
-- **feedback** – сообщения пользователей разработчику
+- **users** – user information
+- **recipes** – saved recipes
+- **favorites** – user favorite recipe links
+- **chat_messages** – user conversations with AI
+- **feedback** – user messages to the developer
 
-## **Очереди задач**
+## **Task Queues**
 
-- Используем **Redis** для фоновой обработки задач (например, генерации изображений AI)
+- **Redis** is used for background task processing (e.g., AI image generation)
 
 ---
 
-Этот документ фиксирует ключевые решения по бэкенду. Следующий этап – определение структуры базы данных и сущностей.
+This document records key backend decisions. The next step is to define the database structure and entities.

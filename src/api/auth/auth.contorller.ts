@@ -36,10 +36,7 @@ export class AuthController {
 
   @Post('login')
   async login(@Body(new ValidationPipe()) body: LoginRequestDto) {
-    this.logger.log(
-      `Попытка входа пользователя: ${body.email}`,
-      'AuthController',
-    );
+    this.logger.log(`User login attempt: ${body.email}`, 'AuthController');
 
     try {
       const { user, tokens, needEmailVerification } =
@@ -47,7 +44,7 @@ export class AuthController {
 
       if (needEmailVerification) {
         this.logger.log(
-          `Пользователь ${body.email} не подтвердил email`,
+          `User ${body.email} did not verify email`,
           'AuthController',
         );
         return {
@@ -56,10 +53,7 @@ export class AuthController {
         };
       }
 
-      this.logger.log(
-        `Успешный вход пользователя: ${user.email}`,
-        'AuthController',
-      );
+      this.logger.log(`User login successful: ${user.email}`, 'AuthController');
 
       return {
         result: true,
@@ -67,7 +61,7 @@ export class AuthController {
       };
     } catch (error) {
       this.logger.error(
-        `Ошибка входа пользователя: ${body.email}`,
+        `User login error: ${body.email}`,
         error.stack,
         'AuthController',
       );
@@ -78,7 +72,7 @@ export class AuthController {
   @Post('register')
   async register(@Body(new ValidationPipe()) body: RegisterRequestDto) {
     this.logger.log(
-      `Попытка регистрации пользователя: ${body.email}`,
+      `User registration attempt: ${body.email}`,
       'AuthController',
     );
 
@@ -86,7 +80,7 @@ export class AuthController {
       const result = await this.authService.register(body);
 
       this.logger.log(
-        `Успешная регистрация пользователя: ${body.email}`,
+        `User registration successful: ${body.email}`,
         'AuthController',
       );
 
@@ -96,7 +90,7 @@ export class AuthController {
       };
     } catch (error) {
       this.logger.error(
-        `Ошибка регистрации пользователя: ${body.email}`,
+        `User registration error: ${body.email}`,
         error.stack,
         'AuthController',
       );

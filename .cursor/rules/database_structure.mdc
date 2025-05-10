@@ -1,29 +1,31 @@
 ---
 description: database
 globs: 
+alwaysApply: false
 ---
 # **Таблица: user**
+# **Table: user**
 
-Содержит информацию о пользователях.
+Contains information about users.
 
 ```
 id (UUID, PK)
-email (уникальный)
+email (unique)
 password
 username
 firstName
 lastName
 photoUrl
 telegramId
-role (обычный/премиум)
+role (regular/premium)
 created_at
 updated_at
 
 ```
 
-## **Таблица: dish**
+## **Table: dish**
 
-Хранит информацию о блюдах.
+Stores information about dishes.
 
 ```
 id (UUID, PK)
@@ -38,9 +40,9 @@ isImageGenerated
 
 ```
 
-## **Таблица: recipe**
+## **Table: recipe**
 
-Хранит информацию о рецептах, связанных с блюдами.
+Stores information about recipes related to dishes.
 
 ```
 id (UUID, PK)
@@ -49,9 +51,9 @@ dishId (FK → dish)
 
 ```
 
-## **Таблица: favorites**
+## **Table: favorites**
 
-Связь пользователей с их избранными рецептами.
+Links users to their favorite recipes.
 
 ```
 id (UUID, PK)
@@ -61,9 +63,9 @@ dishId (FK → dish)
 
 ```
 
-## **Таблица: search**
+## **Table: search**
 
-Хранит информацию о поисковых запросах пользователей.
+Stores information about users' search queries.
 
 ```
 id (UUID, PK)
@@ -77,9 +79,9 @@ reason
 
 ```
 
-## **Таблица: chat_messages**
+## **Table: chat_messages**
 
-Хранит переписку пользователей с AI.
+Stores users' conversations with AI.
 
 ```
 id (UUID, PK)

@@ -32,10 +32,10 @@ export class FingerprintLimitGuard implements CanActivate {
     );
 
     if (!limitType) {
-      return true; // Если тип лимита не указан, пропускаем
+      return true; // If limit type is not specified, allow
     }
 
-    // Получаем источник fingerprint (по умолчанию - заголовки)
+    // Get fingerprint source (default - headers)
     const source =
       this.reflector.get<FingerprintSourceType>(
         FINGERPRINT_SOURCE_KEY,
@@ -53,18 +53,18 @@ export class FingerprintLimitGuard implements CanActivate {
       }
     }
 
-    // Получаем пользователя с использованием логики декоратора @User
+    // Get user using @User decorator logic
     let user = request.user;
 
-    // Если user отсутствует, пробуем извлечь из токена
-    // Проверяем сначала заголовок, затем query параметры
+    // If user is missing, try to extract from token
+    // First check header, then query params
     const authHeader = request.headers.authorization;
     const authQuery =
       request.query.authorization || request.query.vk_authorization;
 
     if (!user && (authHeader || authQuery)) {
       try {
-        // Получаем токен из заголовка или query
+        // Get token from header or query
         let token;
 
         if (authHeader) {
@@ -113,7 +113,7 @@ export class FingerprintLimitGuard implements CanActivate {
           }
         }
       } catch (error) {
-        console.error('Ошибка при извлечении пользователя из токена:', error);
+        console.error('Error extracting user from token:', error);
       }
     }
 
@@ -147,7 +147,7 @@ export class FingerprintLimitGuard implements CanActivate {
       if (!fingerprint) {
         throw new HttpException(
           {
-            message: `Fingerprint не предоставлен (источник: ${source})`,
+            message: `Fingerprint not provided (source: ${source})`,
             error: 'FINGERPRINT_REQUIRED',
           },
           HttpStatus.BAD_REQUEST,

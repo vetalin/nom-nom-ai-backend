@@ -70,7 +70,7 @@ export class PaymentService {
       // Building parameters for payment creation
       const amount = await this.getPriceByType(createPaymentDto.type, userId);
       this.logger.log(
-        `Price received for user ${userId}: ${amount} (type: ${typeof amount})`,
+        `Received price for user ${userId}: ${amount} (type: ${typeof amount})`,
       );
 
       // Check that amount is a number
@@ -624,7 +624,7 @@ export class PaymentService {
       }
 
       const idempotenceKey = uuidv4();
-      const description = `Автоматическое продление подписки на премиум-тариф`;
+      const description = `Automatic renewal of premium subscription`;
 
       // Создание платежа в YooMoney с использованием сохраненного метода оплаты
       const createPaymentPayload: ICreatePayment = {
@@ -846,7 +846,7 @@ export class PaymentService {
   }
 
   /**
-   * Отправка письма об успешной оплате подписки
+   * Sends a subscription confirmation email
    */
   private async sendSubscriptionConfirmationEmail(
     userId: string,
@@ -855,13 +855,13 @@ export class PaymentService {
       const user = await this.userRepository.findOne({ where: { id: userId } });
 
       if (!user) {
-        this.logger.error(`Пользователь с ID ${userId} не найден`);
+        this.logger.error(`User with ID ${userId} not found`);
         return;
       }
 
-      // Получаем креативный текст благодарности от OpenAI
+      // Get a creative thank you text from OpenAI
       const thankYouText = await this.openAiService.createCompletion(
-        'Сгенерируй короткое и душевное сообщение благодарности (1 предложение) для пользователя, который только что оформил премиум-подписку на сервис рецептов. Текст должен быть на русском языке, дружелюбным и мотивирующим.',
+        'Generate a short and heartfelt thank you message (1 sentence) for a user who has just purchased a premium subscription to the recipe service. The text should be in English, friendly, and motivating.',
       );
 
       // Отправляем письмо с использованием специального метода для подписок
@@ -873,35 +873,35 @@ export class PaymentService {
 
       if (result) {
         this.logger.log(
-          `Письмо об успешной оплате подписки отправлено пользователю ${userId}`,
+          `Subscription payment confirmation email sent to user ${userId}`,
         );
       } else {
         this.logger.error(
-          `Не удалось отправить письмо о подписке пользователю ${userId}`,
+          `Failed to send subscription confirmation email to user ${userId}`,
         );
       }
     } catch (error) {
       this.logger.error(
-        `Ошибка при отправке письма о подписке: ${error.message}`,
+        `Error sending subscription confirmation email: ${error.message}`,
       );
     }
   }
 
   /**
-   * Отправка письма о неудачной попытке автопродления подписки
+   * Sends a payment failure email for unsuccessful auto-renewal
    */
   private async sendPaymentFailureEmail(userId: string): Promise<void> {
     try {
       const user = await this.userRepository.findOne({ where: { id: userId } });
 
       if (!user) {
-        this.logger.error(`Пользователь с ID ${userId} не найден`);
+        this.logger.error(`User with ID ${userId} not found`);
         return;
       }
 
-      // Получаем текст сообщения от OpenAI
+      // Get a failure message from OpenAI
       const failureText = await this.openAiService.createCompletion(
-        'Сгенерируй вежливое и краткое сообщение для уведомления пользователя о том, что произошла ошибка при попытке автоматического продления подписки. Укажи, что, пользователю нужно проверить свой платежный метод. Текст должен быть на русском языке.',
+        'Generate a polite and brief message to notify the user that there was an error during the attempt to automatically renew the subscription. Indicate that the user needs to check their payment method. The text should be in English.',
       );
 
       // Отправляем письмо с использованием нового метода в EmailService
@@ -911,17 +911,15 @@ export class PaymentService {
       );
 
       if (result) {
-        this.logger.log(
-          `Письмо о проблеме с автопродлением отправлено пользователю ${userId}`,
-        );
+        this.logger.log(`Auto-renewal problem email sent to user ${userId}`);
       } else {
         this.logger.error(
-          `Не удалось отправить письмо о проблеме с автопродлением пользователю ${userId}`,
+          `Failed to send auto-renewal problem email to user ${userId}`,
         );
       }
     } catch (error) {
       this.logger.error(
-        `Ошибка при отправке письма о проблеме с автопродлением: ${error.message}`,
+        `Error sending auto-renewal problem email: ${error.message}`,
       );
     }
   }

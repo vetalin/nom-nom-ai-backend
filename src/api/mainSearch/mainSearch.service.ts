@@ -64,7 +64,7 @@ export class MainSearchService {
     }
 
     const reason =
-      'Попробуйте сформулировать запрос, указав конкретные ингредиенты или тип кухни, которые вас интересуют, чтобы помочь найти подходящие блюда.';
+      'Try to formulate your request by specifying specific ingredients or cuisine type you are interested in to help find suitable dishes.';
 
     const search = new Search(searchText, uriText, false, 'dishes', reason);
     await this.searchRepository.save(search);
