@@ -79,24 +79,24 @@ export class FingerprintLimitGuard implements CanActivate {
             }
           }
         } else if (authQuery) {
-          // Для query параметра предполагаем, что это уже сам токен без префикса 'Bearer'
+          // For query parameter, we assume it's the token itself without 'Bearer' prefix
           token = authQuery;
         }
 
         if (token) {
-          // Получаем сервисы из статического хранилища
+          // Get services from static storage
           const jwtService = AppContextService.getJwtService();
           const userService = AppContextService.getUserService();
 
           if (jwtService) {
-            // Декодируем JWT токен
+            // Decode JWT token
             const payload = jwtService.decode(token);
 
             if (payload && payload.sub && userService) {
-              // Получаем полную информацию о пользователе
+              // Get full user information
               user = await userService.findById(payload.sub);
 
-              // Если не удалось получить пользователя, используем данные из payload
+              // If user couldn't be retrieved, use data from payload
               if (!user) {
                 user = {
                   id: payload.sub,
@@ -104,7 +104,7 @@ export class FingerprintLimitGuard implements CanActivate {
                 };
               }
             } else if (payload) {
-              // Если userService недоступен, используем базовые данные из токена
+              // If userService is unavailable, use basic data from token
               user = {
                 id: payload.sub,
                 email: payload.email,
@@ -121,12 +121,12 @@ export class FingerprintLimitGuard implements CanActivate {
       return true;
     }
 
-    // Если пользователь с премиум-подпиской, пропускаем без проверок
+    // If user has a premium subscription, skip checks
     if (user?.role === UserRole.PREMIUM) {
       return true;
     }
 
-    // Определяем идентификатор для проверки лимитов
+    // Determine identifier for limit checks
     let identifier: string;
     const isAuthenticated = !!user;
 
@@ -183,7 +183,7 @@ export class FingerprintLimitGuard implements CanActivate {
 
       throw new HttpException(
         {
-          message: 'Превышен лимит запросов',
+          message: 'Request limit exceeded',
           error: 'LIMIT_EXCEEDED',
           limitType,
           resetTime,

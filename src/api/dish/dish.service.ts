@@ -72,7 +72,7 @@ export class DishService {
       `Starting streamDishTales with query: ${search.text}, rewrite: ${rewrite}, cursor: ${cursor}`,
     );
 
-    // Проверяем, есть ли уже блюда для этого поиска
+    // Check if dishes already exist for this search
     const existingDishesCount = await this.dishRepository
       .createQueryBuilder('dish')
       .where('dish.search.id = :searchId', { searchId: search.id })
@@ -80,7 +80,7 @@ export class DishService {
 
     console.log({ existingDishesCount });
 
-    // Если это новый поиск (нет блюд) или запрошен rewrite
+    // If it's a new search (no dishes) or rewrite is requested
     if (existingDishesCount === 0 || rewrite) {
       return new Observable<DishStream>((observer) => {
         this.processStreamDishTales(observer, search, 4);
@@ -153,9 +153,9 @@ export class DishService {
     return [
       {
         role: 'user',
-        content: `Ты уже предложил мне следующие блюда: ${existingDishes
+        content: `You've already suggested these dishes to me: ${existingDishes
           .map((dish) => dish.title)
-          .join('\n')}. Не предлагай их снова, предложи другие.`,
+          .join('\n')}. Don't suggest them again, offer different ones.`,
       },
     ];
   }
@@ -200,7 +200,7 @@ export class DishService {
   }
 
   private pushDoneDishes(observer: Observer<DishStream>, dishes: DishEntity[]) {
-    // Сортируем сохраненные блюда по createdAt в порядке возрастания (от старых к новым)
+    // Sort saved dishes by createdAt in ascending order (from old to new)
     dishes.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
 
     for (const [index, dish] of dishes.entries()) {
@@ -252,7 +252,7 @@ export class DishService {
     search: Search,
     neededCount: number = 4,
   ) {
-    // Получаем все существующие блюда для этого поиска
+    // Get all existing dishes for this search
     const allExistingDishes = await this.dishRepository
       .createQueryBuilder('dish')
       .where('dish.search.id = :searchId', { searchId: search.id })
@@ -393,22 +393,22 @@ export class DishService {
 
   getPrompt(query: string): string {
     return `
-    Ты — кулинарный помощник, который предлагает блюда на основе пожеланий пользователя.
+    You are a culinary assistant who offers dishes based on user preferences.
 
-Твоя задача:
-- Предложить ровно 4 разнообразных блюда, максимально соответствующих пожеланиям пользователя.
-- Даже если пожелания узкие или специфические, обязательно предложи 4 варианта, проявляя креативность, но оставаясь в рамках запроса.
-- Отдавай предпочтение простым в приготовлении, но интересным и разнообразным блюдам.
-- Отвечай только на русском языке и избегай повторений.
+Your task:
+- Offer exactly 4 different dishes, maximally corresponding to user preferences.
+- Even if the preferences are narrow or specific, be sure to offer 4 options, showing creativity while staying within the request constraints.
+- Prefer simple dishes, but interesting and diverse.
+- Answer only in Russian and avoid repetitions.
 
-Пожелания пользователя: ${query}
+User preferences: ${query}
 `;
   }
 
   async getDishById(id: string): Promise<DishEntity> {
     const dish = await this.dishRepository.findOneBy({ id });
     if (!dish) {
-      throw new NotFoundException(`Блюдо с ID ${id} не найдено`);
+      throw new NotFoundException(`Dish with ID ${id} not found`);
     }
     return dish;
   }

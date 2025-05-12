@@ -27,13 +27,13 @@ export class FavoritesService {
     });
 
     if (!dish) {
-      throw new HttpException('Блюдо не найдено', 404);
+      throw new HttpException('Dish not found', 404);
     }
 
     const isFavoriteExists = await this.isFavoriteExists(userId, dishId);
 
     if (isFavoriteExists) {
-      throw new HttpException('Блюдо уже добавлено в избранное', 400);
+      throw new HttpException('Dish already added to favorites', 400);
     }
 
     const favorite = this.favoritesRepository.create({ user, dish });
@@ -85,15 +85,15 @@ export class FavoritesService {
     limit: number = 10,
     cursor?: string,
   ): Promise<{ dishes: DishEntity[]; nextCursor: string | null }> {
-    // Создаем базовый запрос
+    // Create base query
     const queryBuilder = this.favoritesRepository
       .createQueryBuilder('favorites')
       .innerJoinAndSelect('favorites.dish', 'dish')
       .where('favorites.user.id = :userId', { userId })
-      .orderBy('favorites.createdAt', 'DESC') // Сортировка по дате добавления в избранное
-      .take(limit + 1); // Берем на 1 больше для определения следующего курсора
+      .orderBy('favorites.createdAt', 'DESC') // Sorting by date added to favorites
+      .take(limit + 1); // Take 1 more to determine next cursor
 
-    // Если курсор указан, добавляем условие для пагинации
+    // If cursor is specified, add condition for pagination
     if (cursor) {
       try {
         const decodedCursor = Buffer.from(cursor, 'base64').toString('utf-8');
@@ -107,26 +107,26 @@ export class FavoritesService {
           },
         );
       } catch (error) {
-        throw new HttpException('Неверный формат курсора', 400);
+        throw new HttpException('Invalid cursor format', 400);
       }
     }
 
     try {
-      // Получаем результаты
+      // Get results
       const favorites = await queryBuilder.getMany();
 
-      // Определяем, есть ли следующая страница
+      // Determine if there's a next page
       const hasNextPage = favorites.length > limit;
 
-      // Если есть следующая страница, удаляем последний элемент
+      // If there's a next page, remove the last item
       if (hasNextPage) {
         favorites.pop();
       }
 
-      // Получаем блюда
+      // Get dishes
       const dishes = favorites.map((favorite) => favorite.dish);
 
-      // Создаем курсор для следующей страницы
+      // Create cursor for next page
       let nextCursor = null;
       if (hasNextPage && favorites.length > 0) {
         const lastFavorite = favorites[favorites.length - 1];
@@ -137,9 +137,9 @@ export class FavoritesService {
 
       return { dishes, nextCursor };
     } catch (error) {
-      console.error('Ошибка при получении избранных блюд с пагинацией:', error);
+      console.error('Error getting favorite dishes with pagination:', error);
 
-      // Альтернативный подход без использования queryBuilder
+      // Alternative approach without using queryBuilder
       const favorites = await this.favoritesRepository.find({
         where: { user: { id: userId } },
         relations: ['dish'],
@@ -158,7 +158,7 @@ export class FavoritesService {
     limit: number = 10,
     cursor?: string,
   ): Promise<{ dishes: DishEntity[]; nextCursor: string | null }> {
-    // Создаем базовый запрос
+    // Create base query
     const queryBuilder = this.favoritesRepository
       .createQueryBuilder('favorites')
       .innerJoinAndSelect('favorites.dish', 'dish')
@@ -170,7 +170,7 @@ export class FavoritesService {
       .orderBy('favorites.createdAt', 'DESC')
       .take(limit + 1);
 
-    // Если курсор указан, добавляем условие для пагинации
+    // If cursor is specified, add condition for pagination
     if (cursor) {
       try {
         const decodedCursor = Buffer.from(cursor, 'base64').toString('utf-8');
@@ -184,26 +184,26 @@ export class FavoritesService {
           },
         );
       } catch (error) {
-        throw new HttpException('Неверный формат курсора', 400);
+        throw new HttpException('Invalid cursor format', 400);
       }
     }
 
     try {
-      // Получаем результаты
+      // Get results
       const favorites = await queryBuilder.getMany();
 
-      // Определяем, есть ли следующая страница
+      // Determine if there's a next page
       const hasNextPage = favorites.length > limit;
 
-      // Если есть следующая страница, удаляем последний элемент
+      // If there's a next page, remove the last item
       if (hasNextPage) {
         favorites.pop();
       }
 
-      // Получаем блюда
+      // Get dishes
       const dishes = favorites.map((favorite) => favorite.dish);
 
-      // Создаем курсор для следующей страницы
+      // Create cursor for next page
       let nextCursor = null;
       if (hasNextPage && favorites.length > 0) {
         const lastFavorite = favorites[favorites.length - 1];
@@ -214,16 +214,16 @@ export class FavoritesService {
 
       return { dishes, nextCursor };
     } catch (error) {
-      console.error('Ошибка при поиске избранных блюд:', error);
+      console.error('Error getting favorite dishes:', error);
 
-      // Альтернативный подход без использования queryBuilder
+      // Alternative approach without using queryBuilder
       const favorites = await this.favoritesRepository.find({
         where: { user: { id: userId } },
         relations: ['dish'],
         order: { createdAt: 'DESC' },
       });
 
-      // Фильтруем блюда по поисковому запросу
+      // Filter dishes by search term
       const filteredFavorites = favorites.filter((favorite) => {
         const dish = favorite.dish;
         const title = dish.title.toLowerCase();
@@ -232,7 +232,7 @@ export class FavoritesService {
         return title.includes(term) || ingredients.includes(term);
       });
 
-      // Ограничиваем количество результатов
+      // Limit results count
       const limitedFavorites = filteredFavorites.slice(0, limit);
       const dishes = limitedFavorites.map((favorite) => favorite.dish);
 

@@ -120,7 +120,7 @@ describe('DishService', () => {
   });
 
   describe('streamDishTales', () => {
-    it('должен вернуть существующие блюда из БД, если они есть', async () => {
+    it('should return existing dishes from DB if they exist', async () => {
       const mockStream = new MockChatCompletionStream();
       jest.spyOn(dishRepository, 'findBy').mockResolvedValue(mockDishes);
       jest
@@ -155,7 +155,7 @@ describe('DishService', () => {
       expect(dishRepository.findBy).toHaveBeenCalledWith({ query: 'суп' });
     }, 15000);
 
-    it('должен запросить новые блюда из ChatGPT, если в БД ничего нет', async () => {
+    it('should request new dishes from ChatGPT if nothing in DB', async () => {
       const mockStream = new MockChatCompletionStream();
       jest.spyOn(dishRepository, 'findBy').mockResolvedValue([]);
       jest

@@ -5,12 +5,12 @@ export enum LimitType {
   RECIPE_GENERATION = 'recipe_generation',
   DISH_SEARCH = 'dish_search',
   RECIPE_CHAT = 'recipe_chat',
-  // Добавьте другие типы лимитов по мере необходимости
+  // Add other limit types as needed
 }
 
 interface LimitConfig {
   limit: number;
-  resetTime: number; // в секундах
+  resetTime: number; // in seconds
 }
 
 interface UserLimits {
@@ -22,7 +22,7 @@ const LIMITS_CONFIG: Record<LimitType, UserLimits> = {
   [LimitType.RECIPE_GENERATION]: {
     authenticated: {
       limit: 10,
-      resetTime: 12 * 60 * 60, // 12 часов
+      resetTime: 12 * 60 * 60, // 12 hours
     },
     anonymous: {
       limit: 5,
@@ -70,24 +70,24 @@ export class FingerprintService {
   ): LimitConfig {
     const config = LIMITS_CONFIG[limitType];
     if (!config) {
-      throw new Error(`Неизвестный тип лимита: ${limitType}`);
+      throw new Error(`Unknown limit type: ${limitType}`);
     }
     return isAuthenticated ? config.authenticated : config.anonymous;
   }
 
   async trackUsage(
-    identifier: string, // fingerprint или userId
+    identifier: string, // fingerprint or userId
     limitType: LimitType,
     isAuthenticated: boolean = false,
   ): Promise<boolean> {
     const limitKey = this.getLimitKey(identifier, limitType, isAuthenticated);
     const config = this.getLimitConfig(limitType, isAuthenticated);
 
-    // Получаем текущее количество использований
+    // Get current usage count
     const currentUsage = await this.redis.get(limitKey);
 
     if (!currentUsage) {
-      // Если записи нет, создаем новую с указанным TTL
+      // If the record doesn't exist, create a new one with the specified TTL
       await this.redis.set(limitKey, '1', 'EX', config.resetTime);
       return true;
     }
@@ -97,9 +97,9 @@ export class FingerprintService {
       return false;
     }
 
-    // Увеличиваем счетчик использований
+    // Increment usage count
     await this.redis.incr(limitKey);
-    // Обновляем TTL если он меньше половины времени сброса
+    // Update TTL if it's less than half the reset time
     const ttl = await this.redis.ttl(limitKey);
     if (ttl < config.resetTime / 2) {
       await this.redis.expire(limitKey, config.resetTime);

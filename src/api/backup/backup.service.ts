@@ -99,14 +99,14 @@ export class BackupService {
 
       // Проверяем версию pg_dump
       const { stdout: pgDumpVersion } = await execPromise('pg_dump --version');
-      this.logger.log(`Версия pg_dump: ${pgDumpVersion.trim()}`);
+      this.logger.log(`pg_dump version: ${pgDumpVersion.trim()}`);
 
       // Проверяем наличие gzip
       await execPromise('which gzip');
       return true;
     } catch (error) {
       this.logger.error(
-        'Не найдены необходимые утилиты (pg_dump или gzip). Пожалуйста, установите их в контейнер.',
+        'Required utilities (pg_dump or gzip) not found. Please install them in the container.',
         error.message,
       );
       return false;
@@ -117,14 +117,12 @@ export class BackupService {
   @Cron(CronExpression.EVERY_DAY_AT_2AM)
   async createBackup() {
     try {
-      this.logger.log('Начало резервного копирования базы данных...');
+      this.logger.log('Starting database backup...');
 
       // Проверяем наличие необходимых утилит
       const toolsAvailable = await this.checkRequiredTools();
       if (!toolsAvailable) {
-        this.logger.error(
-          'Резервное копирование отменено из-за отсутствия необходимых утилит.',
-        );
+        this.logger.error('Backup canceled due to missing required utilities.');
         return;
       }
 
@@ -136,7 +134,7 @@ export class BackupService {
       const pgDumpCmd = `PGPASSWORD="${this.dbPassword}" pg_dump -h ${this.dbHost} -p ${this.dbPort} -U ${this.dbUser} -d ${this.dbName} -F c -b -v -f ${backupFilePath}`;
 
       this.logger.log(
-        `Выполнение команды создания дампа: ${pgDumpCmd.replace(
+        `Executing dump creation command: ${pgDumpCmd.replace(
           this.dbPassword,
           '******',
         )}`,
@@ -147,15 +145,15 @@ export class BackupService {
         this.logger.log(`Вывод pg_dump: ${stderr}`);
       }
 
-      this.logger.log(`Дамп базы данных создан: ${backupFilePath}`);
+      this.logger.log(`Database dump created: ${backupFilePath}`);
 
       // Проверяем размер созданного файла
       const stats = await statPromise(backupFilePath);
-      this.logger.log(`Размер дампа: ${stats.size} байт`);
+      this.logger.log(`Dump size: ${stats.size} bytes`);
 
       if (stats.size < 1000) {
         this.logger.warn(
-          `Внимание: размер дампа слишком мал (${stats.size} байт), возможно, данные не были включены`,
+          `Warning: dump size is too small (${stats.size} bytes), data may not have been included`,
         );
       }
 
@@ -170,21 +168,18 @@ export class BackupService {
         'application/octet-stream',
       );
 
-      this.logger.log(`Резервная копия загружена в S3: ${uploadUrl}`);
+      this.logger.log(`Backup uploaded to S3: ${uploadUrl}`);
 
       // Удаление локального файла после загрузки
       await unlinkPromise(backupFilePath);
-      this.logger.log('Локальный файл резервной копии удален');
+      this.logger.log('Local backup file deleted');
 
       // Очистка старых бэкапов в S3
       await this.cleanupOldBackups();
 
-      this.logger.log('Резервное копирование базы данных успешно завершено');
+      this.logger.log('Database backup completed successfully');
     } catch (error) {
-      this.logger.error(
-        `Ошибка резервного копирования базы данных: ${error.message}`,
-        error.stack,
-      );
+      this.logger.error(`Database backup error: ${error.message}`, error.stack);
       throw error;
     }
   }
@@ -214,7 +209,7 @@ export class BackupService {
       return uploadResult.Location;
     } catch (error) {
       this.logger.error(
-        `Ошибка загрузки дампа базы данных в S3: ${error.message}`,
+        `Error uploading database dump to S3: ${error.message}`,
       );
       throw error;
     }
@@ -234,9 +229,7 @@ export class BackupService {
 
       return listResult.Contents || [];
     } catch (error) {
-      this.logger.error(
-        `Ошибка получения списка дампов базы данных: ${error.message}`,
-      );
+      this.logger.error(`Error getting database dumps list: ${error.message}`);
       throw error;
     }
   }
@@ -251,9 +244,9 @@ export class BackupService {
         })
         .promise();
 
-      this.logger.log(`Успешно удален бэкап: ${key}`);
+      this.logger.log(`Successfully deleted backup: ${key}`);
     } catch (error) {
-      this.logger.error(`Ошибка удаления бэкапа из S3: ${error.message}`);
+      this.logger.error(`Error deleting backup from S3: ${error.message}`);
       throw error;
     }
   }
@@ -304,12 +297,9 @@ export class BackupService {
     const downloadedFilePath = path.join(tempRestoreDir, downloadedFileName);
 
     try {
-      // Получаем файл из S3
-      this.logger.log(
-        `Загрузка файла резервной копии из S3 по ключу: ${backupKey}`,
-      );
+      this.logger.log(`Downloading backup from S3: ${backupKey}`);
 
-      // Проверяем, существует ли файл в S3
+      // Получаем файл из S3
       try {
         const headObject = await this.s3
           .headObject({
@@ -464,9 +454,16 @@ export class BackupService {
       // Очищаем временные файлы
       await unlinkPromise(downloadedFilePath);
       this.logger.log(`Временные файлы удалены`);
+
+      this.logger.log(`Database restored from backup: ${backupKey}`);
+
+      this.logger.log('Cleaning up temporary files...');
+
+      this.logger.log('Database recovery completed successfully');
     } catch (error) {
       this.logger.error(
-        `Ошибка при восстановлении базы данных: ${error.message}`,
+        `Database recovery error: ${error.message}`,
+        error.stack,
       );
 
       // Пытаемся очистить временные файлы даже в случае ошибки

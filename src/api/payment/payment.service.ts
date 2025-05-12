@@ -143,28 +143,28 @@ export class PaymentService {
 
       const savedPayment = await this.paymentRepository.save(paymentEntity);
 
-      // Если мы в режиме разработки и включена опция автоматического подтверждения платежей,
-      // имитируем успешный платеж без необходимости webhook
+      // If we're in development mode and automatic payment confirmation is enabled,
+      // simulate successful payment without webhook
       if (
         process.env.NODE_ENV !== 'production' &&
         createPaymentDto.autoConfirmInDev
       ) {
         this.logger.log(
-          `Режим разработки: автоматическое подтверждение платежа ${payment.id}`,
+          `Development mode: automatic payment confirmation ${payment.id}`,
         );
-        // Запускаем имитацию webhook асинхронно, чтобы не блокировать ответ
+        // Run webhook simulation asynchronously to not block the response
         setTimeout(() => {
           this.simulatePaymentNotification(payment.id).catch((error) => {
             this.logger.error(
-              `Ошибка при автоматическом подтверждении платежа: ${error.message}`,
+              `Error during automatic payment confirmation: ${error.message}`,
             );
           });
-        }, 2000); // Имитируем задержку в 2 секунды
+        }, 2000); // Simulate 2 second delay
       }
 
       return savedPayment;
     } catch (error) {
-      this.logger.error(`Ошибка при создании платежа: ${error.message}`);
+      this.logger.error(`Error creating payment: ${error.message}`);
       throw error;
     }
   }

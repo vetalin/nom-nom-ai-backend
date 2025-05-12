@@ -42,13 +42,13 @@ export class DishController {
   async getDishById(@Param('id') id: string, @User() user) {
     const dish = await this.dishService.getDishById(id);
 
-    // Проверяем, авторизован ли пользователь
+    // Check if user is authenticated
     let isFavorite = false;
     if (user) {
       isFavorite = await this.favoritesService.isFavoriteExists(user.id, id);
     }
 
-    // Создаем DTO с информацией о том, находится ли блюдо в избранном
+    // Create DTO with information about whether the dish is in favorites
     return new ResponseDishTalesDto(
       dish.id,
       dish.title,
@@ -73,7 +73,7 @@ export class DishController {
   async addToFavorites(@Param('id') id: string, @User() user) {
     console.log(user);
     await this.favoritesService.addFavorite(user.id, id);
-    return { message: 'Блюдо добавлено в избранное' };
+    return { message: 'Dish added to favorites' };
   }
 
   @Delete(':id/favorite')
@@ -81,10 +81,10 @@ export class DishController {
   async removeFromFavorites(@Param('id') id: string, @User() user) {
     console.log(user);
     if (!user || !user.id) {
-      throw new BadRequestException('Пользователь не найден');
+      throw new BadRequestException('User not found');
     }
     await this.favoritesService.removeFavorite(user.id, id);
-    return { message: 'Блюдо удалено из избранного' };
+    return { message: 'Dish removed from favorites' };
   }
 
   @UseGuards(FingerprintLimitGuard)
@@ -103,10 +103,10 @@ export class DishController {
       throw new BadRequestException(search.reason);
     }
 
-    // Получаем userId из запроса, если пользователь авторизован
+    // Get userId from request if user is authenticated
     const userId = user?.id;
 
-    // Если пользователь авторизован, получаем список его избранных блюд
+    // If user is authenticated, get their favorites list
     let favoriteIds: string[] = [];
     if (userId) {
       const favorites = await this.favoritesService.getFavoritesByUser(userId);
@@ -128,7 +128,7 @@ export class DishController {
           } as unknown as MessageEvent;
         }
 
-        // Проверяем, находится ли блюдо в избранном
+        // Check if dish is in favorites
         const isFavorite = favoriteIds.includes(dish.id);
 
         return {
@@ -170,10 +170,10 @@ export class DishController {
       search,
     );
 
-    // Получаем userId из запроса, если пользователь авторизован
+    // Get userId from request if user is authenticated
     const userId = user?.id;
 
-    // Если пользователь авторизован, получаем список его избранных блюд
+    // If user is authenticated, get their favorites list
     let favoriteIds: string[] = [];
     if (userId) {
       const favorites = await this.favoritesService.getFavoritesByUser(userId);
@@ -182,7 +182,7 @@ export class DishController {
 
     return new ResponseSearchDishTalesDto(
       dishTiles.map((dish) => {
-        // Проверяем, находится ли блюдо в избранном
+        // Check if dish is in favorites
         const isFavorite = favoriteIds.includes(dish.id);
 
         return new ResponseDishTalesDto(

@@ -320,7 +320,7 @@ export class AuthService {
         }
       }
     }
-    // Если токен не найден в заголовках и есть query параметры, проверяем их
+    // If token not found in headers and query parameters exist, check them
     else if (query && query.authorization) {
       token = query.authorization;
     }

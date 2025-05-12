@@ -26,14 +26,14 @@ export class SubscriptionService {
   }
 
   /**
-   * Задание для проверки и обновления истекших подписок
-   * Запускается каждый день в 00:00
+   * Task for checking and updating expired subscriptions
+   * Runs every day at 00:00
    */
   @Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT)
   async checkExpiredSubscriptions(): Promise<void> {
-    this.logger.log('Проверка истекших подписок...');
+    this.logger.log('Checking expired subscriptions...');
 
-    // Находим пользователей с истекшей подпиской
+    // Find users with expired subscription
     const expiredUsers = await this.userRepository.find({
       where: {
         role: UserRole.PREMIUM,
@@ -42,33 +42,33 @@ export class SubscriptionService {
     });
 
     if (expiredUsers.length === 0) {
-      this.logger.log('Истекших подписок не найдено');
+      this.logger.log('No expired subscriptions found');
       return;
     }
 
     this.logger.log(
-      `Найдено ${expiredUsers.length} истекших подписок. Деактивация...`,
+      `Found ${expiredUsers.length} expired subscriptions. Deactivating...`,
     );
 
-    // Обновляем роль пользователей на FREE
+    // Update user roles to FREE
     for (const user of expiredUsers) {
       user.role = UserRole.FREE;
       await this.userRepository.save(user);
-      this.logger.log(`Подписка деактивирована для пользователя ${user.id}`);
+      this.logger.log(`Subscription deactivated for user ${user.id}`);
     }
 
-    this.logger.log('Проверка истекших подписок завершена');
+    this.logger.log('Subscription check completed');
   }
 
   /**
-   * Задание для проверки платежей в статусе pending
-   * Запускается каждые 15 минут
+   * Task for checking payments in pending status
+   * Runs every 15 minutes
    */
   @Cron('0 */15 * * * *')
   async checkPendingPayments(): Promise<void> {
-    this.logger.log('Проверка платежей в статусе pending...');
+    this.logger.log('Checking payments in pending status...');
 
-    // Находим платежи в статусе pending, созданные более 5 минут назад
+    // Find payments in pending status created more than 5 minutes ago
     const fiveMinutesAgo = new Date();
     fiveMinutesAgo.setMinutes(fiveMinutesAgo.getMinutes() - 5);
 
@@ -80,50 +80,50 @@ export class SubscriptionService {
     });
 
     if (pendingPayments.length === 0) {
-      this.logger.log('Платежей в статусе pending не найдено');
+      this.logger.log('No payments in pending status found');
       return;
     }
 
     this.logger.log(
-      `Найдено ${pendingPayments.length} платежей в статусе pending. Проверка статусов...`,
+      `Found ${pendingPayments.length} payments in pending status. Checking statuses...`,
     );
 
-    // Проверяем статус каждого платежа через API
+    // Check status for each payment via API
     for (const payment of pendingPayments) {
       try {
         await this.paymentService.checkPaymentStatus(payment.paymentId);
-        this.logger.log(`Статус платежа ${payment.paymentId} проверен`);
+        this.logger.log(`Payment status ${payment.paymentId} checked`);
       } catch (error) {
         this.logger.error(
-          `Ошибка при проверке статуса платежа ${payment.paymentId}: ${error.message}`,
+          `Error checking payment status ${payment.paymentId}: ${error.message}`,
         );
       }
     }
 
-    this.logger.log('Проверка платежей в статусе pending завершена');
+    this.logger.log('Pending payments check completed');
   }
 
   /**
-   * Получение информации о подписке пользователя
+   * Getting user subscription information
    */
   async getSubscriptionInfo(userId: string): Promise<SubscriptionInfoDto> {
     const user = await this.userRepository.findOne({ where: { id: userId } });
 
     if (!user) {
-      throw new NotFoundException('Пользователь не найден');
+      throw new NotFoundException('User not found');
     }
 
     const isPremium = user.role === UserRole.PREMIUM;
     const premiumMonthlyPrice = this.paymentService.getPremiumMonthlyPrice();
 
-    // Определяем дату следующего платежа
+    // Determine next payment date
     let nextPaymentDate = user.nextPaymentDate;
     if (!nextPaymentDate && isPremium && user.subscriptionExpiresAt) {
-      // Если дата следующего платежа не установлена, но есть дата окончания подписки,
-      // устанавливаем дату следующего платежа за 3 дня до окончания подписки
+      // If next payment date is not set, but subscription end date exists,
+      // set next payment date 3 days before subscription expires
       nextPaymentDate = addDays(user.subscriptionExpiresAt, -3);
 
-      // Сохраняем дату следующего платежа
+      // Save next payment date
       user.nextPaymentDate = nextPaymentDate;
       await this.userRepository.save(user);
     }
@@ -140,74 +140,74 @@ export class SubscriptionService {
   }
 
   /**
-   * Отключение автопродления подписки
+   * Disable auto-renewal subscription
    */
   async disableAutoRenewal(userId: string): Promise<void> {
     const user = await this.userRepository.findOne({ where: { id: userId } });
 
     if (!user) {
-      throw new NotFoundException('Пользователь не найден');
+      throw new NotFoundException('User not found');
     }
 
     user.autoRenewalEnabled = false;
     await this.userRepository.save(user);
-    this.logger.log(`Автопродление отключено для пользователя ${userId}`);
+    this.logger.log(`Auto-renewal disabled for user ${userId}`);
   }
 
   /**
-   * Включение автопродления подписки
+   * Enable auto-renewal subscription
    */
   async enableAutoRenewal(userId: string): Promise<void> {
     const user = await this.userRepository.findOne({ where: { id: userId } });
 
     if (!user) {
-      throw new NotFoundException('Пользователь не найден');
+      throw new NotFoundException('User not found');
     }
 
     if (!user.paymentMethodId) {
-      throw new Error('Нет сохраненного метода оплаты для автопродления');
+      throw new Error('No saved payment method for auto-renewal');
     }
 
     user.autoRenewalEnabled = true;
 
-    // Если у пользователя есть активная подписка, устанавливаем дату следующего платежа
+    // If the user has an active subscription, set next payment date
     if (user.role === UserRole.PREMIUM && user.subscriptionExpiresAt) {
       user.nextPaymentDate = addDays(user.subscriptionExpiresAt, -3);
     }
 
     await this.userRepository.save(user);
-    this.logger.log(`Автопродление включено для пользователя ${userId}`);
+    this.logger.log(`Auto-renewal enabled for user ${userId}`);
   }
 
   /**
-   * Отмена подписки (деактивация премиум-статуса)
+   * Cancel subscription (deactivate premium status)
    */
   async cancelSubscription(userId: string): Promise<void> {
     const user = await this.userRepository.findOne({ where: { id: userId } });
 
     if (!user) {
-      throw new NotFoundException('Пользователь не найден');
+      throw new NotFoundException('User not found');
     }
 
-    // Отключаем только автопродление, но сохраняем премиум-статус до окончания оплаченного периода
+    // Disable only auto-renewal, but keep premium status until the end of the paid period
     user.autoRenewalEnabled = false;
     user.nextPaymentDate = null;
 
     await this.userRepository.save(user);
     this.logger.log(
-      `Автопродление отключено для пользователя ${userId}. Премиум-статус сохранится до ${user.subscriptionExpiresAt}`,
+      `Auto-renewal disabled for user ${userId}. Premium status will remain until ${user.subscriptionExpiresAt}`,
     );
   }
 
   /**
-   * Задание для автоматического продления подписок
-   * Запускается каждый день в 01:00
+   * Task for automatic subscription renewal
+   * Runs every day at 01:00
    */
   @Cron(CronExpression.EVERY_DAY_AT_1AM)
   async processAutoRenewals(): Promise<void> {
-    this.logger.log('Запуск автоматического продления подписок...');
+    this.logger.log('Starting automatic subscription renewal...');
 
-    // Находим пользователей с включенным автопродлением, у которых дата следующего платежа наступила
+    // Find users with enabled auto-renewal whose next payment date has arrived
     const usersToRenew = await this.userRepository.find({
       where: {
         autoRenewalEnabled: true,
@@ -217,54 +217,52 @@ export class SubscriptionService {
     });
 
     this.logger.log(
-      `Поиск пользователей с включенным автопродлением и датой следующего платежа до ${new Date().toISOString()}`,
+      `Looking for users with enabled auto-renewal and next payment date before ${new Date().toISOString()}`,
     );
 
     if (usersToRenew.length === 0) {
-      this.logger.log('Нет подписок для автоматического продления');
+      this.logger.log('No subscriptions for automatic renewal');
       return;
     }
 
-    this.logger.log(`Найдено ${usersToRenew.length} подписок для продления:`);
+    this.logger.log(`Found ${usersToRenew.length} subscriptions to renew:`);
 
     for (const user of usersToRenew) {
       this.logger.log(
-        `- Пользователь ${user.id} (${user.email}): ` +
-          `Дата следующего платежа: ${
-            user.nextPaymentDate?.toISOString() || 'не установлена'
+        `- User ${user.id} (${user.email}): ` +
+          `Next payment date: ${
+            user.nextPaymentDate?.toISOString() || 'not set'
           }, ` +
-          `Метод оплаты: ${user.paymentMethodId || 'не установлен'}`,
+          `Payment method: ${user.paymentMethodId || 'not set'}`,
       );
 
       try {
         await this.createRecurringPayment(user.id);
         this.logger.log(
-          `✅ Автоматическое продление для пользователя ${user.id} успешно выполнено`,
+          `✅ Automatic renewal for user ${user.id} completed successfully`,
         );
       } catch (error) {
         this.logger.error(
-          `❌ Ошибка при автоматическом продлении для пользователя ${user.id}`,
+          `❌ Error during automatic renewal for user ${user.id}`,
           error,
         );
       }
     }
 
-    this.logger.log('Обработка автоматических продлений завершена');
+    this.logger.log('Automatic renewal processing completed');
   }
 
   /**
-   * Создание повторяющегося платежа для автопродления
+   * Create recurring payment for auto-renewal
    */
   private async createRecurringPayment(userId: string): Promise<void> {
     const user = await this.userRepository.findOne({ where: { id: userId } });
 
     if (!user || !user.paymentMethodId) {
-      throw new Error(
-        'Пользователь не найден или нет сохраненного метода оплаты',
-      );
+      throw new Error('User not found or no saved payment method');
     }
 
-    // Создаем платеж с использованием сохраненного метода оплаты
+    // Create payment using saved payment method
     await this.paymentService.createRecurringPayment(
       userId,
       PaymentType.PREMIUM_MONTHLY,

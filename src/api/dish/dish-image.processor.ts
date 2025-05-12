@@ -41,7 +41,7 @@ export class DishImageProcessor {
       const { dishId, dishTitle } = job.data;
       this.logger.log(`Starting image generation for dish: ${dishTitle}`);
 
-      // Генерируем изображение
+      // Generate image
       const imageBuffer = await this.runwareService.generateDishImage(
         dishTitle,
       );
@@ -50,7 +50,7 @@ export class DishImageProcessor {
         `Received image buffer of size: ${imageBuffer.length} bytes`,
       );
 
-      // Загружаем в S3
+      // Upload to S3
       const fileName = `${dishId}-${Date.now()}.webp`;
       const imageUrl = await this.s3Service.uploadImage(
         imageBuffer,
@@ -58,10 +58,10 @@ export class DishImageProcessor {
         'image/webp',
       );
 
-      // Обновляем запись в базе данных
+      // Update record in database
       const dish = await this.dishRepository.findOne({ where: { id: dishId } });
       if (dish) {
-        // Если есть предыдущее изображение (не дефолтное), удаляем его
+        // If there's a previous image (not default), delete it
         if (dish.imgUrl && dish.imgUrl !== process.env.DEFAULT_DISH_IMAGE_URL) {
           await this.s3Service.deleteImage(dish.imgUrl);
         }
@@ -70,7 +70,7 @@ export class DishImageProcessor {
         dish.isImageGenerated = true;
         await this.dishRepository.save(dish);
 
-        // Отправляем уведомление через WebSocket
+        // Send notification via WebSocket
         this.server.emit('dishImageGenerated', {
           dishId,
           imageUrl,

@@ -1,36 +1,32 @@
-# Сервис блюд (DishService)
+# Dish Generation Module
 
-## Метод streamDishTales
+This module is responsible for generating dishes based on user requests.
 
-Метод отвечает за стриминг блюд пользователю с поддержкой пагинации и генерации новых блюд при необходимости.
+## Algorithm flow:
 
-### Алгоритм работы
+1. User enters a search query, e.g., "vegetarian lunch".
 
-#### Сценарий 1: Новый поиск
+   - A new instance of the Search entity is created and saved to the database.
 
-Когда пользователь выполняет новый поиск (новый объект Search):
+2. If there are no dishes:
 
-1. Проверяется наличие связанных блюд с данным Search
-2. Если блюд нет:
-   - Генерируются 4 новых блюда через OpenAI
-   - Блюда сохраняются в базу данных с привязкой к Search
-   - Возвращаются сгенерированные блюда пользователю
+   - The system makes a request to ChatGPT.
+   - Receives a structured response with dish data.
+   - Saves dishes to the database and links them to the search query.
+   - Puts each dish in the image generation queue.
 
-#### Сценарий 2: Загрузка дополнительных блюд
+3. If such dishes already exist:
 
-Когда пользователь запрашивает больше блюд (нажимает "Загрузить еще"):
+   - The system returns existing dishes from the database.
 
-1. Передается cursor (дата создания последнего показанного блюда)
-2. Система проверяет наличие блюд в БД, связанных с текущим Search и созданных после cursor
-3. Если такие блюда есть:
-   - Возвращаются следующие 4 блюда из БД
-4. Если блюд нет или их недостаточно:
-   - Генерируются новые блюда через OpenAI (исключая уже показанные)
-   - Новые блюда сохраняются в БД
-   - Возвращаются сгенерированные блюда
+4. If there are no dishes or not enough of them:
+   - New dishes are generated using ChatGPT.
 
-### Важные особенности
+## Main components:
 
-- Блюда всегда возвращаются в порядке возрастания по полю createdAt (от старых к новым)
-- За один запрос возвращается максимум 4 блюда
-- При генерации новых блюд учитываются уже существующие, чтобы избежать дубликатов
+- `DishService` - Main service handling dish generation.
+- `DishController` - API controller for dish-related operations.
+- `DishEntity` - Database entity for dishes.
+- `SearchEntity` - Database entity for search queries.
+- `OpenAiService` - Service for ChatGPT interactions.
+- `DishImageProcessor` - Background job processor for dish image generation.
