@@ -58,6 +58,19 @@ export class InitialSchema1739700000000 implements MigrationInterface {
       )
     `);
 
+    // Create recipe table with relationship to dish
+    await queryRunner.query(`
+      CREATE TABLE IF NOT EXISTS "recipe" (
+        "id" uuid NOT NULL DEFAULT uuid_generate_v4(),
+        "dishId" uuid,
+        "recipe" character varying NOT NULL,
+        CONSTRAINT "PK_recipe" PRIMARY KEY ("id"),
+        CONSTRAINT "FK_recipe_dish" FOREIGN KEY ("dishId") 
+        REFERENCES "dish"("id") ON DELETE NO ACTION ON UPDATE NO ACTION,
+        CONSTRAINT "UQ_recipe_dishId" UNIQUE ("dishId")
+      )
+    `);
+
     // Create favorites table
     await queryRunner.query(`
       CREATE TABLE IF NOT EXISTS "favorites" (
@@ -89,6 +102,7 @@ export class InitialSchema1739700000000 implements MigrationInterface {
   public async down(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`DROP TABLE IF EXISTS "recipe_chat"`);
     await queryRunner.query(`DROP TABLE IF EXISTS "favorites"`);
+    await queryRunner.query(`DROP TABLE IF EXISTS "recipe"`);
     await queryRunner.query(`DROP TABLE IF EXISTS "dish"`);
     await queryRunner.query(`DROP TABLE IF EXISTS "search"`);
     await queryRunner.query(`DROP TABLE IF EXISTS "user"`);
