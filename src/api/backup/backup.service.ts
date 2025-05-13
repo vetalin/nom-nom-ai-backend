@@ -127,7 +127,7 @@ export class BackupService {
       }
 
       const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-      const backupFileName = `backup_${this.dbName}_${timestamp}.dump`;
+      const backupFileName = `backup_mealmuse_${this.dbName}_${timestamp}.dump`;
       const backupFilePath = path.join(this.backupDir, backupFileName);
 
       // Создание полного дампа базы данных с данными в формате custom
