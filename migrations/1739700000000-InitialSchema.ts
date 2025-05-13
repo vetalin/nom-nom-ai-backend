@@ -43,6 +43,13 @@ export class InitialSchema1739700000000 implements MigrationInterface {
     await queryRunner.query(`
       CREATE TABLE IF NOT EXISTS "search" (
         "id" uuid NOT NULL DEFAULT uuid_generate_v4(),
+        "text" character varying NOT NULL,
+        "uriText" character varying NOT NULL,
+        "valid" boolean NOT NULL,
+        "view" character varying NOT NULL,
+        "reason" character varying,
+        "createdAt" TIMESTAMP NOT NULL DEFAULT now(),
+        "updatedAt" TIMESTAMP NOT NULL DEFAULT now(),
         CONSTRAINT "PK_search" PRIMARY KEY ("id")
       )
     `);
@@ -51,7 +58,16 @@ export class InitialSchema1739700000000 implements MigrationInterface {
     await queryRunner.query(`
       CREATE TABLE IF NOT EXISTS "dish" (
         "id" uuid NOT NULL DEFAULT uuid_generate_v4(),
+        "title" character varying NOT NULL,
+        "ingredients" character varying NOT NULL,
+        "calories" integer,
+        "cookingTimeSeconds" integer,
+        "difficultyLevel" integer,
+        "imgUrl" character varying,
+        "isImageGenerated" boolean NOT NULL DEFAULT false,
         "searchId" uuid,
+        "createdAt" TIMESTAMP NOT NULL DEFAULT now(),
+        "updatedAt" TIMESTAMP NOT NULL DEFAULT now(),
         CONSTRAINT "PK_dish" PRIMARY KEY ("id"),
         CONSTRAINT "FK_dish_search" FOREIGN KEY ("searchId") 
         REFERENCES "search"("id") ON DELETE NO ACTION ON UPDATE NO ACTION
