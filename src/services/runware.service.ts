@@ -100,7 +100,7 @@ export class RunwareService {
   }
 
   private async generatePrompt(dishTitle: string): Promise<string> {
-    const englishDishTitle = await this.translateService.translate(dishTitle);
-    return `Professional food photography of ${englishDishTitle}, appetizing presentation, restaurant quality, soft lighting, high resolution, 4k, detailed, realistic, on a beautiful plate, garnished, styled food, commercial food photography`;
+    // const englishDishTitle = await this.translateService.translate(dishTitle);
+    return `Professional food photography of ${dishTitle}, appetizing presentation, restaurant quality, soft lighting, high resolution, 4k, detailed, realistic, on a beautiful plate, garnished, styled food, commercial food photography`;
   }
 }

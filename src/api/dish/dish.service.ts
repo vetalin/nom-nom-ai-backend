@@ -78,8 +78,6 @@ export class DishService {
       .where('dish.search.id = :searchId', { searchId: search.id })
       .getCount();
 
-    console.log({ existingDishesCount });
-
     // If it's a new search (no dishes) or rewrite is requested
     if (existingDishesCount === 0 || rewrite) {
       return new Observable<DishStream>((observer) => {
@@ -399,7 +397,7 @@ Your task:
 - Offer exactly 4 different dishes, maximally corresponding to user preferences.
 - Even if the preferences are narrow or specific, be sure to offer 4 options, showing creativity while staying within the request constraints.
 - Prefer simple dishes, but interesting and diverse.
-- Answer only in Russian and avoid repetitions.
+- Answer only in English and avoid repetitions.
 
 User preferences: ${query}
 `;
