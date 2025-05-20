@@ -5,7 +5,7 @@ services:
     image: ${DOCKER_IMAGE}
     container_name: meal-muse-backend
     networks:
-      - nginxproxymanager_default
+      - nginx-proxy-manager_default
     ports:
       - "3001:3000"
     env_file:
@@ -55,7 +55,7 @@ services:
     tty: true
     stdin_open: true
     networks:
-      - nginxproxymanager_default
+      - nginx-proxy-manager_default
   redis:
     image: redis:latest
     container_name: redis_container
@@ -74,7 +74,7 @@ services:
           memory: 128M
     restart: unless-stopped
     networks:
-      - nginxproxymanager_default
+      - nginx-proxy-manager_default
   loki:
     image: grafana/loki:latest
     container_name: loki
@@ -91,7 +91,7 @@ services:
       - LOKI_SCHEMA_CONFIG_CONFIGS_0_SCHEMA=v11
       - LOKI_STORAGE_FILESYSTEM_DIRECTORY=/loki/chunks
     networks:
-      - nginxproxymanager_default
+      - nginx-proxy-manager_default
     restart: unless-stopped
   grafana:
     image: grafana/grafana:latest
@@ -107,7 +107,7 @@ services:
     depends_on:
       - loki
     networks:
-      - nginxproxymanager_default
+      - nginx-proxy-manager_default
     restart: unless-stopped
 
 volumes:
@@ -121,5 +121,5 @@ volumes:
     driver: local
 
 networks:
-  nginxproxymanager_default:
+  nginx-proxy-manager_default:
     external: true
